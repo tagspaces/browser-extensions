@@ -96,8 +96,14 @@ export async function loadImage(
   }
 }
 
-/** Without parameters. Empty if there is none, or nothing that could be one. */
+/**
+ * Without parameters. Empty if there is none, or nothing that could be one. If the server
+ * sent several, the last one counts, as in browsers.
+ */
 function typeOf(response: Response): string {
-  const [type = ''] = (response.headers.get('Content-Type') ?? '').split(';');
-  return /^\s*([\w.+-]+\/[\w.+-]+)\s*$/.exec(type)?.[1]!.toLowerCase() ?? '';
+  const types = (response.headers.get('Content-Type') ?? '')
+    .split(',')
+    .map((type) => /^\s*([\w.+-]+\/[\w.+-]+)\s*(;|$)/.exec(type)?.[1])
+    .filter((type) => type !== undefined);
+  return types.at(-1)?.toLowerCase() ?? '';
 }

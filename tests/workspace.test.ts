@@ -421,7 +421,7 @@ describe('fetchImage', () => {
     }
   });
 
-  it.each(['text/html', 'Text/HTML; charset=utf-8', 'application/xhtml+xml'])(
+  it.each(['text/html', 'Text/HTML; charset=utf-8', 'application/xhtml+xml', 'text/html, text/html; charset=utf-8'])(
     'does not take a web page (%s) that starts with a drawing for an image',
     async (type) => {
       for (const content of ['<svg></svg><p>Log in</p>', '<!-- x --><svg></svg><p>Log in</p>']) {
@@ -430,6 +430,18 @@ describe('fetchImage', () => {
       }
     },
   );
+
+  // Some servers send the header twice, which arrives as one with a comma.
+  it.each([
+    ['image/jxl, image/jxl', 'jxl'],
+    ['image/jxl; q="a,b", image/jxl; q="a,b"', 'jxl'],
+    ['text/plain, image/jxl', 'jxl'],
+    ['image/jxl, ', 'jxl'],
+    ['image/jxl, */*', 'jxl'],
+  ])('understands the type "%s"', async (type, extension) => {
+    const { workspace } = start(async () => image(type, 200, 'not known here'));
+    expect((await workspace.fetchImage('https://e.com/i', OPEN)).extension).toBe(extension);
+  });
 
   it('does not wait for the end of what is no image', async () => {
     const cancelled = vi.fn();
