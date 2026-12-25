@@ -92,6 +92,15 @@ describe('large content', () => {
     }
   }, 30_000);
 
+  it('is not kept once its last piece has been collected', async () => {
+    const workspace = connectWorkspace(hiddenPage().open);
+    const id = await workspace.putPage(page('x'.repeat(PIECE + 10)));
+    await workspace.getPage(id);
+    const last = bus.sent.at(-1);
+    expect(last).toMatchObject({ type: 'collect', piece: 1 });
+    expect(await bus.send(last)).toBeUndefined();
+  }, 30_000);
+
   it('may arrive interleaved', async () => {
     const hidden = hiddenPage();
     const workspace = connectWorkspace(hidden.open);
@@ -143,6 +152,7 @@ describe('errors', () => {
     const error = await workspace.fetchImage('https://e.com/i.png').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClipError);
     expect((error as ClipError).code).toBe('imageFailed');
+    expect((error as ClipError).cause).toMatchObject({ message: 'Status 403' });
   });
 
   it('without a code stay ordinary errors, and are not tried again', async () => {
@@ -161,15 +171,20 @@ describe('errors', () => {
 });
 
 it('ignores foreign messages', async () => {
-  await hiddenPage().open();
+  const hidden = hiddenPage();
+  await hidden.open();
   const isIdle = {
     target: 'workspace', type: 'piece', call: 'c', piece: 0, pieces: 1,
     text: '{"method":"isIdle","args":[]}',
   };
   expect(await bus.send(isIdle)).toBeDefined();
   expect(await bus.send(isIdle, { id: 'another-extension' })).toBeUndefined();
+  const injected = { id: browser.runtime.id, url: 'https://e.com/' };
+  expect(await bus.send(isIdle, injected)).toBeUndefined();
   expect(await bus.send({ ...isIdle, target: 'background' })).toBeUndefined();
-  for (const other of [null, 'text', {}]) expect(await bus.send(other)).toBeUndefined();
+  const unknown = { target: 'workspace', type: 'unknown' };
+  for (const other of [null, 'text', {}, unknown]) expect(await bus.send(other)).toBeUndefined();
+  expect(hidden.isOpen()).toBe(true);
 });
 
 describe('closing', () => {
@@ -233,6 +248,29 @@ describe('closing', () => {
     hidden.crash();
     expect(await workspace.getPage(await putting)).toEqual(page('x'));
     expect(hidden.opened).toHaveLength(2);
+  });
+
+  it('does not run a call twice that is repeated while it runs for long', async () => {
+    const response = Promise.withResolvers<Response>();
+    const fetch = vi.fn(() => response.promise);
+    await hiddenPage(fetch).open();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const [first, last] = ['{"method":"fetchImage",', '"args":["https://e.com/i.png"]}'].map(
+      (text, piece) => ({ target: 'workspace', type: 'piece', call: 'c', piece, pieces: 2, text }),
+    );
+    await bus.send(first);
+    const answers = [bus.send(last)];
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    await bus.send(first);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await bus.send(first);
+    answers.push(bus.send(last));
+    await vi.advanceTimersByTimeAsync(10);
+    response.resolve(new Response('', { status: 403 }));
+    const [one, two] = await Promise.all(answers);
+    expect(one).toEqual({ text: expect.stringContaining('imageFailed') });
+    expect(two).toEqual(one);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('does not run a call twice whose answer was lost', async () => {

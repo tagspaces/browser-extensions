@@ -26,6 +26,12 @@ export type BackgroundMessage =
   | { target: 'background'; type: 'open-workspace' }
   | { target: 'background'; type: 'clear-error' };
 
-export function isOwnMessage(sender: { id?: string }): boolean {
-  return sender.id === browser.runtime.id;
+/**
+ * Whether a page of this extension or its background sent the message. Scripts
+ * injected into web pages carry the extension's ID as well, but the page's address.
+ */
+export function isOwnMessage(sender: { id?: string; url?: string }): boolean {
+  // Not `sender.origin`: Chromium leaves it out for the service worker.
+  const ownPages = browser.runtime.getURL('/');
+  return sender.id === browser.runtime.id && !!sender.url?.startsWith(ownPages);
 }

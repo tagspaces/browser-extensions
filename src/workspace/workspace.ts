@@ -54,7 +54,10 @@ export interface Workspace {
   fetchImage(url: string): Promise<ReadyFile>;
   /** Frees a page or a file, and the file's address. Unknown IDs are ignored. */
   release(id: string): Promise<void>;
-  /** Nothing held, nothing running, no half-received message. */
+  /**
+   * Nothing held, nothing running, no half-received message. It must not wait for
+   * anything: a page that arrived meanwhile would be lost when the workspace closes.
+   */
   isIdle(): Promise<boolean>;
 }
 
@@ -88,6 +91,9 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/x-png': 'png',
 };
 
+// For one image, from the request to the end of its content.
+const IMAGE_TIMEOUT = 30_000;
+
 export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Workspace {
   const { fetch, now } = deps;
   const pages = new Map<string, CapturedPage>();
@@ -120,7 +126,10 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
   }
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
-  const embeddableImage = async (url: string) => toDataUrl(await (await fetch(url)).blob());
+  const embeddableImage = async (url: string) => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(IMAGE_TIMEOUT) });
+    return toDataUrl(await response.blob());
+  };
 
   return {
     async putPage(captured) {
@@ -161,7 +170,10 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
       busy(async () => {
         try {
           // Always with cookies: the image may only be visible after a login.
-          const response = await fetch(url, { credentials: 'include' });
+          const response = await fetch(url, {
+            credentials: 'include',
+            signal: AbortSignal.timeout(IMAGE_TIMEOUT),
+          });
           if (!response.ok) throw new Error(`Status ${response.status}`);
           const content = await response.blob();
           const mime = content.type.split(';')[0]!.trim().toLowerCase();

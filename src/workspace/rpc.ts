@@ -161,7 +161,7 @@ interface Call {
  * page this runs in when asked to and idle.
  */
 export function serveWorkspace(workspace: Workspace, close?: () => void): void {
-  // An answered call stays for a while: if the answer got lost, it comes again.
+  // A call with a short answer stays for a while: if that got lost, it comes again.
   const calls = new Map<string, Call>();
   let closing = false;
 
@@ -185,8 +185,10 @@ export function serveWorkspace(workspace: Workspace, close?: () => void): void {
           : await (workspace[method] as (...args: unknown[]) => Promise<unknown>)(...args);
       return split(JSON.stringify({ value } satisfies Outcome));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
       const code = error instanceof ClipError ? error.code : undefined;
+      // The message of a ClipError is only its code. The reason is in its cause.
+      const reason = error instanceof ClipError ? (error.cause ?? error) : error;
+      const message = reason instanceof Error ? reason.message : String(reason);
       return split(JSON.stringify({ error: { message, code } } satisfies Outcome));
     }
   }
@@ -204,8 +206,11 @@ export function serveWorkspace(workspace: Workspace, close?: () => void): void {
       calls.set(id, (call = { received: [], answered: false }));
     }
     if (piece < pieces - 1) {
-      if (!call.answer) call.received[piece] = text;
-      forgetLater(id, call);
+      // A repeated call may still be running, and must not be forgotten then.
+      if (!call.answer) {
+        call.received[piece] = text;
+        forgetLater(id, call);
+      }
       respond({});
       return true;
     }
@@ -236,8 +241,13 @@ export function serveWorkspace(workspace: Workspace, close?: () => void): void {
   ): Promise<void> {
     const answer = await call.answer!;
     respond(answer);
-    if (piece === answer.length - 1) call.answered = true;
-    forgetLater(id, call);
+    if (piece < answer.length - 1) return forgetLater(id, call);
+    call.answered = true;
+    // A large answer only reads something, so running it again would do no harm.
+    if (answer.length > 1) {
+      clearTimeout(call.timer);
+      calls.delete(id);
+    } else forgetLater(id, call);
   }
 
   function closeIfIdle(respond: Respond): boolean {
@@ -258,13 +268,20 @@ export function serveWorkspace(workspace: Workspace, close?: () => void): void {
   browser.runtime.onMessage.addListener((received: unknown, sender, respond) => {
     const message = received as WorkspaceMessage | null;
     if (closing || message?.target !== 'workspace' || !isOwnMessage(sender)) return;
-    const answers =
-      message.type === 'piece'
-        ? receive(message, respond)
-        : message.type === 'collect'
-          ? collect(message, respond)
-          : closeIfIdle(respond);
     // `true` keeps the answer open.
-    if (answers) return true;
+    if (handle(message, respond)) return true;
   });
+
+  function handle(message: WorkspaceMessage, respond: Respond): boolean {
+    switch (message.type) {
+      case 'piece':
+        return receive(message, respond);
+      case 'collect':
+        return collect(message, respond);
+      case 'close-if-idle':
+        return closeIfIdle(respond);
+      default:
+        return false;
+    }
+  }
 }

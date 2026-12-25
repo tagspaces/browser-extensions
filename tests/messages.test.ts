@@ -21,9 +21,30 @@ import { browser } from 'wxt/browser';
 import { isOwnMessage } from '../src/shared/messages';
 
 describe('isOwnMessage', () => {
-  it('accepts only this extension as the sender', () => {
-    expect(isOwnMessage({ id: browser.runtime.id })).toBe(true);
-    expect(isOwnMessage({ id: 'another-extension' })).toBe(false);
-    expect(isOwnMessage({})).toBe(false);
+  const id = browser.runtime.id;
+
+  it("accepts the extension's own pages and its background", () => {
+    expect(isOwnMessage({ id, url: `chrome-extension://${id}/popup.html` })).toBe(true);
+    // Chromium gives messages of the service worker no origin.
+    expect(isOwnMessage({ id, url: `chrome-extension://${id}/background.js` })).toBe(true);
+  });
+
+  it('rejects other extensions', () => {
+    const url = `chrome-extension://${id}/popup.html`;
+    expect(isOwnMessage({ id: 'another-extension', url })).toBe(false);
+    expect(isOwnMessage({ url })).toBe(false);
+  });
+
+  // Scripts injected into a web page carry the extension's ID too.
+  it.each([
+    'https://e.com/',
+    'about:blank',
+    '',
+    undefined,
+    `chrome-extension://${id}.e.com/`,
+    `chrome-extension://${id}`,
+    `https://e.com/chrome-extension://${id}/`,
+  ])('rejects a script in a page with the address %j', (url) => {
+    expect(isOwnMessage({ id, url })).toBe(false);
   });
 });

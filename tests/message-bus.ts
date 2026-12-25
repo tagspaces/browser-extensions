@@ -58,7 +58,9 @@ export function messageBus() {
   const sent: unknown[] = [];
   const answers: unknown[] = [];
 
-  const send = async (message: unknown, sender: object = { id: browser.runtime.id }) => {
+  const { id } = browser.runtime;
+  const popup = { id, url: `chrome-extension://${id}/popup.html` };
+  const send = async (message: unknown, sender: object = popup) => {
     const text = JSON.stringify(message);
     sent.push(JSON.parse(text));
     // Delivered in a task of its own.

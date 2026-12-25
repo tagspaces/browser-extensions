@@ -37,7 +37,10 @@ beforeEach(() => {
   };
   URL.revokeObjectURL = (url) => void blobs.delete(url);
 });
-afterEach(() => blobs.clear());
+afterEach(() => {
+  blobs.clear();
+  vi.restoreAllMocks();
+});
 
 type Fetch = (...args: Parameters<typeof globalThis.fetch>) => Promise<Response>;
 const image = (type = 'image/png', status = 200): Response =>
@@ -49,6 +52,22 @@ const start = (fetch: Fetch = async () => image()) => {
   const fetchSpy = vi.fn(fetch);
   return { fetch: fetchSpy, workspace: createWorkspace({ fetch: fetchSpy, now: () => NOW }) };
 };
+const urls = (fetch: ReturnType<typeof start>['fetch']) => fetch.mock.calls.map(([url]) => url);
+/** A server that stops answering, before or after the headers. */
+const hanging = (part: 'headers' | 'body'): Fetch => async (_url, init) => {
+  const signal = init?.signal;
+  const never = new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason));
+  });
+  return part === 'headers' ? never : Object.assign(new Response(null), { blob: () => never });
+};
+/** Lets time limits pass 1000 times as fast. */
+const hurry = () =>
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException('Too slow', 'TimeoutError')), ms / 1000);
+    return controller.signal;
+  });
 const page = (html: string, more: Partial<CapturedPage> = {}): CapturedPage => ({
   html,
   url: 'https://e.com/a/',
@@ -119,11 +138,21 @@ describe('convert', () => {
     const html = await text((await workspace.convert(id, options())).url);
     expect(html).toContain(`src="data:image/png;base64,${PNG_BASE64}"`);
     expect(html).toContain('src="https://e.com/a/gone.png"');
-    expect(fetch.mock.calls).toEqual([['https://e.com/a/a.png'], ['https://e.com/a/gone.png']]);
+    expect(urls(fetch)).toEqual(['https://e.com/a/a.png', 'https://e.com/a/gone.png']);
+    expect(fetch.mock.calls[0]![1]).not.toHaveProperty('credentials');
 
     fetch.mockClear();
     await workspace.convert(id, options({ embedImages: false }));
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['headers', 'body'] as const)('goes on without an image whose %s never come', async (part) => {
+    const timeout = hurry();
+    const { workspace } = start(hanging(part));
+    const id = await workspace.putPage(page('<p>x</p><img src="a.png">'));
+    const html = await text((await workspace.convert(id, options())).url);
+    expect(html).toContain('<img src="https://e.com/a/a.png">');
+    expect(timeout.mock.calls).toEqual([[30_000]]);
   });
 
   it('keeps two jobs apart', async () => {
@@ -199,7 +228,8 @@ describe('fetchImage', () => {
     expect(file.extension).toBe('webp');
     expect(blobs.get(file.url)!.type).toBe('image/webp');
     expect((await workspace.getFile(file.id)).base64).toBe(PNG_BASE64);
-    expect(fetch.mock.calls).toEqual([['https://e.com/photo.png', { credentials: 'include' }]]);
+    expect(urls(fetch)).toEqual(['https://e.com/photo.png']);
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'include' });
   });
 
   it.each([
@@ -218,7 +248,10 @@ describe('fetchImage', () => {
     ['a web page', async () => image('text/html')],
     ['a type that is no image format', async () => image('image/../exe')],
     ['no connection', async () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['headers that never come', hanging('headers')],
+    ['a body that never comes', hanging('body')],
   ])('rejects %s', async (_name, fetch) => {
+    hurry();
     const { workspace } = start(fetch);
     const error = await workspace.fetchImage('https://e.com/i.png').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClipError);
