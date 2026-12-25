@@ -52,8 +52,13 @@ export default defineBackground(() => {
   onSettingsChanged(() => void applyMenu());
   // Not in Safari on an iPhone
   browser.contextMenus?.onClicked.addListener((info, tab) => {
-    if (tab?.id === undefined || tab.id === browser.tabs.TAB_ID_NONE) return;
     if (!MENU_ITEMS.some(({ id }) => id === info.menuItemId)) return;
+    if (tab?.id === undefined || tab.id === browser.tabs.TAB_ID_NONE) {
+      // Not in a tab, as in the popup of an extension.
+      void showProgress();
+      void showResult({ ok: false, error: 'restrictedPage' });
+      return;
+    }
     void run(toMenuRequest(info, { ...tab, id: tab.id }));
   });
 

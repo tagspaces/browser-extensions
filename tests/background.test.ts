@@ -144,12 +144,19 @@ describe('the menu', () => {
   });
 
   it.each([
-    ['without a tab', 'page-html', undefined],
-    ['on a tab without an ID', 'page-html', { windowId: 3, url: 'https://e.com/' }],
-    ['on a tab that is none', 'page-html', { id: -1, windowId: 3, url: 'https://e.com/' }],
-    ['on an item of another version', 'page-other', { id: 7, windowId: 3, url: 'https://e.com/' }],
-  ])('does nothing for a click %s', async (_what, menuItemId, tab) => {
-    expect(await click({ menuItemId }, tab)).toEqual([]);
+    ['without a tab, as in the popup of the extension', undefined],
+    ['on a tab without an ID', { windowId: 3, url: 'https://e.com/' }],
+    ['on a tab that is none', { id: -1, windowId: 3, url: 'https://e.com/' }],
+  ])('shows a reason for a click %s', async (_what, tab) => {
+    expect(await click({ menuItemId: 'selection-html' }, tab)).toEqual([]);
+    await vi.waitFor(() => expect(badge.at(-1)).toBe('!'));
+    expect(browser.action.setTitle).toHaveBeenLastCalledWith({ title: 'errorRestrictedPage' });
+  });
+
+  it('does nothing for a click on an item of another version', async () => {
+    const tab = { id: 7, windowId: 3, url: 'https://e.com/' };
+    for (const clicked of [tab, undefined])
+      expect(await click({ menuItemId: 'page-other' }, clicked)).toEqual([]);
     expect(badge).toEqual(['']);
   });
 });
