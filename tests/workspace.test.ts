@@ -44,31 +44,49 @@ afterEach(() => {
 });
 
 type Fetch = (...args: Parameters<typeof globalThis.fetch>) => Promise<Response>;
-const image = (type = 'image/png', status = 200, content: BlobPart = PNG_BYTES): Response =>
-  Object.assign(new Response(null, { status }), {
-    // jsdom can't read the blobs of Node's Response.
-    blob: async () => new Blob([content], { type }),
-  });
+const image = (type = 'image/png', status = 200, content: string | Uint8Array = PNG_BYTES) =>
+  new Response(Buffer.from(content), { status, headers: type ? { 'Content-Type': type } : {} });
 const start = (fetch: Fetch = async () => image()) => {
   const fetchSpy = vi.fn(fetch);
   return { fetch: fetchSpy, workspace: createWorkspace({ fetch: fetchSpy, now: () => NOW }) };
 };
 const urls = (fetch: ReturnType<typeof start>['fetch']) => fetch.mock.calls.map(([url]) => url);
-/** A server that stops answering, before or after the headers. */
-const hanging = (part: 'headers' | 'body'): Fetch => async (_url, init) => {
-  const signal = init?.signal;
-  const never = new Promise<never>((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason));
-  });
-  return part === 'headers' ? never : Object.assign(new Response(null), { blob: () => never });
+/**
+ * A server that sends a piece of an image every few seconds, and then the end, or nothing
+ * more at all. Without any pieces, it does not even answer.
+ */
+const sending = (pieces: number, seconds: number, ends = true): Fetch => async (_url, init) => {
+  const signal = init!.signal!;
+  const later = () => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  if (!pieces) await new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      start: (stream) => signal.addEventListener('abort', () => stream.error(signal.reason)),
+      async pull(stream) {
+        if (sent === pieces && ends) return stream.close();
+        await (sent < pieces ? later() : new Promise(() => {}));
+        if (!signal.aborted) stream.enqueue(sent++ ? Uint8Array.of(0) : PNG_START);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return new Response(body, { headers: { 'Content-Type': 'image/png' } });
 };
-/** Lets time limits pass 1000 times as fast. */
-const hurry = () =>
-  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(new DOMException('Too slow', 'TimeoutError')), ms / 1000);
-    return controller.signal;
-  });
+const DEAD = sending(0, 0);
+/** Reading a blob takes real time, though little. */
+const settle = async () => {
+  for (let i = 0; i < 10; i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+    await vi.advanceTimersByTimeAsync(0);
+  }
+};
+const pass = async (seconds: number) => {
+  for (let i = 0; i < seconds; i++) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await settle();
+  }
+};
 const page = (html: string, more: Partial<CapturedPage> = {}): CapturedPage => ({
   html,
   url: 'https://e.com/a/',
@@ -149,90 +167,97 @@ describe('convert', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each(['headers', 'body'] as const)('goes on without an image whose %s never come', async (part) => {
-    const timeout = hurry();
-    const { workspace } = start(hanging(part));
-    const id = await workspace.putPage(page('<p>x</p><img src="a.png">'));
-    const html = await text((await workspace.convert(id, options())).url);
-    expect(html).toContain('<img src="https://e.com/a/a.png">');
-    // All images together, and this one.
-    expect(timeout.mock.calls).toEqual([[60_000], [30_000]]);
-  });
+  describe('has limits for the images of a page', () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => void vi.useRealTimers());
 
-  describe('has a minute for all images of a page together', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
-        const controller = new AbortController();
-        setTimeout(() => controller.abort(new DOMException('Too slow', 'TimeoutError')), ms);
-        return controller.signal;
-      });
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    /** Converts a page with these images. The names say how the server answers. */
-    async function convert(names: string[]) {
+    /** Converts a page with images from these servers. */
+    async function convert(servers: Fetch[]) {
+      const signals: AbortSignal[] = [];
       const { workspace, fetch } = start(async (url, init) => {
-        const seconds = /good-after-(\d+)/.exec(String(url))?.[1];
-        if (seconds === undefined) return hanging('headers')(url, init);
-        await new Promise((resolve) => setTimeout(resolve, Number(seconds) * 1000));
-        return image();
+        signals.push(init!.signal!);
+        return servers[Number(String(url).split('/').at(-1))]!(url, init);
       });
-      const images = names.map((name) => `<img src="${name}">`).join('');
+      const images = servers.map((_, i) => `<img src="${i}">`).join('');
       const id = await workspace.putPage(page(`${images}<p>The end</p>`));
       let html: string | undefined;
       void workspace.convert(id, options()).then(async ({ url }) => (html = await text(url)));
       return {
-        workspace,
         fetch,
-        /** Lets time pass, and returns the file if it is there by then. */
-        pass: async (seconds: number) => {
-          for (let i = 0; i < seconds; i++) {
-            await vi.advanceTimersByTimeAsync(1000);
-            await settle();
-          }
-          return html;
+        signals,
+        /** Lets time pass, and returns the numbers of the images in the file if it is there. */
+        after: async (seconds: number) => {
+          await pass(seconds);
+          if (html === undefined) return undefined;
+          expect(html).toContain('<p>The end</p>');
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          return [...doc.images].flatMap(({ src }, i) => {
+            if (src.startsWith('data:image/png')) return [i];
+            expect(src).toBe(`https://e.com/a/${i}`);
+            return [];
+          });
         },
       };
     }
-    /** Reading a blob takes real time, though little. */
-    const settle = async () => {
-      for (let i = 0; i < 10; i++) {
-        await new Promise((resolve) => setImmediate(resolve));
-        await vi.advanceTimersByTimeAsync(0);
+    const good: Fetch = async () => image();
+    const dead = (count: number) => Array<Fetch>(count).fill(DEAD);
+
+    it('but takes one that comes slowly', async () => {
+      const { after } = await convert([sending(5, 20)]);
+      expect(await after(99)).toBeUndefined();
+      expect(await after(2)).toEqual([0]);
+      expect(vi.getTimerCount()).toBe(1); // that of the page
+    });
+
+    it.each<[string, Fetch, number]>([
+      ['never answers', DEAD, 30],
+      ['answers, but sends nothing', sending(1, 1000), 30],
+      ['stops in the middle', sending(2, 20, false), 70],
+    ])('and gives one up 30 seconds after its last data (%s)', async (_what, server, end) => {
+      const { after, signals } = await convert([server]);
+      expect(await after(end - 1)).toBeUndefined();
+      expect(signals[0]!.aborted).toBe(false);
+      expect(await after(1)).toEqual([]);
+      expect(signals[0]!.aborted).toBe(true);
+    });
+
+    it('and gives all up a minute after the last data, asking for nothing more', async () => {
+      const { after, fetch, signals } = await convert([good, ...dead(99)]);
+      expect(await after(59)).toBeUndefined();
+      expect(await after(1)).toEqual([0]);
+      const asked = fetch.mock.calls.length;
+      expect(asked).toBeLessThanOrEqual(13);
+      expect(signals.every(({ aborted }) => aborted)).toBe(true);
+      await after(60);
+      expect(fetch).toHaveBeenCalledTimes(asked);
+    });
+
+    it('where data for any of them counts for all', async () => {
+      const { after } = await convert([sending(5, 20), ...dead(99)]);
+      expect(await after(159)).toBeUndefined();
+      expect(await after(1)).toEqual([0]);
+    });
+
+    it('and waits 5 minutes at the latest', async () => {
+      const { after, signals } = await convert([sending(1000, 20), good]);
+      expect(await after(299)).toBeUndefined();
+      expect(await after(1)).toEqual([1]);
+      expect(signals[0]!.aborted).toBe(true);
+    });
+
+    it('which dead ones do not use up for good ones', async () => {
+      const { after } = await convert([...dead(10), good, good]);
+      expect(await after(61)).toEqual([10, 11]);
+    });
+
+    it('which are new for every page', async () => {
+      const { workspace } = start(async (url, init) => (String(url).endsWith('good') ? good : DEAD)(url, init));
+      for (const src of ['dead', 'good']) {
+        const id = await workspace.putPage(page(`<img src="${src}">`));
+        const file = workspace.convert(id, options());
+        await pass(src === 'dead' ? 61 : 1);
+        expect((await text((await file).url)).includes('src="data:')).toBe(src === 'good');
       }
-    };
-    const dead = (count: number) => Array.from({ length: count }, (_, i) => `dead-${i}`);
-    const embedded = (html = '') => html.match(/src="data:image\/png/g)?.length ?? 0;
-
-    it('then goes on without the rest, and asks for nothing more', async () => {
-      const { workspace, fetch, pass } = await convert(['good-after-0', ...dead(99)]);
-      expect(await pass(59)).toBeUndefined();
-      const html = await pass(1);
-      expect(html).toContain('<p>The end</p>');
-      expect(embedded(html)).toBe(1);
-      expect(html!.match(/src="https:\/\/e\.com\/a\/dead-\d+"/g)).toHaveLength(99);
-      // The good one, and two rounds of ten
-      expect(fetch.mock.calls.length).toBeLessThanOrEqual(21);
-      // The next page has its own minute.
-      const next = await workspace.putPage(page('<img src="good-after-0">'));
-      const file = workspace.convert(next, options());
-      await settle();
-      expect(embedded(await text((await file).url))).toBe(1);
-    });
-
-    it('which also ends an image that is being loaded', async () => {
-      // The last one starts after 40 seconds. Alone, it would have until 70.
-      const { pass } = await convert([...Array(10).fill('good-after-20'), ...Array(10).fill('good-after-20'), 'dead-0']);
-      expect(await pass(59)).toBeUndefined();
-      expect(embedded(await pass(1))).toBe(20);
-    });
-
-    it('which dead images do not use up for good ones', async () => {
-      const { pass } = await convert([...dead(10), 'good-after-1', 'good-after-1']);
-      expect(embedded(await pass(32))).toBe(2);
     });
   });
 
@@ -355,7 +380,7 @@ describe('fetchImage', () => {
     expect((await workspace.fetchImage('https://e.com/i', OPEN)).extension).toBe(extension);
   });
 
-  it.each<[string, string, BlobPart]>([
+  it.each<[string, string, string | Uint8Array]>([
     ['png', 'image/png', PNG_START],
     ['jpg', 'image/jpeg', Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0])],
     ['gif', 'image/gif', 'GIF89a...'],
@@ -388,6 +413,52 @@ describe('fetchImage', () => {
     }
   });
 
+  it('does not wait for the end of what is no image', async () => {
+    const cancelled = vi.fn();
+    const { workspace } = start(async (_url, init) => {
+      init!.signal!.addEventListener('abort', cancelled);
+      // As a camera does, for ever. It never closes.
+      const body = new ReadableStream({
+        async pull(stream) {
+          await new Promise((resolve) => setTimeout(resolve, 1));
+          stream.enqueue(Buffer.from('--part\r\n'.repeat(100)));
+        },
+      });
+      return new Response(body, { headers: { 'Content-Type': 'multipart/x-mixed-replace' } });
+    });
+    await expect(workspace.fetchImage('https://e.com/camera', OPEN)).rejects.toThrow('imageFailed');
+    expect(cancelled).toHaveBeenCalled();
+  });
+
+  describe('has limits', () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => void vi.useRealTimers());
+
+    it.each<[string, Fetch, number]>([
+      ['30 seconds without an answer', DEAD, 30],
+      ['30 seconds after the last data', sending(2, 20, false), 70],
+      ['5 minutes in all', sending(1000, 20), 300],
+    ])('of %s', async (_what, server, end) => {
+      const { workspace, fetch } = start(server);
+      let error: unknown;
+      workspace.fetchImage('https://e.com/i.png', OPEN).catch((reason: unknown) => (error = reason));
+      await pass(end - 1);
+      expect(error).toBeUndefined();
+      await pass(1);
+      expect(error).toMatchObject({ code: 'imageFailed' });
+      expect(fetch.mock.calls[0]![1]!.signal!.aborted).toBe(true);
+      expect(await workspace.isIdle()).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('but not for one that comes slowly', async () => {
+      const { workspace } = start(sending(5, 20));
+      const file = workspace.fetchImage('https://e.com/i.png', OPEN);
+      await pass(101);
+      expect((await file).size).toBe(PNG_START.length + 4);
+    });
+  });
+
   it('is quick with a file that is made to be slow', async () => {
     const { workspace } = start(async () => image('', 200, '<!---->'.repeat(1000)));
     const started = performance.now();
@@ -400,10 +471,7 @@ describe('fetchImage', () => {
     ['a web page', async () => image('text/html', 200, '<!DOCTYPE html>')],
     ['a type that is no image format', async () => image('image/../exe', 200, 'MZ')],
     ['no connection', async () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['headers that never come', hanging('headers')],
-    ['a body that never comes', hanging('body')],
   ])('rejects %s', async (_name, fetch) => {
-    hurry();
     const { workspace } = start(fetch);
     const error = await workspace.fetchImage('https://e.com/i.png', OPEN).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClipError);

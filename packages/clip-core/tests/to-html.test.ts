@@ -281,7 +281,7 @@ describe('toHtml', () => {
     expect(fetchImage).toHaveBeenCalledTimes(2);
   });
 
-  it('loads at most 10 images at a time', async () => {
+  it('loads at most 6 images at a time', async () => {
     let open = 0;
     let most = 0;
     const fetchImage = vi.fn(async () => {
@@ -291,16 +291,16 @@ describe('toHtml', () => {
       return PNG;
     });
     await clip(five + five + five, { fetchImage });
-    expect(most).toBe(10);
+    expect(most).toBe(6);
     expect(fetchImage).toHaveBeenCalledTimes(15);
   });
 
   it('starts the next image as soon as one ends, whatever the others do', async () => {
     const hanging = Promise.withResolvers<string>();
-    // Nine of the first ten do not answer.
+    // Five of the first six do not answer.
     const fetchImage = vi.fn((url: string) => (url.endsWith('/hanging') ? hanging.promise : Promise.resolve(PNG)));
-    const done = clip('<img src="hanging">'.repeat(9) + five + five, { fetchImage });
-    await vi.waitFor(() => expect(fetchImage).toHaveBeenCalledTimes(19));
+    const done = clip('<img src="hanging">'.repeat(5) + five + five, { fetchImage });
+    await vi.waitFor(() => expect(fetchImage).toHaveBeenCalledTimes(15));
     hanging.resolve(PNG);
     await done;
   });

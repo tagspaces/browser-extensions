@@ -309,6 +309,17 @@ test.describe('an image', () => {
           return loggedIn
             ? answer(response, 'image/png', PNG)
             : response.writeHead(302, { Location: '/login' }).end();
+        case '/slow.png': {
+          // Only for the extension: a second for each piece, longer than 30 in all.
+          if (request.headers['sec-fetch-dest'] === 'image') return answer(response, 'image/png', PNG);
+          response.writeHead(200, { 'Content-Type': 'image/png' }).write(PNG);
+          let pieces = 0;
+          const timer = setInterval(() => {
+            if (++pieces > 33) response.end();
+            else response.write(Buffer.alloc(3));
+          }, 1000);
+          return response.on('close', () => clearInterval(timer));
+        }
         case '/login':
           return answer(response, 'text/html', '<title>Log in</title>');
         default:
@@ -354,6 +365,19 @@ test.describe('an image', () => {
     // A browser may leave out an address that is very long.
     await failWith(worker, page, 'image-save', 'errorImageFailed');
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+  });
+
+  test('that comes slowly is part of the page all the same', async ({ context, worker }) => {
+    test.slow();
+    const page = await open(context);
+    await page.evaluate(() => {
+      document.body.innerHTML = `<p>Text</p>${'<img src="/photo.png">'.repeat(9)}<img src="/slow.png">`;
+    });
+    await clickMenu(worker, page, 'page-html');
+    await expect.poll(async () => (await savedFiles(worker)).length, { timeout: 60_000 }).toBe(1);
+    const html = (await savedFiles(worker))[0]!.content.toString();
+    expect(html.match(/<img src="data:image\/webp/g)).toHaveLength(9);
+    expect(html).toContain(`<img src="data:image/png;base64,${PNG.toString('base64')}`);
   });
 
   test('that is in its own address is saved, however long that is', async ({ context, worker }) => {

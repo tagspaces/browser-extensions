@@ -22,7 +22,7 @@ import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip
 import { fromBase64, toBase64, toDataUrl } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import { ClipError, type CapturedPage } from '../shared/types';
-import { imageFormat } from './image-format';
+import { limitForPage, loadImage, type TimeLimit } from './load-image';
 import { createStitch, encodeDataUrl, type Encoded, type Stitch } from './stitch';
 
 /** A file held by the workspace. `url` works until the file is released. */
@@ -102,10 +102,6 @@ const TYPES: Record<string, string> = {
   mhtml: 'application/octet-stream',
 };
 
-// For one image, from the request to the end of its content.
-const IMAGE_TIMEOUT = 30_000;
-// For all images of a page together. Those that are not there by then keep their address.
-const IMAGES_TIMEOUT = 60_000;
 // The extension has the cookies and the cache of the normal windows, also when it works
 // for a private one. The site must not see them then, nor the cache what is loaded.
 const PRIVATELY: RequestInit = { credentials: 'omit', cache: 'no-store' };
@@ -181,15 +177,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     });
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
-  const embeddableImage = async (url: string, limit: AbortSignal, incognito: boolean) => {
-    limit.throwIfAborted();
-    const signal = AbortSignal.any([limit, AbortSignal.timeout(IMAGE_TIMEOUT)]);
-    const response = await fetch(url, { signal, ...(incognito && PRIVATELY) });
-    const content = await response.blob();
-    const format = await imageFormat(content);
-    if (format) return toDataUrl(new Blob([content], { type: format.mime }));
-    // A format that is not known here. The page showed it, so the browser may know it.
-    return content.type.startsWith('image/') ? toDataUrl(content) : null;
+  const embeddableImage = async (url: string, limit: TimeLimit, incognito: boolean) => {
+    const request = (signal: AbortSignal) => fetch(url, { signal, ...(incognito && PRIVATELY) });
+    const { content, format } = await loadImage(request, limit);
+    // If the format is not known here: the page showed it, so the browser may know it.
+    return toDataUrl(format ? new Blob([content], { type: format.mime }) : content);
   };
 
   return {
@@ -204,15 +196,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     inspect: (id) => using(id, page, async (held) => inspectPage(held)),
     convert: (id, options) =>
       using(id, page, async (source) => {
-        let limit: AbortSignal | undefined;
+        let limit: TimeLimit | undefined;
         const clip: ClipOptions = {
           // The time starts with the first image.
           fetchImage: (url) =>
-            embeddableImage(
-              url,
-              (limit ??= AbortSignal.timeout(IMAGES_TIMEOUT)),
-              options.incognito,
-            ),
+            embeddableImage(url, (limit ??= limitForPage()), options.incognito),
           content: options.content,
           embedImages: options.embedImages,
           fitImages: true,
@@ -222,9 +210,13 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           clippedAt: now().toISOString(),
           screenshot: options.screenshot,
         };
-        return options.as === 'markdown'
-          ? addFile(await toMarkdown(source, clip), 'md', '')
-          : addFile(await toHtml(source, clip), 'html', '');
+        try {
+          return options.as === 'markdown'
+            ? addFile(await toMarkdown(source, clip), 'md', '')
+            : addFile(await toHtml(source, clip), 'html', '');
+        } finally {
+          limit?.end();
+        }
       }),
     putFile: async ({ base64, mime, extension }) => addFile(fromBase64(base64), extension, mime),
     getFile: (id) =>
@@ -236,14 +228,13 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     fetchImage: (url, { incognito }) =>
       busy(async () => {
         try {
-          // With cookies: the image may only be visible after a login.
-          const response = await fetch(url, {
-            ...(incognito ? PRIVATELY : { credentials: 'include' }),
-            signal: AbortSignal.timeout(IMAGE_TIMEOUT),
+          const { content, format } = await loadImage(async (signal) => {
+            // With cookies: the image may only be visible after a login.
+            const access: RequestInit = incognito ? PRIVATELY : { credentials: 'include' };
+            const response = await fetch(url, { signal, ...access });
+            if (!response.ok) throw new Error(`Status ${response.status}`);
+            return response;
           });
-          if (!response.ok) throw new Error(`Status ${response.status}`);
-          const content = await response.blob();
-          const format = await imageFormat(content);
           if (!format) throw new Error(`Not an image: ${content.type}`);
           return addFile(content, format.extension, format.mime);
         } catch (error) {

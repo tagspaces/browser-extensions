@@ -18,7 +18,8 @@
 
 import type { ClipOptions } from './types';
 
-const AT_A_TIME = 10;
+// Browsers load no more than this from one host. Further ones would only wait there.
+const AT_A_TIME = 6;
 
 interface Candidate {
   url: string;

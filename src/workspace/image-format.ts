@@ -56,7 +56,8 @@ const BEGINNINGS: [RegExp, string][] = [
     'image/svg+xml',
   ],
 ];
-const BEGINNING_LENGTH = 4096;
+/** This much of a file is looked at. */
+export const BEGINNING_LENGTH = 4096;
 
 /**
  * The format of an image by its first bytes, or by the type it came with if they say
