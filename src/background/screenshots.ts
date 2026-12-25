@@ -234,17 +234,19 @@ async function captureScreens(
   { height, screen, distance }: { height: number; screen: number; distance: number },
   add: (picture: string, y: number) => Promise<void>,
 ): Promise<void> {
+  // Where the next screen has to be at the latest, or rows would be missing
   let top = 0;
+  let asked = 0;
   let reached = -1;
   let retries = SCREEN_RETRIES;
   // Rounding can make it one more than expected.
   for (let count = 0; count <= MAX_SCREENS; ) {
+    const landed = await page.step('scrollTo', asked);
     // The page has become shorter, or can't be scrolled.
-    if ((await page.step('scrollTo', top)) <= reached) return;
+    if (landed <= reached && asked === top) return;
     await pause(SETTLE);
     if (await page.step('arrange', count)) await pause(SETTLE);
     // The page may have corrected it. Further up is fine, as the screens overlap then.
-    // Further down than asked for, rows would be missing.
     const y = await page.step('position');
     if (y > reached && y <= top + 1) {
       const picture = await captureScreen(page.expectOnScreen, { format: 'png' });
@@ -253,13 +255,19 @@ async function captureScreens(
         await add(picture, y);
         if (y + screen >= height) return;
         reached = y;
-        top = y + distance;
+        asked = top = y + distance;
         retries = SCREEN_RETRIES;
         count++;
         continue;
       }
     }
     if (!retries--) break;
+    if (y <= top + 1) continue;
+    // Too far down, so it is asked for less, by as much as it went too far. A page that
+    // goes to the nearest line may go to the same one again, and then for much less.
+    const less = asked === top ? top - (y - top) : (reached + top) / 2;
+    // Further than a screen, it was rather the user.
+    if (less > reached) asked = less;
   }
   throw new ClipError('captureFailed', new Error('The page does not hold still'));
 }

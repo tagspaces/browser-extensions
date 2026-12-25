@@ -14,15 +14,21 @@
     <section style="background: rgb(120, 100, 200)">Three</section>
     <script>
       // Moves to a line of its grid after each scrolling: with ?to=floor the one above,
-      // with ?to=round the nearest, with ?to=ceil the one below. Not at the very end.
-      const to = new URLSearchParams(location.search).get('to');
+      // with ?to=round the nearest, with ?to=ceil the one below. The lines are 50 pixels
+      // apart, or as ?grid says. With ?to=further it moves 30 pixels down instead. Not at
+      // the very end.
+      const query = new URLSearchParams(location.search);
+      const to = query.get('to');
+      const grid = Number(query.get('grid') ?? 50);
       let timer;
+      let corrected = 0;
       addEventListener('scroll', () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-          const line = Math[to](scrollY / 50) * 50;
           const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight;
-          if (line !== scrollY && !atEnd) scrollTo(0, line);
+          if (atEnd || scrollY === corrected) return;
+          corrected = to === 'further' ? scrollY + 30 : Math[to](scrollY / grid) * grid;
+          scrollTo(0, corrected);
         }, 60);
       });
     </script>

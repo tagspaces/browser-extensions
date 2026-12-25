@@ -558,8 +558,20 @@ describe('a page that corrects where it is scrolled to', () => {
     vi.stubGlobal('scrollTo', (options: { top: number }) => {
       scroll(options);
       const { y } = layout;
-      if (y && y !== 340 && y !== 1200) setTimeout(() => (layout.y = to(y)), 60);
+      const end = layout.height - layout.view;
+      if (y && y !== 340 && y !== end) setTimeout(() => (layout.y = Math.min(to(y), end)), 60);
     });
+  };
+  /** Each picture is of the place it is given for, and no row between them is missing. */
+  const expectEveryRow = (parts: ReturnType<typeof workspace>) => {
+    let end = 0;
+    for (const [, picture, y] of parts.addTile.mock.calls) {
+      expect(picture).toMatch(new RegExp(`^picture ${y} `));
+      expect(y).toBeLessThanOrEqual(end);
+      expect(y + layout.view).toBeGreaterThan(end);
+      end = y + layout.view;
+    }
+    expect(end).toBe(layout.height);
   };
 
   it('upwards is captured, with screens that overlap', async () => {
@@ -572,8 +584,58 @@ describe('a page that corrects where it is scrolled to', () => {
     pageIsRestored();
   });
 
-  it('downwards is not, as rows would be missing', async () => {
-    correct((y) => Math.ceil(y / 70) * 70);
+  // With 748, it only goes 2 pixels too far.
+  it.each([726, 743, 748, 760, 773, 790])('to the nearest line is captured with every row (%i high)', async (view) => {
+    Object.assign(layout, { view, height: 2400 });
+    correct((y) => Math.round(y / 50) * 50);
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('done');
+    expectEveryRow(parts);
+    pageIsRestored();
+  });
+
+  it.each([
+    ['always as far', (y: number) => y + 30],
+    // Asking for less once is not enough here.
+    ['to the next line', (y: number) => Math.ceil(y / 70) * 70],
+  ])('downwards is asked for less (%s)', async (_, to) => {
+    correct(to);
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('done');
+    expectEveryRow(parts);
+    pageIsRestored();
+  });
+
+  it.each([
+    // It would have to ask for what it has already.
+    ['by a screen', (y: number) => y + 500, 3],
+    ['to lines too far apart', (y: number) => Math.ceil(y / 900) * 900, 3],
+    // Asked for less, it goes back to the screen before.
+    ['or up again', (y: number) => (y === 500 ? 700 : 0), 3],
+  ])('downwards is given up if rows would be missing (%s)', async (_, to, attempts) => {
+    const asked: number[] = [];
+    correct(to);
+    const scroll = globalThis.scrollTo as unknown as (to: object) => void;
+    vi.stubGlobal('scrollTo', (options: { top: number }) => {
+      if (options.top !== 340 && options.top) asked.push(options.top);
+      scroll(options);
+    });
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+    expect(parts.addTile).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveLength(attempts);
+    expect(Math.min(...asked)).toBeGreaterThan(0);
+    expect(parts.held.size).toBe(0);
+    pageIsRestored();
+  });
+
+  it('is not at its end because it does not reach what it is asked for then', async () => {
+    // Asked for less than 500, it does not move at all.
+    const scroll = globalThis.scrollTo as unknown as (to: object) => void;
+    vi.stubGlobal('scrollTo', (options: { top: number }) => {
+      scroll(options.top > 0 && options.top < 340 ? { ...options, top: 0 } : options);
+      if (layout.y === 500) setTimeout(() => (layout.y = 700), 60);
+    });
     const parts = workspace();
     expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
     expect(parts.addTile).toHaveBeenCalledTimes(1);
@@ -649,13 +711,6 @@ describe('a user who scrolls meanwhile', () => {
     pageIsRestored();
   });
 
-  it('is not what happens on a page that never stops where it should', async () => {
-    // Rows would be missing.
-    vi.stubGlobal('scrollTo', ({ top }: { top: number }) => (layout.y = top && top !== 340 ? top + 100 : top));
-    const parts = workspace();
-    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
-    expect(parts.addTile).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('the page is restored, and nothing is left in the workspace', () => {
