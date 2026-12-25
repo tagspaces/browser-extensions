@@ -51,8 +51,9 @@ export async function classifyPageError(
   if (!REFUSED.test(message)) return otherwise;
   const missing = await missingAccess(url);
   if (missing) return missing;
-  // Firefox says the same about pages that it protects itself.
-  return message.startsWith('Missing host permission') ? 'restrictedPage' : otherwise;
+  // Firefox says the same about pages that it protects itself, and Chrome when
+  // asked to capture an MHTML file that is open in the tab.
+  return message.startsWith('Cannot access ') ? otherwise : 'restrictedPage';
 }
 
 /** What the user would have to allow first, or null if nothing is missing. */

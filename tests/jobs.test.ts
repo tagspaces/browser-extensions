@@ -547,6 +547,20 @@ describe('a tab that goes on to another page', () => {
     expect(parts.saved).toEqual([]);
   });
 
+  it.each([
+    ['went on', OTHER, 'Frame with ID 0 was removed.'],
+    ['was closed', null, 'No tab with id: 7.'],
+  ])('is named as the reason if it %s while the script was waiting', async (_, next, message) => {
+    const parts = fakeParts();
+    const page = openPage(ARTICLE);
+    page.run.mockImplementation(async () => {
+      if (next) Object.assign(page.state, next);
+      else vi.spyOn(browser.tabs, 'get').mockRejectedValue(new Error(message));
+      throw new Error(message);
+    });
+    expect(await runJob(request({}), parts)).toEqual(CHANGED);
+  });
+
   it('has the title and address it ended up with while loading', async () => {
     const parts = fakeParts();
     const page = openPage(PLAIN, { url: 'https://e.com/loading', title: 'e.com/loading' });
@@ -629,6 +643,12 @@ describe('a tab that goes on to another page', () => {
     ['https://user:secret@e.com/a', 'https://e.com/a', true],
     ['https://e.com/a#/one', 'https://e.com/a#/two', false],
     ['https://e.com/a', 'https://e.com/a#!two', false],
+    ['https://e.com/a#!one', 'https://e.com/a#!two', false],
+    ['https://e.com/a#inbox/One', 'https://e.com/a#inbox/Two', false],
+    // A page does not see the text that the browser was told to highlight.
+    ['https://e.com/a', 'https://e.com/a#:~:text=either/or!', true],
+    ['https://e.com/a#/one', 'https://e.com/a#/one:~:text=x', true],
+    ['https://e.com/a#/one', 'https://e.com/a#/two:~:text=x', false],
     ['https://e.com/a?1', 'https://e.com/a?2', false],
   ])('%s and %s are one page: %s', async (first, second, same) => {
     const parts = fakeParts();

@@ -194,26 +194,30 @@ test("the browser's PDF viewer gives a reason", async ({ context, worker, extens
   expect(await savedFiles(worker)).toEqual([]);
 });
 
-test('a complete page is not saved under the name of the page before', async ({
-  context,
-  worker,
-  extensionPage,
-  site,
-}) => {
-  const page = await context.newPage();
-  await page.goto(site.url('article.html'));
-  const source = await sourceOf(worker, page);
-  const id = await holdPage(extensionPage, {
-    html: await page.content(),
-    url: page.url(),
-    title: TITLE,
+for (const [kind, first, next] of [
+  ['page', 'article.html', 'plain.html'],
+  ['route after #', 'article.html#inbox/One', 'article.html#inbox/Two'],
+] as const)
+  test(`a complete page is not saved under the name of the ${kind} before`, async ({
+    context,
+    worker,
+    extensionPage,
+    site,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(site.url(first));
+    const source = await sourceOf(worker, page);
+    const id = await holdPage(extensionPage, {
+      html: await page.content(),
+      url: page.url(),
+      title: TITLE,
+    });
+    await page.goto(site.url(next));
+    const captured = { id, kind: 'page' } as const;
+    const result = await sendJob(extensionPage, { action: 'complete', source, captured });
+    expect(result).toEqual({ ok: false, error: 'tabChanged' });
+    expect(await savedFiles(worker)).toEqual([]);
   });
-  await page.goto(site.url('plain.html'));
-  const captured = { id, kind: 'page' } as const;
-  const result = await sendJob(extensionPage, { action: 'complete', source, captured });
-  expect(result).toEqual({ ok: false, error: 'tabChanged' });
-  expect(await savedFiles(worker)).toEqual([]);
-});
 
 test('two pages at once are kept apart, and nothing is left behind', async ({
   context,

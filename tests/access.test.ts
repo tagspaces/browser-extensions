@@ -146,6 +146,14 @@ describe('classifyPageError', () => {
     expect(code).toBe('captureFailed');
   });
 
+  it('knows that Chrome never captures an opened MHTML file', async () => {
+    allow({ sites: true, files: true });
+    for (const url of ['file:///a.mhtml', 'https://e.com/a.mhtml']) {
+      const code = await classifyPageError(url, new Error(CHROME.capture), 'captureFailed');
+      expect(code).toBe('restrictedPage');
+    }
+  });
+
   it('names what Chrome says about a capture', async () => {
     allow({ sites: true });
     const classify = (text: string) =>

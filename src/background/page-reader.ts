@@ -21,9 +21,10 @@ import { ClipError, type CapturedPage, type ClipSource } from '../shared/types';
 import { classifyPageError } from './access';
 
 /**
- * Whether two addresses are of one page. The part after # only is a place in the
- * page, unless a script uses it to tell pages apart (#/ and #!). The page itself
- * does not see a user name and password in its address.
+ * Whether two addresses are of one page. What follows # is only a place in the
+ * page, unless it has a / or !, as in #/route, #inbox/One or #!route: then a script
+ * tells pages apart by it. The tab's address can have parts that the page does not
+ * see in its own: text to highlight (after :~:), a user name and a password.
  */
 export function isSamePage(first = '', second = ''): boolean {
   const comparable = (address: string) => {
@@ -33,7 +34,8 @@ export function isSamePage(first = '', second = ''): boolean {
     } catch {
       return address;
     }
-    if (!/^#[/!]/.test(url.hash)) url.hash = '';
+    const [place = ''] = url.hash.split(':~:');
+    url.hash = /[/!]/.test(place) ? place : '';
     url.username = url.password = '';
     return url.href;
   };
@@ -80,6 +82,8 @@ export async function readPage(
       url,
     };
   } catch (error) {
+    // If the tab went on or was closed, that is the reason.
+    await expectPage(tabId, before.url ?? '');
     throw new ClipError(await classifyPageError(before.url ?? '', error), error);
   }
 }
