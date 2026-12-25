@@ -122,9 +122,25 @@ describe('page text in Markdown', () => {
     );
   });
 
-  it('escapes text in a <pre> without <code>', async () => {
-    expect(await md(`<pre>${tag}</pre>`)).toBe('\\<img src=x onerror=a()>');
-    expect(await md('<pre>a\n~~~\nb</pre>')).toBe('a\n\\~~~\nb');
+  it('fences a <pre> without <code>, line breaks included', async () => {
+    expect(await md(`<pre>${tag}</pre>`)).toBe(`\`\`\`\n${raw}\n\`\`\``);
+    expect(
+      await md('<pre class="language-js"><span>a</span> = 1<br>  &amp;amp;\n</pre>'),
+    ).toBe('```js\na = 1\n  &amp;\n```');
+  });
+
+  it.each([
+    '<a href="/x">a</a>',
+    '<img src="i.png">',
+    '<p>a</p>',
+    '<div>a</div>',
+    '<pre>a</pre>',
+    '<ul><li>a</li></ul>',
+    '<table><tr><td>a</td></tr></table>',
+  ])('escapes a <pre> that holds %s', async (inside) => {
+    expect(await md(`<pre>${inside}\n${tag}\n~~~</pre>`)).toContain(
+      '\\<img src=x onerror=a()>\n\\~~~',
+    );
   });
 
   it('leaves code as it is', async () => {
@@ -173,5 +189,61 @@ describe('page text in Markdown', () => {
       '*   a\n    \n    2.  ```\n        b\n        ```',
     );
     expect(await md('<ol start="x"><li>a</li></ol>')).toBe('1.  a');
+  });
+
+  it.each(['a href="/x"', 'span', 'b', 'details', 'x-box'])(
+    'keeps a code block inside <%s> on lines of its own',
+    async (name) => {
+      const end = name.split(' ')[0];
+      expect(await md(`x<${name}><pre><code>${tag}\n</code></pre></${end}>`)).toBe(
+        `x\n\n\`\`\`\n${raw}\n\`\`\``,
+      );
+    },
+  );
+
+  it('keeps a <pre> inside <code> in the code span', async () => {
+    expect(await md('<div><code><span><pre>a</pre></span></code></div>')).toMatch(/^` +``` a ``` +`$/);
+  });
+
+  // A row like "|-" would turn the lines around it into a table, cutting code spans.
+  it('keeps text from starting a table', async () => {
+    const source = `<p>a|b<br>:-|-<br><code>x|${tag}</code></p>`;
+    expect(await md(source)).toBe(`a|b  \n:\\-|-  \n\`x|${raw}\``);
+    expect(await md('<p>a|b<br><span>|</span><span>-</span></p>')).toBe('a|b  \n|\\-');
+  });
+
+  it.each([
+    ['<ul>x<li><pre><code>a</code></pre></li></ul>', 'x\n\n*   ```\n    a\n    ```'],
+    ['<div>x<li><pre><code>a</code></pre></li></div>', 'x\n\n*   ```\n    a\n    ```'],
+    ['<ul><b>x</b> <li>a</li></ul>', '**x**\n\n*   a'],
+  ])('starts a list item on a line of its own: %s', async (html, markdown) => {
+    expect(await md(html)).toBe(markdown);
+  });
+
+  it('keeps the items of a list together', async () => {
+    expect(await md('<ul>\n <li>a</li>\n <li>b</li>\n</ul>')).toBe('*   a\n*   b');
+  });
+
+  it('takes any number of backtick runs', async () => {
+    const code = '`a'.repeat(150_000);
+    expect(await md(`<pre><code>${code}</code></pre>`)).toBe(`\`\`\`\n${code}\n\`\`\``);
+  });
+
+  it('does not let a "!" turn a link into an image', async () => {
+    expect(await md('<p>New!<a href="/x">click</a></p>')).toBe('New\\![click](https://e.com/x)');
+    expect(await md('<p><b>!</b><a href="/x">l</a> !<span></span><a href="/x">m</a></p>')).toBe(
+      '**!**[l](https://e.com/x) \\![m](https://e.com/x)',
+    );
+    expect(await md('<p><code>a!</code><a href="/x">l</a></p>')).toBe('`a!`[l](https://e.com/x)');
+  });
+
+  it('escapes autolinks and entities that are split between elements', async () => {
+    expect(await md('<p>&lt;1<span>@e.com&gt;</span></p>')).toBe('\\<1@e.com>');
+    expect(await md('<p>&amp;l<span>t;</span></p>')).toBe('\\&lt;');
+    expect(await md('<p>&amp;#<span>60;</span></p>')).toBe('\\&#60;');
+  });
+
+  it('turns line and paragraph separators in a code span into spaces', async () => {
+    expect(await md('<p><code>a&#8232;b&#8233;c</code></p>')).toBe('`a b c`');
   });
 });

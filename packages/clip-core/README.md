@@ -16,6 +16,9 @@ const markdown = await toMarkdown(
 );
 ```
 
+Page text is escaped in Markdown so that it still reads as text, but Markdown
+dialects differ: an app that shows it must still sanitize the rendered HTML.
+
 ## Exports
 
 | Export                                       | What it does                                                        |
