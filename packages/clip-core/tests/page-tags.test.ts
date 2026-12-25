@@ -91,6 +91,8 @@ describe('extractPageTags in other scripts', () => {
     ['🎉,🎉 party', ['party']],
     // The invisible mark that makes an emoji colourful is not a tag.
     ['❤️,I ❤️ tea', ['I-tea']],
+    // Keycap emoji: the digit stays, the invisible marks do not.
+    ['1️⃣ step,#️⃣', ['1-step']],
   ])('reads %s', (content, tags) => {
     expect(keywords(content)).toEqual(tags);
   });

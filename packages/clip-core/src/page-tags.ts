@@ -40,11 +40,11 @@ function cleanTag(tag: string): string {
       .trim()
       // Invisible formatting characters, such as the non-joiner in Persian words
       .replace(/\p{Cf}/gu, '')
+      // and what turns a digit or sign into an emoji, as in keycaps
+      .replace(/[\uFE0E\uFE0F\u20E3]/g, '')
       // One form, so that the same word is one tag
       .normalize('NFC')
       .replace(/[^\p{L}\p{M}\p{N}_-]/gu, '-')
-      // Marks with nothing to sit on, as left over from an emoji
-      .replace(/(?<![\p{L}\p{M}\p{N}])\p{M}+/gu, '')
       .replace(/-{2,}/g, '-')
       .replace(/^-+|-+$/g, '')
   );
