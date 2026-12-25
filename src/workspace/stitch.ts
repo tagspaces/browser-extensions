@@ -36,9 +36,9 @@ const FORMATS: Record<Format, { mime: string; extension: string; maxSide: number
   png: { mime: 'image/png', extension: 'png', maxSide: Infinity },
 };
 
-// The largest canvas. Beyond it, Chrome's stays empty.
+// The largest canvas. Beyond it, Chrome's stays empty. An older Firefox may stop earlier.
 const MAX_AREA = 2 ** 28;
-const maxSide = () => (import.meta.env.BROWSER === 'firefox' ? 32_767 : 65_535);
+const MAX_SIDE = 65_535;
 
 // The last rows of a screen can show a sideways scroll bar.
 const SCROLL_BAR = 20;
@@ -57,9 +57,16 @@ export function createStitch(size: { width: number; height: number; dpr: number 
   const { dpr } = size;
   const width = Math.round(size.width * dpr);
   const height = Math.round(size.height * dpr);
-  if (!(Math.max(width, height) <= maxSide() && width * height <= MAX_AREA))
-    throw new ClipError('tooLarge', new Error(`${width} x ${height} pixels`));
+  const tooLarge = () => new ClipError('tooLarge', new Error(`${width} x ${height} pixels`));
+  if (!(Math.max(width, height) <= MAX_SIDE && width * height <= MAX_AREA)) throw tooLarge();
   const { canvas, context } = createCanvas(width, height);
+  const discard = () => {
+    canvas.width = canvas.height = 0;
+  };
+  if (!keepsDrawing(context, width, height)) {
+    discard();
+    throw tooLarge();
+  }
   /** Where the last picture ends, and up to where nothing is drawn over it. */
   let end = 0;
   let kept = 0;
@@ -84,9 +91,7 @@ export function createStitch(size: { width: number; height: number; dpr: number 
       shorter.context.drawImage(canvas, 0, 0);
       return encodeCanvas(shorter.canvas, format, quality);
     },
-    discard() {
-      canvas.width = canvas.height = 0;
-    },
+    discard,
   };
 }
 
@@ -130,6 +135,23 @@ function createCanvas(width: number, height: number) {
   const context = canvas.getContext('2d');
   if (!context) throw new ClipError('tooLarge', new Error('No canvas'));
   return { canvas, context };
+}
+
+/** Whether the last pixel can be drawn and read back, so that the browser has all of the canvas. */
+function keepsDrawing(
+  context: OffscreenCanvasRenderingContext2D,
+  width: number,
+  height: number,
+): boolean {
+  const pixel = [width - 1, height - 1, 1, 1] as const;
+  try {
+    context.fillRect(...pixel);
+    const alpha = context.getImageData(...pixel).data[3];
+    context.clearRect(...pixel);
+    return alpha === 255;
+  } catch {
+    return false;
+  }
 }
 
 function toBlob(dataUrl: string): Blob {

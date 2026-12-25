@@ -27,12 +27,16 @@ const JPEG = 'data:image/jpeg;base64,SlBFRw==';
 let encodable: string[];
 let canvases: FakeCanvas[];
 let picture: { width: number; height: number };
+/** The canvases that work here. A larger one stays empty, or fails when it is used. */
+let holds: (width: number, height: number) => boolean;
+let failure: Error | undefined;
 
 // jsdom has no canvas. The browser tests check real pictures.
 class FakeCanvas {
   drawn: unknown[][] = [];
   asked: { type: string; quality?: number }[] = [];
   readonly size: [number, number];
+  private pixel = '';
   constructor(
     public width: number,
     public height: number,
@@ -41,7 +45,19 @@ class FakeCanvas {
     canvases.push(this);
   }
   getContext() {
-    return { drawImage: (_picture: unknown, ...where: number[]) => this.drawn.push(where) };
+    const works = holds(this.width, this.height);
+    const use = () => {
+      if (!works && failure) throw failure;
+      return works;
+    };
+    return {
+      drawImage: (_picture: unknown, ...where: number[]) => this.drawn.push(where),
+      fillRect: (...place: number[]) => void (use() && (this.pixel = place.join())),
+      clearRect: () => (this.pixel = ''),
+      getImageData: (...place: number[]) => ({
+        data: [0, 0, 0, use() && this.pixel === place.join() ? 255 : 0],
+      }),
+    };
   }
   async convertToBlob(options: { type: string; quality?: number }) {
     this.asked.push(options);
@@ -66,6 +82,8 @@ beforeEach(() => {
   encodable = ['image/png', 'image/jpeg', 'image/webp'];
   canvases = [];
   picture = { width: 1000, height: 500 };
+  holds = () => true;
+  failure = undefined;
   vi.stubGlobal('OffscreenCanvas', FakeCanvas);
   vi.stubGlobal('createImageBitmap', async () => ({ ...picture, close() {} }));
   URL.createObjectURL = () => 'blob:test';
@@ -184,8 +202,9 @@ describe('a picture of the whole page', () => {
     [1280, 32_768, 2, 'chrome', 'tooLarge'],
     [16_384, 16_384, 1, 'chrome', 'done'],
     [16_385, 16_384, 1, 'chrome', 'tooLarge'],
-    [1280, 32_767, 1, 'firefox', 'done'],
-    [1280, 32_768, 1, 'firefox', 'tooLarge'],
+    [1280, 65_535, 1, 'firefox', 'done'],
+    [1280, 65_536, 1, 'firefox', 'tooLarge'],
+    [16_385, 16_384, 1, 'firefox', 'tooLarge'],
     [1280, Infinity, 1, 'chrome', 'tooLarge'],
   ])('of %d x %d, enlarged %d times, in %s: %s', async (width, height, dpr, name, expected) => {
     vi.stubEnv('BROWSER', name);
@@ -193,6 +212,24 @@ describe('a picture of the whole page', () => {
     expect(await codeOf(workspace.beginStitch({ width, height, dpr }))).toBe(expected);
     expect(await workspace.isIdle()).toBe(expected !== 'done');
     expect(canvases).toHaveLength(expected === 'done' ? 1 : 0);
+  });
+
+  it.each([
+    ['stays empty', undefined],
+    ['fails', new DOMException('Canvas exceeds max size', 'InvalidStateError')],
+  ])('is too large from the start if a canvas of that size %s', async (_what, error) => {
+    failure = error;
+    // As in an older Firefox, or with less memory
+    holds = (width, height) => height <= 32_767 && width * height <= 30_000_000;
+    const workspace = start();
+    const begin = (width: number, height: number) =>
+      codeOf(workspace.beginStitch({ width, height, dpr: 1 }));
+    expect(await begin(900, 32_768)).toBe('tooLarge');
+    expect(await begin(1001, 30_000)).toBe('tooLarge');
+    expect(canvases.map(({ width, height }) => [width, height])).toEqual([[0, 0], [0, 0]]);
+    expect(await workspace.isIdle()).toBe(true);
+    expect(await begin(900, 32_767)).toBe('done');
+    expect(await begin(1000, 30_000)).toBe('done');
   });
 
   it('is held until it is finished or released', async () => {
