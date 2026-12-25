@@ -84,6 +84,17 @@ describe('buildFileName', () => {
     },
   );
 
+  // Firefox refuses these. A French title has one in front of a colon.
+  it('makes special spaces ordinary ones in title and tags', () => {
+    expect(html('Prix\u00a0: 6\u202f€', ['a\u00a0b'])).toBe('Prix - 6 € [a b].html');
+    const spaces = '\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f';
+    for (const space of spaces)
+      expect(html(`${space}a${space}b${space}`, [`c${space}d${space}`])).toBe('a b [c d].html');
+    expect(html(spaces, [spaces])).toBe('untitled.html');
+    // Firefox takes this one, which belongs to Chinese and Japanese text.
+    expect(html('東京\u3000旅行')).toBe('東京\u3000旅行.html');
+  });
+
   it('marks a title that only becomes reserved by shortening it', () => {
     expect(html(`CON${' '.repeat(300)}x`)).toBe('CON_.html');
   });

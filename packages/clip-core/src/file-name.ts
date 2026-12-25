@@ -63,9 +63,11 @@ export function isSafeName(name: string): boolean {
   );
 }
 
-// Removes what Chrome's download function or a file system rejects.
+// Removes what a browser's download function or a file system rejects.
 function cleanCharacters(text: string): string {
   return text
+    // Firefox takes no other space than the ordinary one and the ideographic one.
+    .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f]/g, ' ')
     .replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ')
     .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}]/gu, '')
     .replace(/[/\\?%*:|"<>]/g, '-');

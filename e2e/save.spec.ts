@@ -164,6 +164,30 @@ test('saves a page whose title Chrome would reject', async ({ context, worker, e
   expect(readable(files[0]!.content)).toContain('<h1>Links</h1>');
 });
 
+// Firefox refuses such names. They are the same in every browser.
+test('special spaces in title and tags become ordinary ones', async ({
+  context,
+  worker,
+  extensionPage,
+  site,
+}) => {
+  const page = await context.newPage();
+  await page.goto(site.url('plain.html'));
+  await page.evaluate(() => {
+    document.title = 'Prix\u00a0: 6\u202f€';
+  });
+  const source = await sourceOf(worker, page);
+  await sendJob(extensionPage, { action: 'html', source });
+  await sendJob(extensionPage, {
+    action: 'markdown',
+    source,
+    title: 'Mine\u2009too',
+    tags: ['a\u00a0b'],
+  });
+  const names = (await savedFiles(worker)).map(({ name }) => name);
+  expect(names).toEqual(['Prix - 6 €.html', 'Mine too [a b].md']);
+});
+
 test('a protected page gives a reason', async ({ context, worker, extensionPage }) => {
   const page = await context.newPage();
   await page.goto('chrome://version');
