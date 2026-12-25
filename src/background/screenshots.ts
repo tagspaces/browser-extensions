@@ -234,6 +234,8 @@ async function captureScreens(
   { height, screen, distance }: { height: number; screen: number; distance: number },
   add: (picture: string, y: number) => Promise<void>,
 ): Promise<void> {
+  // A screen may be this much too far down, as they overlap by as much.
+  const slack = screen - distance;
   // Where the next screen has to be at the latest, or rows would be missing
   let top = 0;
   let asked = 0;
@@ -248,10 +250,10 @@ async function captureScreens(
     if (await page.step('arrange', count)) await pause(SETTLE);
     // The page may have corrected it. Further up is fine, as the screens overlap then.
     const y = await page.step('position');
-    if (y > reached && y <= top + 1) {
+    if (y > reached && y <= top + slack) {
       const picture = await captureScreen(page.expectOnScreen, { format: 'png' });
       // The user may have scrolled while it waited for its turn.
-      if (Math.abs((await page.step('position')) - y) < 1) {
+      if ((await page.step('position')) === y) {
         await add(picture, y);
         if (y + screen >= height) return;
         reached = y;
@@ -262,7 +264,7 @@ async function captureScreens(
       }
     }
     if (!retries--) break;
-    if (y <= top + 1) continue;
+    if (y <= top + slack) continue;
     // Too far down, so it is asked for less, by as much as it went too far. A page that
     // goes to the nearest line may go to the same one again, and then for much less.
     const less = asked === top ? top - (y - top) : (reached + top) / 2;

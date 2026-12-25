@@ -321,6 +321,22 @@ describe('the whole page', () => {
     ]);
   });
 
+  it('may be a bit too far down with such a zoom, as the browser only stops at whole pixels', async () => {
+    layout.dpr = 1.25;
+    const scroll = globalThis.scrollTo as unknown as (to: object) => void;
+    const asked: number[] = [];
+    vi.stubGlobal('scrollTo', (to: { top: number }) => {
+      if (to.top !== 340) asked.push(to.top);
+      scroll({ ...to, top: to.top === 340 ? 340 : Math.round(to.top * 1.25) / 1.25 });
+    });
+    await hurry(fullPage());
+    expect(log.filter((entry) => entry.startsWith('tile'))).toEqual([
+      'tile 0', 'tile 499.2', 'tile 998.4', 'tile 1200',
+    ]);
+    // Nothing was asked for twice.
+    expect(asked).toHaveLength(4);
+  });
+
   it('is given up if the page never holds still', async () => {
     layout.height = 60_000;
     const scroll = globalThis.scrollTo as unknown as (to: object) => void;
@@ -584,8 +600,8 @@ describe('a page that corrects where it is scrolled to', () => {
     pageIsRestored();
   });
 
-  // With 748, it only goes 2 pixels too far.
-  it.each([726, 743, 748, 760, 773, 790])('to the nearest line is captured with every row (%i high)', async (view) => {
+  // With 748, it only goes 2 pixels too far, and with 749 only one.
+  it.each([726, 743, 748, 749, 760, 773, 790])('to the nearest line is captured with every row (%i high)', async (view) => {
     Object.assign(layout, { view, height: 2400 });
     correct((y) => Math.round(y / 50) * 50);
     const parts = workspace();
@@ -596,6 +612,7 @@ describe('a page that corrects where it is scrolled to', () => {
 
   it.each([
     ['always as far', (y: number) => y + 30],
+    ['always by a pixel', (y: number) => y + 1],
     // Asking for less once is not enough here.
     ['to the next line', (y: number) => Math.ceil(y / 70) * 70],
   ])('downwards is asked for less (%s)', async (_, to) => {
@@ -686,6 +703,20 @@ describe('a user who scrolls meanwhile', () => {
     expect(await hurry(codeOf(fullPage()))).toBe('done');
     expect(tiles()).toEqual(['tile 0', 'tile 500', 'tile 1000', 'tile 1200']);
     expect(captures).toBe(12);
+  });
+
+  it('by less than a CSS pixel is noticed, as that can be a row of the picture', async () => {
+    layout.dpr = 1.25;
+    const real = captureTab().getMockImplementation()!;
+    let moves = 1;
+    captureTab().mockImplementation(async (windowId) => {
+      const picture = await real(windowId);
+      if (layout.y === 499 && moves-- > 0) layout.y += 0.8;
+      return picture;
+    });
+    expect(await hurry(codeOf(fullPage()))).toBe('done');
+    expect(tiles()).toEqual(['tile 0', 'tile 499', 'tile 998', 'tile 1200']);
+    expect(captureTab()).toHaveBeenCalledTimes(5);
   });
 
   it('sideways loses nothing either', async () => {

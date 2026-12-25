@@ -253,6 +253,7 @@ test.describe('the whole page', () => {
     ['round', 'to the nearest line, further up', 720],
     ['round', 'to the nearest line, further down', 726],
     ['round', 'to the nearest line, also if asked for a bit less', 743],
+    ['round', 'to the nearest line, one pixel further down', 749],
     ['further', 'down', 720],
   ] as const)
     test(`may correct its scroll position ${how}`, async ({ context, worker, extensionPage, site }) => {
