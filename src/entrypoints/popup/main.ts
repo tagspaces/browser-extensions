@@ -32,6 +32,8 @@ mountClipper(
     url: tab?.url ?? '',
     tabTitle: tab?.title ?? '',
   }),
+  // Firefox leaves the popup open, in front of the settings.
+  { onSettingsOpened: () => window.close() },
 );
 
 // Browsers stop the background after 30 s without an event. A save would have to start

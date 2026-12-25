@@ -151,6 +151,17 @@ test.describe('the screen', () => {
     await expect.poll(popups).toBe(0);
   });
 
+  test('closes once its button has opened the settings', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const popup = await openPopup(context, worker, page);
+    const closed = popup.waitForEvent('close');
+    const opened = context.waitForEvent('page');
+    await popup.locator('#openSettings').click();
+    await expect((await opened).locator('#enableFrontMatter')).toBeVisible();
+    await closed;
+  });
+
   test('clears the last error, and keeps the background awake', async ({ context, worker, site }) => {
     const page = await context.newPage();
     await page.goto(site.url('article.html'));

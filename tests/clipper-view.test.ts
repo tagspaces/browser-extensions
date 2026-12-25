@@ -217,6 +217,35 @@ describe('reading', () => {
   });
 });
 
+describe('the button for the settings', () => {
+  const open = (work: () => Promise<void>) =>
+    vi.spyOn(browser.runtime, 'openOptionsPage').mockImplementation(work as never);
+
+  it('tells when they are open', async () => {
+    const opening = Promise.withResolvers<void>();
+    open(() => opening.promise);
+    const opened = vi.fn();
+    mountClipper(document.querySelector('main')!, start(), { onSettingsOpened: opened });
+    find('openSettings').click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The popup would close too early.
+    expect(opened).not.toHaveBeenCalled();
+    opening.resolve();
+    await vi.waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not if they could not be opened', async () => {
+    open(async () => {
+      throw new Error('No window');
+    });
+    const opened = vi.fn();
+    mountClipper(document.querySelector('main')!, start(), { onSettingsOpened: opened });
+    find('openSettings').click();
+    await vi.waitFor(() => expect(console.warn).toHaveBeenCalled());
+    expect(opened).not.toHaveBeenCalled();
+  });
+});
+
 describe('a press', () => {
   it('sends the page with the request, before anything else can happen', async () => {
     mount();

@@ -95,8 +95,13 @@ const workspace = connectWorkspace(async () => {
 /**
  * Shows the clipper in `root`. Without a page in the state, it reads the one in the tab,
  * and again when a save found that the tab went on. A page it is given stays.
+ * `onSettingsOpened` is called when its button has opened the settings.
  */
-export function mountClipper(root: HTMLElement, state: ClipperState): void {
+export function mountClipper(
+  root: HTMLElement,
+  state: ClipperState,
+  { onSettingsOpened }: { onSettingsOpened?: () => void } = {},
+): void {
   buildLayout(root);
   translatePage(root.ownerDocument);
   const find = <E extends HTMLElement>(id: string) => root.querySelector<E>(`#${id}`)!;
@@ -231,7 +236,11 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
     find(id).addEventListener('click', () => update(withMode(state, mode)));
   for (const [id, action] of Object.entries(ACTIONS))
     find(id).addEventListener('click', () => void save(action));
-  find('openSettings').addEventListener('click', () => void browser.runtime.openOptionsPage());
+  find('openSettings').addEventListener('click', () => {
+    browser.runtime.openOptionsPage().then(onSettingsOpened, (error: unknown) => {
+      console.warn('The settings could not be opened', error);
+    });
+  });
   find('grantAccess').addEventListener('click', () => {
     // Has to be called right in the click.
     browser.permissions.request({ origins: siteAccess() }).then(
