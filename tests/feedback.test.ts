@@ -143,6 +143,28 @@ it('goes on showing progress when the clipper is opened', async () => {
   expect(shown.text).toBe('…');
 });
 
+it('keeps an error that was still hidden when the clipper was opened', async () => {
+  await feedback.showProgress();
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  expect(shown.text).toBe('…');
+  await feedback.clearError();
+  await feedback.showResult(SAVED);
+  expect(shown).toEqual(REASON);
+  // The same goes for one that takes the place of an error from before.
+  await feedback.showProgress();
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  await feedback.clearError();
+  await feedback.showResult(SAVED);
+  expect(shown).toEqual(REASON);
+  // This one was visible before the job, so it is known.
+  await feedback.showProgress();
+  await feedback.clearError();
+  await feedback.showResult(CANCELLED);
+  expect(shown).toEqual(NOTHING);
+});
+
 it('shows no progress of a job that ended with the background', async () => {
   await feedback.showProgress();
   await startBackground();

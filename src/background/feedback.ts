@@ -30,6 +30,8 @@ const ERROR_KEY = 'lastError';
 let running = 0;
 /** The last error, until the clipper is opened or something is saved after it. */
 let error: ClipErrorCode | undefined;
+/** Whether the button has shown the error. While jobs run, it does not. */
+let errorSeen = false;
 /** Of the jobs that ran together */
 let anySaved = false;
 let anyFailed = false;
@@ -98,17 +100,22 @@ export function showResult(result: JobResult): Promise<void> {
 
 /** The user has seen the reason, or is about to look at something else. */
 export function clearError(): Promise<void> {
-  return change(() => keepError(undefined));
+  return change(async () => {
+    // One that waits for other jobs to end is news to the user.
+    if (errorSeen) await keepError(undefined);
+  });
 }
 
 async function keepError(code: ClipErrorCode | undefined): Promise<void> {
   error = code;
+  errorSeen = false;
   if (code) await browser.storage.session.set({ [ERROR_KEY]: code });
   else await browser.storage.session.remove(ERROR_KEY);
 }
 
 async function show(): Promise<void> {
   const text = running ? '…' : error ? '!' : checkMark !== undefined ? '✓' : '';
+  if (text === '!') errorSeen = true;
   if (text) await browser.action.setBadgeBackgroundColor({ color: COLORS[text] });
   await browser.action.setBadgeText({ text });
   // The other text is that of the manifest.
