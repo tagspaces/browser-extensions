@@ -467,6 +467,27 @@ describe('a page that changes its own address', () => {
     pageIsRestored();
   });
 
+  it('is not another page if a frame adds a history entry', async () => {
+    const work = codeOf(fullPage());
+    await until('tile 500');
+    entries++;
+    await until('tile 1000');
+    // Nor if its address changes at another time
+    rewrite('https://e.com/a?page=2');
+    expect(await hurry(work)).toBe('done');
+    expect(log.filter((entry) => entry.startsWith('tile'))).toHaveLength(4);
+  });
+
+  it('is another page also after a frame added an entry', async () => {
+    const work = codeOf(fullPage());
+    await until('tile 500');
+    entries++;
+    await until('tile 1000');
+    entries++;
+    rewrite('https://e.com/a#/next');
+    expect(await hurry(work)).toBe('tabChanged');
+  });
+
   it('keeps the reason for another failure', async () => {
     const parts = workspace();
     parts.addTile.mockImplementation(async () => {

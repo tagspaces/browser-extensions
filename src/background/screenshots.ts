@@ -188,16 +188,18 @@ export function captureFullPage(
 type FollowedPage = ReturnType<typeof followPage>;
 
 /** A page during its capture, whatever address it gives itself. */
-function followPage(tabId: number, { url, entries }: { url: string; entries: number }) {
-  let address = url;
+function followPage(tabId: number, start: { url: string; entries: number }) {
+  let { url: address, entries } = start;
 
   const step = async (name: keyof PageCapture, value = 0): Promise<number> => {
     const taken = await inPage(tabId, takeStep, [name, value]);
     // The document is another one.
     if (!taken) throw new ClipError('tabChanged');
-    // Or a script shows another page in it, which the user can leave with Back.
-    if (taken.entries > entries) throw new ClipError('tabChanged');
-    address = taken.url;
+    // Or a script shows another page in it, which the user can leave with Back. A new
+    // entry alone can also come from a frame, such as an ad.
+    if (taken.entries > entries && !isSamePage(taken.url, address))
+      throw new ClipError('tabChanged');
+    ({ url: address, entries } = taken);
     return taken.value;
   };
 

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page with an ad</title>
+    <style>
+      body { margin: 0; }
+      iframe { position: absolute; border: 0; width: 200px; height: 100px; }
+      section { height: 800px; }
+    </style>
+  </head>
+  <body>
+    <iframe title="Ad" srcdoc="Ad"></iframe>
+    <section style="background: rgb(40, 100, 200)">One</section>
+    <section style="background: rgb(80, 100, 200)">Two</section>
+    <section style="background: rgb(120, 100, 200)">Three</section>
+    <script>
+      // The ad changes once the page is scrolled, which adds an entry to the history of the tab.
+      addEventListener(
+        'scroll',
+        () => (document.querySelector('iframe').contentWindow.location.hash = '#next'),
+        { once: true },
+      );
+    </script>
+  </body>
+</html>

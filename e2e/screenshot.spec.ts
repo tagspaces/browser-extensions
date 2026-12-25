@@ -223,6 +223,18 @@ test.describe('the whole page', () => {
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
   });
 
+  test('is saved although a frame adds a history entry', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('frame-entry.html'));
+    const before = await page.evaluate(() => history.length);
+    const source = await sourceOf(worker, page);
+    const result = await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    expect(result.ok).toBe(true);
+    const [file] = await savedFiles(worker);
+    expect((await look(extensionPage, file!.content)).bands).toEqual(THIRDS);
+  });
+
   test('is complete if the browser does not say what scrolls', async ({ context, worker, extensionPage, site }) => {
     const page = await context.newPage();
     await page.goto(site.url('no-doctype.html'));
