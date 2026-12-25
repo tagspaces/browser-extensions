@@ -34,7 +34,12 @@ export async function toHtml(source: PageSource, options: ClipOptions): Promise<
 
 function fitImages(doc: Document): void {
   doc.querySelectorAll('svg').forEach((svg) => {
-    if (!svg.style.maxWidth) svg.style.maxWidth = '100px';
+    if (svg.style.maxWidth) return;
+    // As text: setting svg.style would rewrite the whole attribute, which decodes
+    // escapes that sanitizing let through only because they were encoded.
+    // In front: nothing in the old value can then swallow it.
+    const style = svg.getAttribute('style');
+    svg.setAttribute('style', style ? `max-width: 100px; ${style}` : 'max-width: 100px;');
   });
   const style = doc.createElement('style');
   style.setAttribute('type', 'text/css');

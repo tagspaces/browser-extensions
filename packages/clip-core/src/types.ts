@@ -22,6 +22,7 @@ export interface PageSource {
   url: string;
   /** What relative addresses start from. Without it: the page's <base href>, else `url`. */
   baseUrl?: string;
+  /** The page's title. Left out, it is read from the <title> in `html`. */
   title?: string;
   /** The HTML of what the user selected. */
   selectionHtml?: string;

@@ -40,19 +40,21 @@ export function buildContentDocument(
   const { content = 'auto', keepHead = false, stripStyles = false } = options;
   const selection =
     content === 'auto' || content === 'selection' ? source.selectionHtml : undefined;
-  const base = selection ? (source.baseUrl ?? source.url) : baseAddress(source);
+  const base = usableBase(
+    source.baseUrl ?? (selection ? source.url : baseElementAddress(source)),
+  );
 
   const doc = cleanDocument(source.html, keepHead);
   if (selection) doc.body.innerHTML = sanitize(selection);
   tidyAddresses(doc, base);
 
   if (!selection && (content === 'auto' || content === 'simplified')) {
-    const article = extractArticle(doc);
+    const article = extractArticle(doc, base);
     if (article) {
       doc.body.innerHTML = sanitize(article.content);
-      // Readability can bring back addresses from lazy loading attributes.
+      // Readability can bring back a <source srcset>.
       tidyAddresses(doc, base);
-      addHeading(doc, article.title || source.title?.trim());
+      addHeading(doc, article.title || pageTitle(source).trim());
     }
   }
 
@@ -63,12 +65,24 @@ export function buildContentDocument(
   return doc;
 }
 
+/** The given title, else the one in the page's <title>. */
+export function pageTitle(source: PageSource): string {
+  return source.title ?? parseHtml(source.html).title;
+}
+
 /** The main article of a sanitized document, or null if it has none. */
-export function extractArticle(doc: Document): { title: string; content: string } | null {
+export function extractArticle(
+  doc: Document,
+  base: string,
+): { title: string; content: string } | null {
   if (!isProbablyReaderable(doc)) return null;
   try {
     // Readability changes the document it reads.
-    const article = new Readability(doc.cloneNode(true) as Document).parse();
+    const copy = doc.cloneNode(true) as Document;
+    // It resolves addresses against these, which would otherwise be those of the
+    // page running this code. Both the same, so that "#..." links stay as they are.
+    Object.defineProperties(copy, { baseURI: { value: base }, documentURI: { value: base } });
+    const article = new Readability(copy).parse();
     if (!article?.content) return null;
     return { title: article.title?.trim() ?? '', content: article.content };
   } catch {
@@ -97,8 +111,7 @@ function addHeading(doc: Document, title: string | undefined): void {
   doc.body.prepend(heading, '\n');
 }
 
-function baseAddress(source: PageSource): string {
-  if (source.baseUrl) return source.baseUrl;
+function baseElementAddress(source: PageSource): string {
   const href = parseHtml(source.html).querySelector('base[href]')?.getAttribute('href');
   if (!href) return source.url;
   try {
@@ -109,10 +122,18 @@ function baseAddress(source: PageSource): string {
   }
 }
 
+// Nothing resolves against "about:blank", so relative addresses stay as they are.
+function usableBase(address: string): string {
+  try {
+    return BASE_PROTOCOLS.includes(new URL(address).protocol) ? address : 'about:blank';
+  } catch {
+    return 'about:blank';
+  }
+}
+
 /** Makes relative addresses absolute and empties <source srcset>. */
 function tidyAddresses(doc: Document, base: string): void {
-  const usable = BASE_PROTOCOLS.some((protocol) => base.toLowerCase().startsWith(protocol));
-  const resolve = (address: string) => (usable ? absoluteAddress(address, base) : address);
+  const resolve = (address: string) => absoluteAddress(address, base);
   const rewrite = (selector: string, attribute: string) =>
     doc.querySelectorAll(selector).forEach((el) => {
       el.setAttribute(attribute, resolve(el.getAttribute(attribute)!));
@@ -125,19 +146,6 @@ function tidyAddresses(doc: Document, base: string): void {
     img.setAttribute('srcset', absoluteSrcset(img.getAttribute('srcset')!, resolve));
   });
   doc.querySelectorAll('source').forEach((el) => el.setAttribute('srcset', ''));
-  doc.querySelectorAll('img').forEach((img) => tidyLazyAttributes(img, resolve));
-}
-
-// Readability copies these into src and srcset, and would resolve relative ones
-// against the address of whatever is running this code.
-function tidyLazyAttributes(img: Element, resolve: (address: string) => string): void {
-  for (const { name, value } of Array.from(img.attributes)) {
-    if (!name.startsWith('data-')) continue;
-    if (/\.(jpg|jpeg|png|webp)\s+\d/i.test(value))
-      img.setAttribute(name, absoluteSrcset(value, resolve));
-    else if (/^\s*\S+\.(jpg|jpeg|png|webp)\S*\s*$/i.test(value))
-      img.setAttribute(name, resolve(value));
-  }
 }
 
 // Leaves alone what is absolute already, points into this page or is not an address.

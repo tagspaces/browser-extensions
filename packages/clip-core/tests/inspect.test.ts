@@ -52,4 +52,11 @@ describe('inspectPage', () => {
     const map = 'https://www.google.com/maps/@48.1401285,11.5732137,15z';
     expect(inspectPage({ html: '', url: map }).geoTag).toBe('8FWH4HRF+37');
   });
+
+  it('takes the title from the page only when none is given', () => {
+    const html = '<head><title> From the page </title></head><p>short</p>';
+    expect(inspectPage({ html, url }).title).toBe('From the page');
+    expect(inspectPage({ html, url, title: '' }).title).toBe('');
+    expect(inspectPage({ html, url, selectionHtml: '<p>x</p>' }).title).toBe('From the page');
+  });
 });

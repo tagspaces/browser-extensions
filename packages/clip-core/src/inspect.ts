@@ -17,18 +17,19 @@
  */
 
 import { isProbablyReaderable } from '@mozilla/readability';
-import { buildContentDocument, extractArticle, parseHtml } from './document';
+import { buildContentDocument, extractArticle, pageTitle, parseHtml } from './document';
 import { extractPageTags, geoTagFromUrl } from './page-tags';
 import type { PageInspection, PageSource } from './types';
 
 /** What can be said about a page before saving it. */
 export function inspectPage(source: PageSource): PageInspection {
   const doc = buildContentDocument(source, { content: 'full' });
-  const articleTitle = source.selectionHtml ? '' : extractArticle(doc)?.title;
+  // Only the title is used here, which no address is part of.
+  const articleTitle = source.selectionHtml ? '' : extractArticle(doc, source.url)?.title;
   const geoTag = geoTagFromUrl(source.url);
   return {
     readable: isProbablyReaderable(doc),
-    title: articleTitle || source.title || '',
+    title: articleTitle || pageTitle(source),
     // From the raw page: sanitizing removes the places tags are read from.
     tags: extractPageTags(parseHtml(source.html)),
     ...(geoTag && { geoTag }),

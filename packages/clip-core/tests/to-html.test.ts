@@ -175,12 +175,51 @@ describe('toHtml', () => {
     expect(await href({ baseUrl: 'https://cdn.com/' })).toEqual(['https://cdn.com/x']);
   });
 
-  it('resolves lazy image addresses in an article', async () => {
-    const lazy = '<p><img src="data:image/gif;base64,R0lGOD" data-src="lazy.jpg" class="lazy"></p>';
-    const doc = await clip(`<article>${paragraph}${lazy}${paragraph}${paragraph}</article>`, {
-      embedImages: false,
-    });
-    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/lazy.jpg']);
+  const inArticle = (html: string) => `<article>${paragraph}${html}${paragraph}${paragraph}</article>`;
+  const placeholder = 'data:image/gif;base64,R0lGOD';
+
+  // Readability moves these into src, and resolves them against whatever it is
+  // told the document's address is: never the page that runs this code.
+  it.each([
+    ['img', `<p><img src="${placeholder}" data-src="lazy.jpg" class="lazy"></p>`],
+    ['img with an address outside data-*', `<p><img src="${placeholder}" title="lazy.jpg" class="lazy"></p>`],
+    ['picture', '<picture data-src="lazy.jpg"><source srcset="s.webp"></picture>'],
+    ['figure', '<figure data-src="lazy.jpg"><figcaption>Caption</figcaption></figure>'],
+  ])('resolves the lazy address of a %s in an article', async (name, html) => {
+    for (const embedImages of [true, false]) {
+      const fetchImage = vi.fn(async () => PNG);
+      const result = await toHtml(page(inArticle(html)), options({ fetchImage, embedImages }));
+      expect(result).not.toContain(location.host);
+      expect(fetchImage.mock.calls.flat().join()).not.toContain(location.host);
+      if (name === 'picture') continue; // there is no <img> to load
+      expect(attributes(parse(result), 'img', 'src')).toEqual([
+        embedImages ? PNG : 'https://e.com/a/lazy.jpg',
+      ]);
+    }
+  });
+
+  it('keeps links into the page in an article', async () => {
+    const doc = await clip(inArticle('<p><a href="#x">x</a></p>'));
+    expect(attributes(doc, 'a[href$="#x"]', 'href')).toEqual(['#x']);
+  });
+
+  it.each(['javascript://h/', 'data:text/html,x', 'chrome-extension://id/', 'not an address'])(
+    'leaves addresses alone with the unusable baseUrl "%s"',
+    async (baseUrl) => {
+      const html = inArticle('<figure data-src="lazy.jpg"></figure><p><a href="x">x</a></p>');
+      const doc = await clip(html, { embedImages: false }, { baseUrl });
+      expect(attributes(doc, 'a', 'href')).toEqual(['x']);
+      expect(attributes(doc, 'img', 'src')).toEqual(['lazy.jpg']);
+    },
+  );
+
+  it('takes the title from the page when none is given', async () => {
+    const titled = `<head><title> From &amp;\n the page </title></head><body>${article}</body>`;
+    const heading = async (title?: string) =>
+      (await clip(titled, {}, { title })).querySelector('h1')?.textContent;
+    expect(await heading()).toBe('From & the page');
+    expect(await heading('Given')).toBe('Given');
+    expect(await heading('')).toBeUndefined();
   });
 
   it('embeds the largest image', async () => {
@@ -281,6 +320,23 @@ describe('toHtml', () => {
     expect(doc.querySelector('head style')?.textContent).toContain('max-width: 100%');
     expect(attributes(doc, 'svg', 'style')).toEqual(['max-width: 100px;', 'max-width: 5px']);
     expect((await clip(svg)).querySelector('style')).toBeNull();
+  });
+
+  // Setting a style property would rewrite the attribute and decode the escapes,
+  // bringing back text that sanitizing removes on purpose.
+  it('does not rewrite the style of an SVG', async () => {
+    const style = "content:'\\3c/style\\3e\\3cimg src=x onerror=a()\\3e'";
+    const styles = [style, 'fill: red', 'fill: red;', "content:'unclosed", 'max-width: 5px'];
+    const html = styles.map((value) => `<svg style="${value}"></svg>`).join('');
+    const doc = await clip(html, { fitImages: true });
+    expect(attributes(doc, 'svg', 'style')).toEqual([
+      ...styles.slice(0, -1).map((value) => `max-width: 100px; ${value}`),
+      'max-width: 5px',
+    ]);
+    expect(Array.from(doc.querySelectorAll('svg'), (svg) => svg.style.maxWidth)).toEqual([
+      ...Array(4).fill('100px'),
+      '5px',
+    ]);
   });
 
   it('adds metadata', async () => {
