@@ -157,27 +157,81 @@ describe('convert', () => {
     expect(timeout.mock.calls).toEqual([[60_000], [30_000]]);
   });
 
-  it('waits a minute for all images together, then goes on without the rest', async () => {
-    // One minute is 60 ms here.
-    hurry();
-    const { workspace, fetch } = start(async (url, init) =>
-      String(url).endsWith('/0.png') ? image() : hanging('headers')(url, init),
-    );
-    const images = Array.from({ length: 100 }, (_, i) => `<img src="${i}.png">`).join('');
-    const id = await workspace.putPage(page(`${images}<p>The end</p>`));
-    const started = performance.now();
-    const file = await workspace.convert(id, options());
-    // Each for itself would take 20 times 30 ms.
-    expect(performance.now() - started).toBeLessThan(400);
-    const html = await text(file.url);
-    expect(html).toContain('<p>The end</p>');
-    expect(html.match(/src="data:image\/png/g)).toHaveLength(1);
-    expect(html.match(/src="https:\/\/e\.com\/a\/\d+\.png"/g)).toHaveLength(99);
-    // Two rounds of 5, and nothing is asked for any more after that.
-    expect(fetch.mock.calls.length).toBeLessThanOrEqual(15);
-    // The next page has its own minute.
-    const next = await workspace.putPage(page('<img src="0.png">'));
-    expect(await text((await workspace.convert(next, options())).url)).toContain('src="data:image');
+  describe('has a minute for all images of a page together', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException('Too slow', 'TimeoutError')), ms);
+        return controller.signal;
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Converts a page with these images. The names say how the server answers. */
+    async function convert(names: string[]) {
+      const { workspace, fetch } = start(async (url, init) => {
+        const seconds = /good-after-(\d+)/.exec(String(url))?.[1];
+        if (seconds === undefined) return hanging('headers')(url, init);
+        await new Promise((resolve) => setTimeout(resolve, Number(seconds) * 1000));
+        return image();
+      });
+      const images = names.map((name) => `<img src="${name}">`).join('');
+      const id = await workspace.putPage(page(`${images}<p>The end</p>`));
+      let html: string | undefined;
+      void workspace.convert(id, options()).then(async ({ url }) => (html = await text(url)));
+      return {
+        workspace,
+        fetch,
+        /** Lets time pass, and returns the file if it is there by then. */
+        pass: async (seconds: number) => {
+          for (let i = 0; i < seconds; i++) {
+            await vi.advanceTimersByTimeAsync(1000);
+            await settle();
+          }
+          return html;
+        },
+      };
+    }
+    /** Reading a blob takes real time, though little. */
+    const settle = async () => {
+      for (let i = 0; i < 10; i++) {
+        await new Promise((resolve) => setImmediate(resolve));
+        await vi.advanceTimersByTimeAsync(0);
+      }
+    };
+    const dead = (count: number) => Array.from({ length: count }, (_, i) => `dead-${i}`);
+    const embedded = (html = '') => html.match(/src="data:image\/png/g)?.length ?? 0;
+
+    it('then goes on without the rest, and asks for nothing more', async () => {
+      const { workspace, fetch, pass } = await convert(['good-after-0', ...dead(99)]);
+      expect(await pass(59)).toBeUndefined();
+      const html = await pass(1);
+      expect(html).toContain('<p>The end</p>');
+      expect(embedded(html)).toBe(1);
+      expect(html!.match(/src="https:\/\/e\.com\/a\/dead-\d+"/g)).toHaveLength(99);
+      // The good one, and two rounds of ten
+      expect(fetch.mock.calls.length).toBeLessThanOrEqual(21);
+      // The next page has its own minute.
+      const next = await workspace.putPage(page('<img src="good-after-0">'));
+      const file = workspace.convert(next, options());
+      await settle();
+      expect(embedded(await text((await file).url))).toBe(1);
+    });
+
+    it('which also ends an image that is being loaded', async () => {
+      // The last one starts after 40 seconds. Alone, it would have until 70.
+      const { pass } = await convert([...Array(10).fill('good-after-20'), ...Array(10).fill('good-after-20'), 'dead-0']);
+      expect(await pass(59)).toBeUndefined();
+      expect(embedded(await pass(1))).toBe(20);
+    });
+
+    it('which dead images do not use up for good ones', async () => {
+      const { pass } = await convert([...dead(10), 'good-after-1', 'good-after-1']);
+      expect(embedded(await pass(32))).toBe(2);
+    });
   });
 
   it.each(['', 'application/octet-stream'])('embeds an image that comes as "%s"', async (type) => {

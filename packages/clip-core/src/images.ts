@@ -18,7 +18,7 @@
 
 import type { ClipOptions } from './types';
 
-const AT_A_TIME = 5;
+const AT_A_TIME = 10;
 
 interface Candidate {
   url: string;
@@ -96,17 +96,18 @@ export async function embedImages(
       ...posters.map((el) => ({ el, attribute: 'poster', url: el.getAttribute('poster') })),
     ].flatMap(({ url, ...target }) => (url && loadable.test(url) ? [{ ...target, url }] : []));
 
-    const limited = targets.slice(0, options.maxInlineImages);
-    for (let start = 0; start < limited.length; start += AT_A_TIME) {
-      await Promise.all(
-        limited.slice(start, start + AT_A_TIME).map(async ({ el, attribute, url }) => {
-          const data = await options.fetchImage(url).catch(() => null);
-          if (!data?.startsWith('data:image/')) return;
-          el.setAttribute(attribute, data);
-          el.removeAttribute('srcset');
-        }),
-      );
-    }
+    // Each line takes the next image when it is done with one, so that a server that
+    // does not answer holds up only one of them.
+    const waiting = targets.slice(0, options.maxInlineImages).values();
+    const line = async () => {
+      for (const { el, attribute, url } of waiting) {
+        const data = await options.fetchImage(url).catch(() => null);
+        if (!data?.startsWith('data:image/')) continue;
+        el.setAttribute(attribute, data);
+        el.removeAttribute('srcset');
+      }
+    };
+    await Promise.all(Array.from({ length: AT_A_TIME }, line));
   }
 
   for (const img of images) {
