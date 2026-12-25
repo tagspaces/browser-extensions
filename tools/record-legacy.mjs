@@ -16,13 +16,17 @@
  *
  */
 
-// This tool ran once, at commit e85e6ef, to write tests/recordings/. It can't
-// run any more: it builds the old webpack extension, which has since moved to
-// legacy/. It is kept to show how the recordings were made.
+// This tool recorded 4.1.7 (commit e85e6ef) into tests/recordings/. It can't
+// run in this tree, because it builds the old webpack extension, which has since
+// moved to legacy/. To record again, export that commit into an empty folder,
+// copy e2e/pages/, e2e/images.json and this file into it, then run `npm ci` and
+// `node tools/record-legacy.mjs` there.
 //
 // It saves every page in e2e/pages/ with the 4.1.7 popup, using the default
-// settings. In the output the server's port is written as PORT and every ISO
-// timestamp as TIME.
+// settings. The only images are those in e2e/images.json, each a different color,
+// at the addresses a browser resolves the pages' images to. Everything else is a
+// 404, as on a real server. In the output the server's port is written as PORT
+// and every ISO timestamp as TIME.
 
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -30,16 +34,12 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import images from '../e2e/images.json' with { type: 'json' };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const extension = path.join(root, 'build/chrome');
 const recordings = path.join(root, 'tests/recordings');
 
-// Served for every *.png address.
-const IMAGE = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  'base64',
-);
 // Returned instead of a real screenshot. A GIF, so it can't be mistaken for IMAGE.
 const SCREENSHOT = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
@@ -54,13 +54,15 @@ const PAGES = {
 
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url, 'http://127.0.0.1');
-  if (pathname.endsWith('.png')) {
-    response.writeHead(200, { 'Content-Type': 'image/png' }).end(IMAGE);
+  if (Object.hasOwn(images, pathname)) {
+    response
+      .writeHead(200, { 'Content-Type': 'image/png' })
+      .end(Buffer.from(images[pathname], 'base64'));
     return;
   }
   const name = Object.keys(PAGES).find((page) => PAGES[page] === pathname);
   if (!name) {
-    response.writeHead(404).end();
+    response.writeHead(404, { 'Content-Type': 'text/html' }).end('<h1>Not found</h1>');
     return;
   }
   const html = await readFile(path.join(root, 'e2e/pages', `${name}.html`), 'utf8');

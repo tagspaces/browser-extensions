@@ -7,17 +7,17 @@
     {
       "mode": "default",
       "fileName": "Map of Munich [8FWH4HRF+37].html",
-      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Munich</h1>\n    <p>A stand-in for a map page. The place is in the address.</p>\n    <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\" alt=\"Map tile\">\n  \n\n</body></html>"
+      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Munich</h1>\n    <p>A stand-in for a map page. The place is in the address.</p>\n    <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC\" alt=\"Map tile\">\n  \n\n</body></html>"
     },
     {
       "mode": "full",
       "fileName": "Map of Munich [8FWH4HRF+37].html",
-      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Munich</h1>\n    <p>A stand-in for a map page. The place is in the address.</p>\n    <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\" alt=\"Map tile\">\n  \n\n</body></html>"
+      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Munich</h1>\n    <p>A stand-in for a map page. The place is in the address.</p>\n    <img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC\" alt=\"Map tile\">\n  \n\n</body></html>"
     },
     {
       "mode": "markdown",
       "fileName": "Map of Munich [8FWH4HRF+37].md",
-      "content": "---\nurl: \"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\"\ndate: \"TIME\"\ntags:\n  - \"8FWH4HRF+37\"\n---\n\n# Munich\n\nA stand-in for a map page. The place is in the address.\n\n![Map tile](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==)"
+      "content": "---\nurl: \"http://127.0.0.1:PORT/maps/@48.1401285,11.5732137,15z\"\ndate: \"TIME\"\ntags:\n  - \"8FWH4HRF+37\"\n---\n\n# Munich\n\nA stand-in for a map page. The place is in the address.\n\n![Map tile](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC)"
     }
   ],
   "bookmark": {
