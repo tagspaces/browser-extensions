@@ -22,7 +22,7 @@ import { loadSettings } from '../shared/settings';
 import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../shared/types';
 import type { Workspace } from '../workspace/workspace';
 import { getWriter, type Writer } from '../writer/writer';
-import { ACTIONS } from './actions';
+import { carryOut, type Job } from './actions';
 import { isSamePage } from './page-reader';
 
 /** What a job works with. Tests bring their own. */
@@ -32,16 +32,43 @@ export interface JobParts {
   writer: Writer;
 }
 
+const ownParts = (): JobParts => ({
+  workspace: getWorkspace(),
+  closeWorkspaceIfIdle,
+  writer: getWriter(),
+});
+
 /**
  * Saves what is asked for, of the page sent along if there is one. Never rejects.
  * `signal` gives the job up, but only until it has its page.
  */
 export async function runJob(
   request: ClipRequest,
-  parts: JobParts = { workspace: getWorkspace(), closeWorkspaceIfIdle, writer: getWriter() },
+  parts: JobParts = ownParts(),
   page?: CapturedPage,
   signal?: AbortSignal,
 ): Promise<JobResult> {
+  try {
+    const { outcome, fileName } = await withJob(request, carryOut, { parts, page, signal });
+    return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
+  } catch (error) {
+    return signal?.aborted ? { ok: false, error: 'cancelled' } : failed(request, error);
+  }
+}
+
+/** The result of a job that failed. It only has a code, so the error is logged. */
+export function failed({ action }: ClipRequest, error: unknown): JobResult {
+  console.warn(`Saving failed (${action})`, error);
+  return { ok: false, error: error instanceof ClipError ? error.code : 'convertFailed' };
+}
+
+/** Does work that belongs to a request, and cleans up behind it. Fails if the work does. */
+export async function withJob<T>(
+  request: ClipRequest,
+  work: (job: Job) => Promise<T>,
+  options: { parts?: JobParts; page?: CapturedPage; signal?: AbortSignal } = {},
+): Promise<T> {
+  const { parts = ownParts(), page, signal } = options;
   // What the workspace holds for this job
   const held = new Set<string>();
   if (request.captured) held.add(request.captured.id);
@@ -57,12 +84,7 @@ export async function runJob(
       held.add(id);
       request = { ...request, captured: { id, kind: 'page' } };
     }
-    return await save(request, parts, held, signal);
-  } catch (error) {
-    if (signal?.aborted) return { ok: false, error: 'cancelled' };
-    // The result only has a code.
-    console.warn(`Saving failed (${request.action})`, error);
-    return { ok: false, error: error instanceof ClipError ? error.code : 'convertFailed' };
+    return await work(await setUp(request, parts, held, signal));
   } finally {
     await releaseAll(held, parts.workspace);
     // From here on nothing is kept. A call still under way would open the workspace again.
@@ -99,35 +121,35 @@ function keepAwake(also: () => void): () => void {
   return () => clearInterval(timer);
 }
 
-async function save(
+async function setUp(
   request: ClipRequest,
   { workspace, writer }: JobParts,
   held: Set<string>,
   signal?: AbortSignal,
-): Promise<JobResult> {
+): Promise<Job> {
   const settings = await loadSettings();
+  const { source } = request;
   const captured =
     request.captured?.kind === 'page' ? await workspace.getPage(request.captured.id) : undefined;
-  const tab = await browser.tabs.get(request.source.tabId).catch((error: unknown) => {
-    // Not needed for a page that was read before.
-    if (captured) return undefined;
+  const tab = await browser.tabs.get(source.tabId).catch((error: unknown) => {
+    // Not needed for what was captured before.
+    if (request.captured) return undefined;
     throw new ClipError('tabChanged', error);
   });
   // What was captured has its own address, and is checked where the tab is needed for it.
   if (request.url !== undefined && !request.captured && !isSamePage(tab?.url, request.url))
     throw new ClipError('tabChanged');
-  const { action } = request;
-  const run = ACTIONS[action];
-  if (!run) throw new ClipError('convertFailed', new Error(`"${action}" cannot be saved yet`));
-
-  const { outcome, fileName } = await run({
+  return {
     request,
     settings,
     options: {
       subfolder: settings.downloadSubfolder,
       ask: settings.alwaysAskWhereToSave,
       // If the tab is gone, it may have been a private one.
-      incognito: tab?.incognito ?? (await browser.extension.isAllowedIncognitoAccess()),
+      incognito:
+        source.incognito ??
+        tab?.incognito ??
+        (await browser.extension.isAllowedIncognitoAccess()),
     },
     workspace,
     writer,
@@ -136,6 +158,5 @@ async function save(
     held,
     signal,
     releaseHeld: () => releaseAll(held, workspace),
-  });
-  return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
+  };
 }

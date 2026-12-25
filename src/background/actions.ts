@@ -63,6 +63,12 @@ export interface Outcome {
   fileName: string;
 }
 
+/** A finished file, and the name it is to get. */
+interface Finished {
+  file: ReadyFile;
+  name: FileName;
+}
+
 /** What is saved. Address and title are of one moment, so they belong together. */
 interface Shown {
   url: string;
@@ -84,31 +90,35 @@ interface FileName {
 const CONTENT_TIMEOUT = 2 * 60_000;
 const NAME_TIMEOUT = 5_000;
 
-/** Carries out each action. One without a function cannot be saved yet. */
-export const ACTIONS: Partial<Record<ClipAction, (job: Job) => Promise<Outcome>>> = {
+const ACTIONS: Record<ClipAction, (job: Job) => Promise<Outcome>> = {
   html: (job) => saveContent(job, 'html'),
   markdown: (job) => saveContent(job, 'markdown'),
   bookmark: saveBookmark,
-  complete: saveComplete,
-  screenshot: saveScreenshot,
-  fullScreenshot: saveFullScreenshot,
-  image: saveImage,
+  complete: (job) =>
+    import.meta.env.BROWSER === 'firefox' ? savePageAsPdf(job) : saveFinished(job, makeComplete),
+  screenshot: (job) => saveFinished(job, makeScreenshot),
+  fullScreenshot: (job) => saveFinished(job, makeFullScreenshot),
+  image: (job) => (isOnDisk(job) ? saveImageOnDisk(job) : saveFinished(job, makeImage)),
   linkBookmark: saveLinkBookmark,
   download: saveShownFile,
 };
 
+/** Does what a request asks for. */
+export async function carryOut(job: Job): Promise<Outcome> {
+  const { action, captured } = job.request;
+  if (!Object.hasOwn(ACTIONS, action))
+    throw new ClipError('convertFailed', new Error(`Nothing is known of "${action}"`));
+  return captured?.kind === 'file' ? saveCapturedFile(job) : ACTIONS[action](job);
+}
+
 async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> {
   const { settings, workspace } = job;
-  const { content = 'auto' } = job.request;
-  const page =
-    content === 'selection'
-      ? await readShown(job, true, () => readWithSelection(job.request.source))
-      : await readShown(job, content === 'auto');
+  const page = await readShown(job, () => readContent(job.request));
   const screenshot = as === 'html' ? await pictureOf(job, page, 90) : undefined;
   const name = await chooseName(job, page);
   const file = await workspace.convert(page.id, {
     as,
-    content,
+    content: job.request.content ?? 'auto',
     tags: name.tags,
     embedImages: settings.enableImageDataUrl,
     frontMatter: settings.enableFrontMatter,
@@ -118,6 +128,12 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
   });
   return writeFile(job, file, name);
 }
+
+/** The page, with what is selected in it only if that may be wanted. */
+const readContent = ({ source, content = 'auto' }: ClipRequest): Promise<CapturedPage> =>
+  content === 'selection'
+    ? readWithSelection(source)
+    : readPage(source, { selection: content === 'auto' });
 
 async function saveBookmark(job: Job): Promise<Outcome> {
   const page = await readIfPossible(job);
@@ -140,21 +156,40 @@ async function makeBookmark(
   return put(toHtmlBookmark({ ...bookmark, createdWith: createdWith(), clippedAt }), 'html');
 }
 
-/** An MHTML file, or in Firefox a PDF. */
-async function saveComplete(job: Job): Promise<Outcome> {
-  const { tabId } = job.request.source;
-  // Read also if the name is known: only that shows whether there is a page at all.
-  const page = await readShown(job, false);
-  const name = await chooseName(job, page);
-  if (import.meta.env.BROWSER === 'firefox') {
-    const fileName = buildFileName({ ...name, extension: 'pdf' });
-    return { outcome: await savePdf(tabId, page.url, fileName), fileName };
-  }
-  return writeFile(job, await captureMhtml(tabId, page.url, job.workspace), name);
+async function saveFinished(job: Job, make: (job: Job) => Promise<Finished>): Promise<Outcome> {
+  const { file, name } = await make(job);
+  return writeFile(job, file, name);
 }
 
+/** What a window was opened for, under the name chosen there. */
+async function saveCapturedFile(job: Job): Promise<Outcome> {
+  const { action, captured, title = '', tags = [] } = job.request;
+  const file = await job.workspace.claimFile(captured!.id);
+  // The writer frees it, once it is saved.
+  job.held.delete(file.id);
+  return writeFile(job, file, { title, tags, wholeTitle: action === 'image' });
+}
+
+async function savePageAsPdf(job: Job): Promise<Outcome> {
+  const page = await readWhole(job);
+  const fileName = buildFileName({ ...(await chooseName(job, page)), extension: 'pdf' });
+  return { outcome: await savePdf(job.request.source.tabId, page.url, fileName), fileName };
+}
+
+/** An MHTML file. */
+async function makeComplete(job: Job): Promise<Finished> {
+  const page = await readWhole(job);
+  const name = await chooseName(job, page);
+  const file = await captureMhtml(job.request.source.tabId, page.url, job.workspace);
+  return { file, name };
+}
+
+/** Read also if the name is known: only that shows whether there is a page at all. */
+const readWhole = (job: Job) =>
+  readShown(job, () => readPage(job.request.source, { selection: false }));
+
 /** A picture of the visible area. */
-async function saveScreenshot(job: Job): Promise<Outcome> {
+async function makeScreenshot(job: Job): Promise<Finished> {
   const { screenshotFormat: format, screenshotQuality: quality } = job.settings;
   const page = await readIfPossible(job);
   // Browsers capture as JPEG or PNG. Anything else is made from the one without loss.
@@ -164,11 +199,11 @@ async function saveScreenshot(job: Job): Promise<Outcome> {
     format === 'jpeg' ? { format, quality } : { format: 'png' },
   );
   const name = await chooseScreenshotName(job, page);
-  return writeFile(job, await job.workspace.encodeScreenshot(picture, format, quality), name);
+  return { file: await job.workspace.encodeScreenshot(picture, format, quality), name };
 }
 
 /** A picture of the whole page, from top to bottom. */
-async function saveFullScreenshot(job: Job): Promise<Outcome> {
+async function makeFullScreenshot(job: Job): Promise<Finished> {
   const { settings, workspace } = job;
   const { source } = job.request;
   const page = await readIfPossible(job);
@@ -180,7 +215,7 @@ async function saveFullScreenshot(job: Job): Promise<Outcome> {
   const id = await captureFullPage(source, workspace, page.url);
   job.held.add(id);
   const { screenshotFormat, screenshotQuality } = settings;
-  return writeFile(job, await workspace.finishStitch(id, screenshotFormat, screenshotQuality), name);
+  return { file: await workspace.finishStitch(id, screenshotFormat, screenshotQuality), name };
 }
 
 /** The file that the tab shows instead of a page, such as an image. */
@@ -193,28 +228,41 @@ async function saveShownFile(job: Job): Promise<Outcome> {
 }
 
 /** The image that was clicked, as it is. */
-async function saveImage(job: Job): Promise<Outcome> {
-  const { request, settings, tab, writer, options } = job;
-  const { targetUrl = '' } = request.source;
-  const ownTitle = titleOfImage(targetUrl);
+async function makeImage(job: Job): Promise<Finished> {
+  const name = await chooseImageName(job);
+  return { file: await loadImage(job), name };
+}
+
+async function chooseImageName(job: Job): Promise<FileName> {
+  const { request, settings, tab } = job;
+  const ownTitle = titleOfImage(request.source.targetUrl ?? '');
   // Most of the time the page is not needed.
   const page = ownTitle && !settings.enableAutoTagging ? tab : await readIfPossible(job);
   const chosen = await chooseName(job, page);
   // The page's title may end like a file name.
   const wholeTitle = !!(request.title ?? ownTitle);
-  const name = { ...chosen, title: request.title ?? (ownTitle || chosen.title), wholeTitle };
+  return { ...chosen, title: request.title ?? (ownTitle || chosen.title), wholeTitle };
+}
 
-  if (!/^file:/i.test(targetUrl))
-    return writeFile(job, await loadImage(job), name);
+const isOnDisk = ({ request }: Job) => /^file:/i.test(request.source.targetUrl ?? '');
 
-  // No page of the extension can load these. The addresses come from the page: only a
-  // local one may name local files.
+/** No page of the extension can load these, so the browser copies the file. */
+async function saveImageOnDisk(job: Job): Promise<Outcome> {
+  const { targetUrl = '' } = job.request.source;
+  const extension = await expectImageOnDisk(job);
+  const fileName = buildFileName({ ...(await chooseImageName(job)), extension });
+  return { outcome: await job.writer.writeUrl(targetUrl, fileName, job.options), fileName };
+}
+
+/** Returns its extension. */
+async function expectImageOnDisk({ request, captured, tab }: Job): Promise<string> {
+  const { targetUrl = '' } = request.source;
   const extension = IMAGE_FILE.exec(new URL(targetUrl).pathname)?.[1];
-  if (!extension || !/^file:/i.test(tab.url)) throw new ClipError('imageFailed');
+  // The address comes from the page: only a local one may name local files.
+  if (!extension || !/^file:/i.test((captured ?? tab).url)) throw new ClipError('imageFailed');
   const missing = await missingAccess(targetUrl);
   if (missing) throw new ClipError(missing);
-  const fileName = buildFileName({ ...name, extension: extension.toLowerCase() });
-  return { outcome: await writer.writeUrl(targetUrl, fileName, options), fileName };
+  return extension.toLowerCase();
 }
 
 const IMAGE_FILE = /\.(apng|avif|bmp|gif|heic|heif|ico|jfif|jpe?g|jxl|png|svg|tiff?|webp)$/i;
@@ -251,25 +299,33 @@ function decoded(text: string): string {
 
 /** A bookmark of the link that was clicked. The tags of the page say nothing about it. */
 async function saveLinkBookmark(job: Job): Promise<Outcome> {
-  const { source, title, tags } = job.request;
-  const { targetUrl: url = '' } = source;
-  // A website could hide a program on some other computer behind a harmless text.
-  if (/^file:/i.test(url) && !/^file:/i.test(job.tab.url)) throw new ClipError('localLink');
-  const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
-  const geoTag = geoTagFromUrl(url);
+  const { title, tags } = job.request;
+  const link = job.captured ?? (await clickedLink(job));
+  const geoTag = geoTagFromUrl(link.url);
   const name = {
-    title: title ?? text,
+    title: title ?? link.title,
     wholeTitle: true,
     tags: tags ?? (geoTag ? [geoTag] : []),
   };
-  return writeFile(job, await makeBookmark(job.workspace, { title: text, url }), name);
+  const { url } = link;
+  return writeFile(job, await makeBookmark(job.workspace, { title: link.title, url }), name);
 }
+
+async function clickedLink({ request, tab }: Job): Promise<{ url: string; title: string }> {
+  const { source } = request;
+  const { targetUrl: url = '' } = source;
+  // A website could hide a program on some other computer behind a harmless text.
+  if (/^file:/i.test(url) && !/^file:/i.test(tab.url)) throw new ClipError('localLink');
+  const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
+  return { url, title: text };
+}
+
+// --------------------------------------------------------------- what all have in common
 
 /** The page captured before, or else what the tab shows now. */
 async function readShown(
   job: Job,
-  selection: boolean,
-  read = () => readPage(job.request.source, { selection }),
+  read: () => Promise<CapturedPage>,
   timeout = CONTENT_TIMEOUT,
 ): Promise<Shown & { id: string }> {
   const { request, captured, held, workspace } = job;
@@ -315,7 +371,7 @@ async function readIfPossible(job: Job): Promise<Shown> {
   const source = { ...job.request.source, frameId: undefined };
   const read = () => readPage(source, { selection: false });
   try {
-    return await readShown(job, false, read, NAME_TIMEOUT);
+    return await readShown(job, read, NAME_TIMEOUT);
   } catch {
     job.signal?.throwIfAborted();
     return job.tab;

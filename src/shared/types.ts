@@ -33,6 +33,8 @@ export type ClipAction =
 export interface ClipSource {
   tabId: number;
   windowId: number;
+  /** Whether that is a private window. Known also when the tab is gone. */
+  incognito?: boolean;
   frameId?: number;
   targetUrl?: string;
   linkText?: string;

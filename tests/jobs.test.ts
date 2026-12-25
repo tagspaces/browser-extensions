@@ -1426,6 +1426,110 @@ it('does not open the workspace again by asking it to keep a page', async () => 
   expect(keep).toHaveBeenCalledTimes(1);
 });
 
+describe('what was captured for a window', () => {
+  const closeTab = () => {
+    const page = openPage('');
+    vi.mocked(browser.tabs.get).mockRejectedValue(new Error('No tab with id: 7.'));
+    return page;
+  };
+  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png', expires: true };
+
+  it.each(['screenshot', 'fullScreenshot', 'image', 'complete'] as const)(
+    'is saved as it is under the chosen name, also if the tab is closed (%s)',
+    async (action) => {
+      const parts = fakeParts();
+      const { run } = closeTab();
+      const capture = takePicture();
+      const captured = { id: (await parts.workspace.putFile(FILE)).id, kind: 'file' } as const;
+      const source = { ...SOURCE, incognito: false };
+      const result = await runJob(request({ action, source, captured, title: 'Mine', tags: ['a1'] }), parts);
+      // The tags of a screenshot were there to be edited, and are not added again.
+      expect(result).toEqual({ ok: true, fileName: 'Mine [a1].png' });
+      expect(parts.saved).toMatchObject([{ content: 'AB', options: { incognito: false } }]);
+      expect(run).not.toHaveBeenCalled();
+      expect(capture).not.toHaveBeenCalled();
+      expect(parts.idleWhenClosing).toEqual([true]);
+    },
+  );
+
+  it('keeps all of the name of an image', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    for (const action of ['image', 'complete'] as const) {
+      const captured = { id: (await parts.workspace.putFile(FILE)).id, kind: 'file' } as const;
+      await runJob(request({ action, captured, title: 'Release 5.0', tags: [] }), parts);
+    }
+    // That of a page may end like a file name, as everywhere.
+    expect(parts.saved.map(({ name }) => name)).toEqual(['Release 5.0.png', 'Release 5.png']);
+  });
+
+  it('is not given up while the Save As window is open', async () => {
+    const decision = Promise.withResolvers<'saved'>();
+    const parts = fakeParts(() => decision.promise);
+    openPage(ARTICLE);
+    const file = await parts.workspace.putFile(FILE);
+    const claim = vi.spyOn(parts.workspace, 'claimFile');
+    const captured = { id: file.id, kind: 'file' } as const;
+    const job = runJob(request({ action: 'image', captured, title: 'Mine', tags: [] }), parts);
+    await vi.waitFor(() => expect(parts.saved).toHaveLength(1));
+    expect(claim).toHaveBeenCalledWith(file.id);
+    expect(await parts.workspace.isIdle()).toBe(false);
+    decision.resolve('saved');
+    expect((await job).ok).toBe(true);
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('gives an error if it is not there any more', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const captured = { id: 'gone', kind: 'file' } as const;
+    const result = await runJob(request({ action: 'image', captured, title: 'Mine', tags: [] }), parts);
+    expect(result).toEqual({ ok: false, error: 'convertFailed' });
+  });
+
+  const hold = async (parts: ReturnType<typeof fakeParts>, page: Partial<CapturedPage>) =>
+    ({ id: await parts.workspace.putPage({ html: '', url: '', title: '', ...page }), kind: 'page' }) as const;
+
+  it('can be a link, whose address is only there', async () => {
+    const parts = fakeParts();
+    const { run } = closeTab();
+    // Whether the click was allowed to name it was checked before.
+    for (const url of ['https://other.org/b', 'file:///b.html']) {
+      const captured = await hold(parts, { url, title: 'B' });
+      const source = { ...SOURCE, incognito: false };
+      await runJob(request({ action: 'linkBookmark', source, captured, title: 'Mine', tags: ['a1'] }), parts);
+    }
+    expect(parts.saved.map(({ name }) => name)).toEqual(['Mine [a1].url', 'Mine [a1].url']);
+    expect(parts.saved[0]!.content).toBe('[InternetShortcut]\r\nURL=https://other.org/b\r\n');
+    expect(parts.saved[1]!.content).toContain('URL=file:///b.html\r\n');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('can be an image on disk, which has to be named by a local page', async () => {
+    const parts = fakeParts();
+    closeTab();
+    vi.spyOn(browser.extension, 'isAllowedFileSchemeAccess').mockResolvedValue(true as never);
+    const source = { ...SOURCE, incognito: false, targetUrl: 'file:///b.png' };
+    const name = { title: 'Mine', tags: [] };
+    const save = async (url: string) => {
+      const captured = await hold(parts, { url });
+      return runJob(request({ action: 'image', source, captured, ...name }), parts);
+    };
+    expect(await save('file:///a.html')).toEqual({ ok: true, fileName: 'Mine.png' });
+    expect(parts.saved[0]!.url).toBe('file:///b.png');
+    expect(await save('https://e.com/')).toEqual({ ok: false, error: 'imageFailed' });
+  });
+
+  it.each([true, false])('is of a private window or not (%s), also if the tab is gone', async (incognito) => {
+    const parts = fakeParts();
+    closeTab();
+    vi.spyOn(browser.extension, 'isAllowedIncognitoAccess').mockResolvedValue(!incognito as never);
+    const captured = await hold(parts, { html: ARTICLE });
+    await runJob(request({ source: { ...SOURCE, incognito }, captured }), parts);
+    expect(parts.saved[0]!.options.incognito).toBe(incognito);
+  });
+});
+
 describe('a page sent along', () => {
   const page: CapturedPage = {
     html: '<html><body><p>From the popup</p></body></html>',
