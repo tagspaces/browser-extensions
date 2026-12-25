@@ -23,12 +23,12 @@ import { missingAccess } from '../background/access';
 import { readPage } from '../background/page-reader';
 import { t, translatePage } from '../shared/i18n';
 import type { BackgroundMessage } from '../shared/messages';
+import { REASONS } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
   type CapturedPage,
   type ClipAction,
-  type ClipErrorCode,
   type ClipRequest,
   type JobResult,
 } from '../shared/types';
@@ -63,19 +63,6 @@ const MODES: Record<string, ClipperMode> = {
   simplifiedPreview: 'simplified',
   fullPreview: 'full',
   markdownPreview: 'markdown',
-};
-
-const REASONS: Record<ClipErrorCode, () => string> = {
-  noAccess: () => t('errorNoAccess'),
-  fileAccess: () => t('errorFileAccess'),
-  restrictedPage: () => t('errorRestrictedPage'),
-  tabChanged: () => t('errorTabChanged'),
-  captureFailed: () => t('errorCaptureFailed'),
-  convertFailed: () => t('errorConvertFailed'),
-  imageFailed: () => t('errorImageFailed'),
-  pdfFailed: () => t('errorPdfFailed'),
-  saveFailed: () => t('errorSaveFailed'),
-  tooLarge: () => t('errorTooLarge'),
 };
 
 // A tab on its way to another page is read again.
