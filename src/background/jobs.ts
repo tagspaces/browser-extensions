@@ -17,16 +17,12 @@
  */
 
 import { closeWorkspaceIfIdle, getWorkspace } from '#workspace-host';
-import { buildFileName, geoTagFromUrl, toUrlShortcut } from '@tagspaces/clip-core';
-import type { PageInspection } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
-import { toBase64 } from '../shared/base64';
 import { loadSettings } from '../shared/settings';
 import { ClipError, type ClipRequest, type JobResult } from '../shared/types';
-import type { ReadyFile, Workspace } from '../workspace/workspace';
-import { getWriter, type SaveOptions, type Writer } from '../writer/writer';
-import { captureMhtml, savePdf } from './complete-page';
-import { readPage } from './page-reader';
+import type { Workspace } from '../workspace/workspace';
+import { getWriter, type Writer } from '../writer/writer';
+import { ACTIONS } from './actions';
 
 /** What a job works with. Tests bring their own. */
 export interface JobParts {
@@ -83,138 +79,38 @@ async function save(
   { workspace, writer }: JobParts,
   held: Set<string>,
 ): Promise<JobResult> {
-  const { action, source, captured, content = 'auto' } = request;
   const settings = await loadSettings();
-  const readBefore =
-    captured?.kind === 'page' ? await workspace.getPage(captured.id) : undefined;
-  const tab = await browser.tabs.get(source.tabId).catch((error: unknown) => {
+  const captured =
+    request.captured?.kind === 'page' ? await workspace.getPage(request.captured.id) : undefined;
+  const tab = await browser.tabs.get(request.source.tabId).catch((error: unknown) => {
     // Not needed for a page that was read before.
-    if (readBefore) return undefined;
+    if (captured) return undefined;
     throw error;
   });
-  const url = readBefore?.url ?? tab?.url ?? '';
-  const options: SaveOptions = {
-    subfolder: settings.downloadSubfolder,
-    ask: settings.alwaysAskWhereToSave,
-    // If the tab is gone, it may have been a private one.
-    incognito: tab?.incognito ?? (await browser.extension.isAllowedIncognitoAccess()),
-  };
+  const { action } = request;
+  const run = ACTIONS[action];
+  if (!run) throw new ClipError('convertFailed', new Error(`"${action}" cannot be saved yet`));
 
-  /** Reads the page, unless that was done before. */
-  async function holdPage(selection: boolean): Promise<string> {
-    if (readBefore) return captured!.id;
-    const id = await workspace.putPage(await readPage(source, { selection }));
-    held.add(id);
-    return id;
-  }
-
-  /** The title and tags the user has chosen, else those of the page. */
-  async function chooseName(inspect: () => Promise<PageInspection>) {
-    const { title, tags } = request;
-    if (title !== undefined && tags !== undefined) return { title, tags };
-    const page = await inspect();
-    const pageTags = settings.enableAutoTagging ? page.tags : [];
-    return {
-      title: title ?? page.title,
-      tags: tags ?? [...(page.geoTag ? [page.geoTag] : []), ...pageTags],
-    };
-  }
-
-  /** For what can be saved without reading the page. */
-  const chooseNameAnyway = () =>
-    chooseName(async () => {
-      try {
-        return await workspace.inspect(await holdPage(false));
-      } catch {
-        const title = readBefore?.title ?? tab?.title ?? '';
-        return { readable: false, title, tags: [], geoTag: geoTagFromUrl(url) };
-      }
-    });
-
-  const picture = async (quality: number) =>
-    settings.enableScreenshotEmbedding
-      ? (readBefore?.screenshot ?? (await takePicture(source.tabId, url, quality)))
-      : undefined;
-
-  const result = (outcome: 'saved' | 'cancelled', fileName: string): JobResult =>
-    outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
-
-  async function write(file: ReadyFile, name: { title: string; tags: string[] }) {
-    // The page is not needed any more, and a Save As window may stay open for long.
-    // The writer frees the file.
-    await releaseAll(held, workspace);
-    const fileName = buildFileName({ ...name, extension: file.extension });
-    return result(await writer.writeFile(file, fileName, options), fileName);
-  }
-
-  switch (action) {
-    case 'html':
-    case 'markdown': {
-      const id = await holdPage(content === 'auto' || content === 'selection');
-      const screenshot = action === 'html' ? await picture(90) : undefined;
-      const name = await chooseName(() => workspace.inspect(id));
-      const file = await workspace.convert(id, {
-        as: action,
-        content,
-        tags: name.tags,
-        embedImages: settings.enableImageDataUrl,
-        frontMatter: settings.enableFrontMatter,
-        screenshot,
-        browserName: browserName(),
-      });
-      return write(file, name);
-    }
-    case 'bookmark': {
-      const screenshot = await picture(95);
-      const name = await chooseNameAnyway();
-      const shortcut = new Blob([toUrlShortcut({ url, screenshot })]);
-      const base64 = await toBase64(shortcut);
-      return write(await workspace.putFile({ base64, mime: '', extension: 'url' }), name);
-    }
-    case 'complete': {
-      const name = await chooseNameAnyway();
-      if (import.meta.env.BROWSER === 'firefox') {
-        const fileName = buildFileName({ ...name, extension: 'pdf' });
-        return result(await savePdf(source, fileName), fileName);
-      }
-      return write(await captureMhtml(source, workspace), name);
-    }
-    case 'download': {
-      const extension = /\.([a-z0-9]+)$/i.exec(new URL(url).pathname)?.[1] ?? '';
-      const name = await chooseNameAnyway();
-      const fileName = buildFileName({ ...name, extension: extension.toLowerCase() });
-      return result(await writer.writeUrl(url, fileName, options), fileName);
-    }
-    default:
-      throw new ClipError('convertFailed', new Error(`"${action}" cannot be saved yet`));
-  }
-}
-
-/** A picture of the tab as a `data:` URL, or nothing if it is not the one on screen. */
-async function takePicture(
-  tabId: number,
-  url: string,
-  quality: number,
-): Promise<string | undefined> {
-  const windowOnScreen = async () => {
-    const tab = await browser.tabs.get(tabId);
-    return tab.active && tab.url === url ? tab.windowId : undefined;
-  };
-  try {
-    const windowId = await windowOnScreen();
-    if (windowId === undefined) return undefined;
-    const taken = await browser.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality });
-    // The user may have gone to another tab or page just before.
-    return (await windowOnScreen()) === windowId ? taken : undefined;
-  } catch (error) {
-    console.warn('The page is saved without a picture', error);
-    return undefined;
-  }
-}
-
-/** As it is written into saved pages. */
-function browserName(): string {
-  if (import.meta.env.BROWSER === 'firefox') return 'Firefox';
-  if (import.meta.env.BROWSER === 'safari') return 'Safari';
-  return navigator.userAgent.includes('Edg/') ? 'Edge' : 'Chrome';
+  const { outcome, fileName } = await run({
+    request,
+    settings,
+    options: {
+      subfolder: settings.downloadSubfolder,
+      ask: settings.alwaysAskWhereToSave,
+      // If the tab is gone, it may have been a private one.
+      incognito: tab?.incognito ?? (await browser.extension.isAllowedIncognitoAccess()),
+    },
+    workspace,
+    writer,
+    captured,
+    tab: { url: tab?.url ?? '', title: tab?.title ?? '' },
+    url: captured?.url ?? tab?.url ?? '',
+    async hold(page) {
+      const id = await workspace.putPage(page);
+      held.add(id);
+      return id;
+    },
+    releaseHeld: () => releaseAll(held, workspace),
+  });
+  return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
 }
