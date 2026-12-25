@@ -25,6 +25,7 @@ import { createWorkspace, type ConvertOptions } from '../src/workspace/workspace
 const NOW = new Date('2026-01-02T03:04:05.000Z');
 const PNG_BYTES = Uint8Array.from([137, 80, 78, 71, 0, 255]);
 const PNG_BASE64 = 'iVBORwD/';
+const PNG_START = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0]);
 
 // jsdom has no object URLs.
 const blobs = new Map<string, Blob>();
@@ -43,10 +44,10 @@ afterEach(() => {
 });
 
 type Fetch = (...args: Parameters<typeof globalThis.fetch>) => Promise<Response>;
-const image = (type = 'image/png', status = 200): Response =>
+const image = (type = 'image/png', status = 200, content: BlobPart = PNG_BYTES): Response =>
   Object.assign(new Response(null, { status }), {
     // jsdom can't read the blobs of Node's Response.
-    blob: async () => new Blob([PNG_BYTES], { type }),
+    blob: async () => new Blob([content], { type }),
   });
 const start = (fetch: Fetch = async () => image()) => {
   const fetchSpy = vi.fn(fetch);
@@ -152,7 +153,41 @@ describe('convert', () => {
     const id = await workspace.putPage(page('<p>x</p><img src="a.png">'));
     const html = await text((await workspace.convert(id, options())).url);
     expect(html).toContain('<img src="https://e.com/a/a.png">');
-    expect(timeout.mock.calls).toEqual([[30_000]]);
+    // All images together, and this one.
+    expect(timeout.mock.calls).toEqual([[60_000], [30_000]]);
+  });
+
+  it('waits a minute for all images together, then goes on without the rest', async () => {
+    // One minute is 60 ms here.
+    hurry();
+    const { workspace, fetch } = start(async (url, init) =>
+      String(url).endsWith('/0.png') ? image() : hanging('headers')(url, init),
+    );
+    const images = Array.from({ length: 100 }, (_, i) => `<img src="${i}.png">`).join('');
+    const id = await workspace.putPage(page(`${images}<p>The end</p>`));
+    const started = performance.now();
+    const file = await workspace.convert(id, options());
+    // Each for itself would take 20 times 30 ms.
+    expect(performance.now() - started).toBeLessThan(400);
+    const html = await text(file.url);
+    expect(html).toContain('<p>The end</p>');
+    expect(html.match(/src="data:image\/png/g)).toHaveLength(1);
+    expect(html.match(/src="https:\/\/e\.com\/a\/\d+\.png"/g)).toHaveLength(99);
+    // Two rounds of 5, and nothing is asked for any more after that.
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(15);
+    // The next page has its own minute.
+    const next = await workspace.putPage(page('<img src="0.png">'));
+    expect(await text((await workspace.convert(next, options())).url)).toContain('src="data:image');
+  });
+
+  it.each(['', 'application/octet-stream'])('embeds an image that comes as "%s"', async (type) => {
+    const { workspace } = start(async (url) =>
+      String(url).endsWith('page') ? image(type, 200, '<!DOCTYPE html><p>Log in</p>') : image(type, 200, PNG_START),
+    );
+    const id = await workspace.putPage(page('<img src="a"><img src="page">'));
+    const html = await text((await workspace.convert(id, options())).url);
+    expect(html).toContain('src="data:image/png;base64,');
+    expect(html).toContain('src="https://e.com/a/page"');
   });
 
   it('keeps two jobs apart', async () => {
@@ -241,6 +276,44 @@ describe('fetchImage', () => {
   ])('%s becomes .%s', async (type, extension) => {
     const { workspace } = start(async () => image(type));
     expect((await workspace.fetchImage('https://e.com/i')).extension).toBe(extension);
+  });
+
+  it.each<[string, string, BlobPart]>([
+    ['png', 'image/png', PNG_START],
+    ['jpg', 'image/jpeg', Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0])],
+    ['gif', 'image/gif', 'GIF89a...'],
+    ['webp', 'image/webp', 'RIFF....WEBPVP8 '],
+    ['avif', 'image/avif', '\0\0\0\x1cftypavif\0\0\0\0mif1miaf'],
+    ['avif', 'image/avif', '\0\0\0\x1cftypmif1\0\0\0\0mif1avif'],
+    ['bmp', 'image/bmp', 'BM\x7f\0\0\0\0\0\0\0\x36\0\0\0'],
+    ['ico', 'image/x-icon', '\0\0\x01\0\x01\0'],
+    ['svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+    ['svg', 'image/svg+xml', '\ufeff<?xml version="1.0"?>\n<!-- Made by <svg> -->\n<!DOCTYPE svg PUBLIC "x" "y">\n<svg>'],
+  ])('recognizes .%s if the server gives no type', async (extension, mime, content) => {
+    for (const type of ['', 'application/octet-stream', 'binary/octet-stream']) {
+      const { workspace } = start(async () => image(type, 200, content));
+      const file = await workspace.fetchImage('https://e.com/i');
+      expect(file.extension).toBe(extension);
+      expect(blobs.get(file.url)!.type).toBe(mime);
+    }
+  });
+
+  it.each([
+    ['a web page', '<!DOCTYPE html><title>Log in</title><svg></svg>'],
+    ['a page that starts with a comment', '<!-- x --><html><svg>'],
+    ['another film format', '\0\0\0\x1cftypisom\0\0\0\0mp41avc1'],
+    ['a text', 'BMW is a car'],
+    ['nothing', ''],
+  ])('does not take %s without a type for an image', async (_name, content) => {
+    const { workspace } = start(async () => image('', 200, content));
+    await expect(workspace.fetchImage('https://e.com/i.png')).rejects.toThrow('imageFailed');
+  });
+
+  it('is quick with a file that is made to be slow', async () => {
+    const { workspace } = start(async () => image('', 200, '<!---->'.repeat(1000)));
+    const started = performance.now();
+    await expect(workspace.fetchImage('https://e.com/i')).rejects.toThrow('imageFailed');
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   it.each<[string, Fetch]>([

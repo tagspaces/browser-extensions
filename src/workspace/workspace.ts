@@ -22,6 +22,7 @@ import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip
 import { fromBase64, toBase64, toDataUrl } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import { ClipError, type CapturedPage } from '../shared/types';
+import { imageFormat } from './image-format';
 import { createStitch, encodeDataUrl, type Encoded, type Stitch } from './stitch';
 
 /** A file held by the workspace. `url` works until the file is released. */
@@ -98,30 +99,10 @@ const TYPES: Record<string, string> = {
   mhtml: 'application/octet-stream',
 };
 
-// What browsers can show. The type comes from the web, so it is never used as it is.
-const IMAGE_EXTENSIONS: Record<string, string> = {
-  'image/apng': 'png',
-  'image/avif': 'avif',
-  'image/bmp': 'bmp',
-  'image/gif': 'gif',
-  'image/heic': 'heic',
-  'image/heif': 'heif',
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/jxl': 'jxl',
-  'image/pjpeg': 'jpg',
-  'image/png': 'png',
-  'image/svg+xml': 'svg',
-  'image/tiff': 'tif',
-  'image/vnd.microsoft.icon': 'ico',
-  'image/webp': 'webp',
-  'image/x-icon': 'ico',
-  'image/x-ms-bmp': 'bmp',
-  'image/x-png': 'png',
-};
-
 // For one image, from the request to the end of its content.
 const IMAGE_TIMEOUT = 30_000;
+// For all images of a page together. Those that are not there by then keep their address.
+const IMAGES_TIMEOUT = 60_000;
 // How long pages and stitches stay without being used. The popup may have closed before
 // it said what to do with its page, or the background may have been stopped in the middle
 // of a capture. Between two parts of a picture it can only wait for a page that does not
@@ -194,9 +175,14 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     });
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
-  const embeddableImage = async (url: string) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(IMAGE_TIMEOUT) });
-    return toDataUrl(await response.blob());
+  const embeddableImage = async (url: string, limit: AbortSignal) => {
+    limit.throwIfAborted();
+    const signal = AbortSignal.any([limit, AbortSignal.timeout(IMAGE_TIMEOUT)]);
+    const response = await fetch(url, { signal });
+    const content = await response.blob();
+    if (content.type.startsWith('image/')) return toDataUrl(content);
+    const format = await imageFormat(content);
+    return format ? toDataUrl(new Blob([content], { type: format.mime })) : null;
   };
 
   return {
@@ -211,8 +197,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     inspect: (id) => using(id, page, async (held) => inspectPage(held)),
     convert: (id, options) =>
       using(id, page, async (source) => {
+        let limit: AbortSignal | undefined;
         const clip: ClipOptions = {
-          fetchImage: embeddableImage,
+          // The time starts with the first image.
+          fetchImage: (url) =>
+            embeddableImage(url, (limit ??= AbortSignal.timeout(IMAGES_TIMEOUT))),
           content: options.content,
           embedImages: options.embedImages,
           fitImages: true,
@@ -243,10 +232,9 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           });
           if (!response.ok) throw new Error(`Status ${response.status}`);
           const content = await response.blob();
-          const mime = content.type.split(';')[0]!.trim().toLowerCase();
-          const extension = IMAGE_EXTENSIONS[mime];
-          if (!extension) throw new Error(`Not an image: ${mime}`);
-          return addFile(content, extension, mime);
+          const format = await imageFormat(content);
+          if (!format) throw new Error(`Not an image: ${content.type}`);
+          return addFile(content, format.extension, format.mime);
         } catch (error) {
           throw new ClipError('imageFailed', error);
         }
