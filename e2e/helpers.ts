@@ -19,6 +19,7 @@
 import { readFile } from 'node:fs/promises';
 import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
+import type { MenuClick } from '../src/background/menu';
 import type { CapturedPage, ClipRequest, ClipSource, JobResult } from '../src/shared/types';
 
 // In functions that run in the extension
@@ -130,10 +131,18 @@ export async function openPopup(context: BrowserContext, worker: Worker, page: P
  */
 export async function openRealPopup(context: BrowserContext, worker: Worker, page: Page) {
   await page.bringToFront();
-  const session = await context.newCDPSession(page);
   await worker.evaluate(() => chrome.action.openPopup());
+  return attach(context, page, '/popup.html');
+}
+
+/**
+ * Returns the function that runs code in a part of the extension that Playwright does not
+ * show, by the end of its address. `page` can be any open one.
+ */
+export async function attach(context: BrowserContext, page: Page, address: string) {
+  const session = await context.newCDPSession(page);
   const { targetInfos } = await session.send('Target.getTargets');
-  const { targetId } = targetInfos.find(({ url }) => url.endsWith('/popup.html'))!;
+  const { targetId } = targetInfos.find(({ url }) => url.endsWith(address))!;
   const { sessionId } = await session.send('Target.attachToTarget', { targetId });
   let calls = 0;
   return <T>(code: () => T | Promise<T>): Promise<T> =>
@@ -151,10 +160,59 @@ export async function openRealPopup(context: BrowserContext, worker: Worker, pag
     });
 }
 
-/** Whether the hidden page is open, and what the extension keeps in session storage. */
+/**
+ * Whether the hidden page is open, and what the extension keeps in session storage. The
+ * code of the last error may stay there until the clipper is opened.
+ */
 export function leftBehind(worker: Worker): Promise<{ hiddenPages: number; session: object }> {
-  return worker.evaluate(async () => ({
-    hiddenPages: (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length,
-    session: await chrome.storage.session.get(),
+  return worker.evaluate(async () => {
+    const session = await chrome.storage.session.get();
+    delete session.lastError;
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+    return { hiddenPages: contexts.length, session };
+  });
+}
+
+/** The ID of a frame, by a part of its address. */
+export function frameIdOf(worker: Worker, tabId: number, address: string): Promise<number> {
+  return worker.evaluate(
+    async ([id, part]) => {
+      const target = { tabId: id, allFrames: true };
+      const results = await chrome.scripting.executeScript({ target, func: () => location.href });
+      return results.find(({ result }) => result!.includes(part))!.frameId;
+    },
+    [tabId, address] as const,
+  );
+}
+
+/**
+ * Chooses an item of the right-click menu, as far as a test can: the browser's menu is
+ * out of reach, and this grants no `activeTab`.
+ */
+export async function clickMenu(
+  worker: Worker,
+  page: Page,
+  menuItemId: string,
+  info: Omit<MenuClick, 'menuItemId'> = {},
+): Promise<void> {
+  const { tabId } = await sourceOf(worker, page);
+  await worker.evaluate(
+    async ([id, click]) => {
+      const { onClicked } = chrome.contextMenus as unknown as {
+        onClicked: { dispatch(info: object, tab: object): void };
+      };
+      onClicked.dispatch(click, await chrome.tabs.get(id));
+    },
+    [tabId, { frameId: 0, menuItemId, ...info }] as const,
+  );
+}
+
+/** What the toolbar button shows, asked from any part of the extension. */
+export function badge(
+  part: Pick<Worker, 'evaluate'>,
+): Promise<{ text: string; title: string }> {
+  return part.evaluate(async () => ({
+    text: await chrome.action.getBadgeText({}),
+    title: await chrome.action.getTitle({}),
   }));
 }

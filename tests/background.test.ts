@@ -16,9 +16,10 @@
  *
  */
 
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import type { JobResult } from '../src/shared/types';
 import { messageBus } from './message-bus';
 
 const RUN = {
@@ -27,7 +28,9 @@ const RUN = {
   request: { action: 'bookmark', source: { tabId: 7, windowId: 3 }, title: 'Name', tags: [] },
 };
 
-const original = fakeBrowser.downloads;
+const { downloads, contextMenus } = fakeBrowser;
+let badge: string[];
+let menu: string[];
 beforeEach(() => {
   fakeBrowser.reset();
   vi.resetModules();
@@ -36,9 +39,35 @@ beforeEach(() => {
   const tab = { id: 7, windowId: 3, active: false, incognito: false, url: 'https://e.com/', title: 'Tab' };
   vi.spyOn(browser.tabs, 'get').mockImplementation((async () => tab) as never);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(browser.runtime, 'setUninstallURL').mockImplementation((async () => {}) as never);
+  vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
+  badge = [];
+  vi.spyOn(browser.action, 'setBadgeText').mockImplementation((async ({ text }: { text: string }) => {
+    if (text !== badge.at(-1)) badge.push(text);
+  }) as never);
+  vi.spyOn(browser.action, 'setBadgeBackgroundColor').mockImplementation((async () => {}) as never);
+  vi.spyOn(browser.action, 'setTitle').mockImplementation((async () => {}) as never);
+  menu = [];
+  const clicked: ((info: object, tab?: object) => void)[] = [];
+  Object.assign(fakeBrowser, {
+    contextMenus: {
+      removeAll: async () => void (menu = []),
+      create: ({ id }: { id: string }, done: () => void) => {
+        menu.push(id);
+        done();
+      },
+      onClicked: {
+        addListener: (listener: (typeof clicked)[0]) => clicked.push(listener),
+        trigger: (info: object, tab?: object) => clicked.forEach((listener) => listener(info, tab)),
+      },
+    },
+  });
 });
-afterEach(() => {
-  Object.assign(fakeBrowser, { downloads: original });
+afterEach(async () => {
+  // The button and the menu are brought up to date without anybody waiting for it.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  vi.doUnmock('../src/background/jobs');
+  Object.assign(fakeBrowser, { downloads, contextMenus });
   vi.restoreAllMocks();
 });
 
@@ -63,10 +92,78 @@ it('runs jobs only for the extension itself, and leaves other messages alone', a
   expect(await send({ target: 'background', type: 'something else' })).toBeUndefined();
 });
 
+it('starts without a menu, as on an iPhone', async () => {
+  Object.assign(fakeBrowser, { contextMenus: undefined });
+  const { send } = await startInSafari();
+  await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never);
+  expect(await send(RUN)).toEqual({ ok: false, error: 'saveFailed' });
+});
+
+describe('the menu', () => {
+  const ALL = 10;
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['installing', () => fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never)],
+    ['updating', () => fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' } as never)],
+    ['the start of the browser', () => fakeBrowser.runtime.onStartup.trigger()],
+  ])('is built after %s', async (_when, happen) => {
+    await startInSafari();
+    // The browser keeps it while the background is stopped, so it is not touched here.
+    expect(menu).toEqual([]);
+    await happen();
+    await vi.waitFor(() => expect(menu).toHaveLength(ALL));
+  });
+
+  it('follows the settings', async () => {
+    await startInSafari();
+    await browser.storage.sync.set({ contextMenuHiddenItems: ['page-html'] });
+    await vi.waitFor(() => expect(menu).toHaveLength(ALL - 1));
+    await browser.storage.sync.set({ contextMenuHiddenItems: [] });
+    await vi.waitFor(() => expect(menu).toHaveLength(ALL));
+  });
+
+  /** Clicks, and returns the requests that jobs were started for. */
+  async function click(info: object, tab?: object) {
+    const runJob = vi.fn<(request: unknown) => Promise<JobResult>>(async () => ({
+      ok: false,
+      error: 'restrictedPage',
+    }));
+    vi.doMock('../src/background/jobs', () => ({ runJob }));
+    await startInSafari();
+    (browser.contextMenus.onClicked as unknown as { trigger: (...args: unknown[]) => void }).trigger(info, tab);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return runJob.mock.calls.map(([request]) => request);
+  }
+
+  it('starts a job, and the toolbar button tells how it ended', async () => {
+    const tab = { id: 7, windowId: 3, url: 'https://e.com/' };
+    expect(await click({ menuItemId: 'page-bookmark', frameId: 0 }, tab)).toEqual([
+      { action: 'bookmark', source: { tabId: 7, windowId: 3 }, url: 'https://e.com/' },
+    ]);
+    expect(badge).toEqual(['', '…', '!']);
+  });
+
+  it.each([
+    ['without a tab', 'page-html', undefined],
+    ['on a tab without an ID', 'page-html', { windowId: 3, url: 'https://e.com/' }],
+    ['on a tab that is none', 'page-html', { id: -1, windowId: 3, url: 'https://e.com/' }],
+    ['on an item of another version', 'page-other', { id: 7, windowId: 3, url: 'https://e.com/' }],
+  ])('does nothing for a click %s', async (_what, menuItemId, tab) => {
+    expect(await click({ menuItemId }, tab)).toEqual([]);
+    expect(badge).toEqual(['']);
+  });
+});
+
+it('shows on the toolbar button how a job of the popup ended, until the popup has', async () => {
+  const { send } = await startInSafari();
+  expect(await send(RUN)).toEqual({ ok: false, error: 'saveFailed' });
+  await vi.waitFor(() => expect(badge).toEqual(['', '…', '!']));
+  expect(await send({ target: 'background', type: 'clear-error' })).toBeUndefined();
+  await vi.waitFor(() => expect(badge.at(-1)).toBe(''));
+});
+
 it('sets the address of the uninstall survey when installed, not when updated', async () => {
-  const setUninstallURL = vi
-    .spyOn(browser.runtime, 'setUninstallURL')
-    .mockImplementation((async () => {}) as never);
+  const setUninstallURL = vi.mocked(browser.runtime.setUninstallURL);
   await startInSafari();
   await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' } as never);
   expect(setUninstallURL).not.toHaveBeenCalled();

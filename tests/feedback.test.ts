@@ -1,0 +1,193 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { browser } from 'wxt/browser';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import type { JobResult } from '../src/shared/types';
+
+type Feedback = typeof import('../src/background/feedback');
+
+const SAVED: JobResult = { ok: true, fileName: 'a.html' };
+const FAILED: JobResult = { ok: false, error: 'imageFailed' };
+const CANCELLED: JobResult = { ok: false, error: 'cancelled' };
+const NOTHING = { text: '', title: 'appLauncher' };
+const REASON = { text: '!', title: 'errorImageFailed' };
+
+/** The browser keeps this while the background is stopped. */
+let shown: { text: string; title: string };
+let feedback: Feedback;
+
+/** What is held in variables is gone then. */
+async function startBackground() {
+  vi.resetModules();
+  feedback = await import('../src/background/feedback');
+  await feedback.restoreFeedback();
+}
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  vi.useFakeTimers();
+  shown = { text: '', title: 'appLauncher' };
+  vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
+  vi.spyOn(browser.action, 'setBadgeText').mockImplementation((async ({ text }: { text: string }) => {
+    shown.text = text;
+  }) as never);
+  vi.spyOn(browser.action, 'setTitle').mockImplementation((async ({ title }: { title: string }) => {
+    shown.title = title;
+  }) as never);
+  vi.spyOn(browser.action, 'setBadgeBackgroundColor').mockImplementation((async () => {}) as never);
+  await startBackground();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it('shows progress, then a check mark for 3 seconds', async () => {
+  await feedback.showProgress();
+  expect(shown).toEqual({ ...NOTHING, text: '…' });
+  await feedback.showResult(SAVED);
+  expect(shown).toEqual({ ...NOTHING, text: '✓' });
+  await vi.advanceTimersByTimeAsync(2900);
+  expect(shown.text).toBe('✓');
+  await vi.advanceTimersByTimeAsync(200);
+  expect(shown).toEqual(NOTHING);
+});
+
+it('shows progress as long as any job runs, and the check mark after the last one', async () => {
+  await feedback.showProgress();
+  await feedback.showProgress();
+  await feedback.showResult(SAVED);
+  expect(shown.text).toBe('…');
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(shown.text).toBe('…');
+  await feedback.showResult(SAVED);
+  expect(shown.text).toBe('✓');
+  // The next one starts while it is there, and must not lose its sign to the old timer.
+  await vi.advanceTimersByTimeAsync(2000);
+  await feedback.showProgress();
+  await feedback.showResult(SAVED);
+  await vi.advanceTimersByTimeAsync(2900);
+  expect(shown.text).toBe('✓');
+  await vi.advanceTimersByTimeAsync(200);
+  expect(shown).toEqual(NOTHING);
+});
+
+it('shows an error with its reason until the clipper is opened', async () => {
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  expect(shown).toEqual(REASON);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(shown).toEqual(REASON);
+  await feedback.clearError();
+  expect(shown).toEqual(NOTHING);
+  expect(await browser.storage.session.get()).toEqual({});
+});
+
+it('leaves nothing for a job that the user cancelled', async () => {
+  await feedback.showProgress();
+  await feedback.showResult(CANCELLED);
+  expect(shown).toEqual(NOTHING);
+});
+
+it('comes back to an error that nobody has seen if the next job is cancelled', async () => {
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  await feedback.showProgress();
+  expect(shown).toEqual({ ...NOTHING, text: '…' });
+  await feedback.showResult(CANCELLED);
+  expect(shown).toEqual(REASON);
+});
+
+it.each([
+  ['first', [FAILED, SAVED]],
+  ['last', [SAVED, FAILED]],
+])('ends with the error if one of two jobs fails (%s)', async (_when, results) => {
+  await feedback.showProgress();
+  await feedback.showProgress();
+  for (const result of results) await feedback.showResult(result);
+  expect(shown).toEqual(REASON);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(shown).toEqual(REASON);
+});
+
+it('forgets an error once something was saved after it', async () => {
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  await feedback.showProgress();
+  await feedback.showResult(SAVED);
+  expect(shown).toEqual({ ...NOTHING, text: '✓' });
+  await startBackground();
+  expect(shown).toEqual(NOTHING);
+});
+
+it('goes on showing progress when the clipper is opened', async () => {
+  await feedback.showProgress();
+  await feedback.clearError();
+  expect(shown.text).toBe('…');
+});
+
+it('shows no progress of a job that ended with the background', async () => {
+  await feedback.showProgress();
+  await startBackground();
+  expect(shown).toEqual(NOTHING);
+});
+
+it('keeps an error while the background is stopped, but only its code', async () => {
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  expect(Object.values(await browser.storage.session.get())).toEqual(['imageFailed']);
+  await startBackground();
+  expect(shown).toEqual(REASON);
+  await feedback.clearError();
+  await startBackground();
+  expect(shown).toEqual(NOTHING);
+});
+
+it('ignores an error that this version does not know', async () => {
+  await browser.storage.session.set({ lastError: 'toString' });
+  await startBackground();
+  expect(shown).toEqual(NOTHING);
+});
+
+it('shows the job that has started the background', async () => {
+  await feedback.showProgress();
+  vi.resetModules();
+  feedback = await import('../src/background/feedback');
+  void feedback.restoreFeedback();
+  await feedback.showProgress();
+  expect(shown.text).toBe('…');
+});
+
+it('shows how a job ended also if that cannot be stored', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(browser.storage.session, 'set').mockRejectedValue(new Error('Full'));
+  await feedback.showProgress();
+  await feedback.showResult(FAILED);
+  expect(shown).toEqual(REASON);
+});
+
+it('never fails, as no job depends on it', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(browser.action.setBadgeText).mockRejectedValueOnce(new Error('No icon'));
+  await expect(feedback.showProgress()).resolves.toBeUndefined();
+  expect(warn).toHaveBeenCalled();
+  await feedback.showResult(SAVED);
+  expect(shown.text).toBe('✓');
+});

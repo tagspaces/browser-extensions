@@ -363,6 +363,23 @@ describe('a press', () => {
     expect(find('status').textContent).toBe('savedLabel a.html');
   });
 
+  it('tells the background once its failure is shown here, so that the toolbar button need not', async () => {
+    const clears = () => sent.filter(({ type }) => type === 'clear-error').length;
+    mount();
+    // Also when the popup is opened
+    expect(clears()).toBe(1);
+    result = { ok: false, error: 'saveFailed' };
+    find('saveAsBookmark').click();
+    await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
+    expect(clears()).toBe(2);
+    for (const other of [{ ok: false, error: 'cancelled' }, { ok: true, fileName: 'b.html' }] as const) {
+      result = other;
+      find('saveAsBookmark').click();
+      await vi.waitFor(() => expect(find('saveAsBookmark').ariaDisabled).toBe('false'));
+    }
+    expect(clears()).toBe(2);
+  });
+
   it('that nobody answers is an error, and the next one works', async () => {
     mount();
     vi.mocked(browser.runtime.sendMessage).mockResolvedValueOnce(undefined as never);

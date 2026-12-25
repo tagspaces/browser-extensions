@@ -32,7 +32,7 @@ export interface SaveOptions {
 export interface Writer {
   /** Done when the file is complete. In any case, it releases the file's content. */
   writeFile(file: ReadyFile, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
-  /** Done when the download has started. */
+  /** Done when the download has started, or for a local file when it is complete. */
   writeUrl(url: string, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
 }
 

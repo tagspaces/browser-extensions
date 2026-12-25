@@ -75,6 +75,12 @@ const sentAlong = () => (import.meta.env.BROWSER === 'firefox' ? 100_000_000 : 8
 const toBackground = (message: BackgroundMessage): Promise<unknown> =>
   browser.runtime.sendMessage(message);
 
+/** Takes an error away from the toolbar button. */
+const clearBadge = () => {
+  // Nobody may be there to answer it.
+  toBackground({ target: 'background', type: 'clear-error' }).catch(() => {});
+};
+
 const workspace = connectWorkspace(async () => {
   await toBackground({ target: 'background', type: 'open-workspace' });
 });
@@ -216,6 +222,8 @@ export function mountClipper(
     });
     if (id !== lastPress) return;
     update(withResult(state, result));
+    // Shown here, so it need not be at the toolbar button.
+    if (state.error) clearBadge();
     if (readsTab && !result.ok && result.error === 'tabChanged') void read();
   }
 
@@ -254,8 +262,7 @@ export function mountClipper(
   render();
   title.focus();
   title.scrollLeft = 0;
-  // Nobody may be there to answer it.
-  toBackground({ target: 'background', type: 'clear-error' }).catch(() => {});
+  clearBadge();
   if (!readsTab) return;
   browser.tabs.onUpdated.addListener((tabId, change, tab) => {
     if (tabId === state.source.tabId && change.url !== undefined) void follow(tab);

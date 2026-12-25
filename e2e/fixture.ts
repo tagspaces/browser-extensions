@@ -48,6 +48,23 @@ interface Fixtures {
   extensionPage: Page;
 }
 
+/** Starts a browser with the extension. The caller has to close it. */
+export function openBrowser(profile: string, scale = 1): Promise<BrowserContext> {
+  if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
+  return chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    headless: true,
+    // With a size for pages, Playwright only pretends to have another scale. Pictures
+    // from captureVisibleTab do not have it then.
+    ...(scale !== 1 && { viewport: null }),
+    args: [
+      `--disable-extensions-except=${EXTENSION}`,
+      `--load-extension=${EXTENSION}`,
+      `--force-device-scale-factor=${scale}`,
+    ],
+  });
+}
+
 export const test = base.extend<Fixtures, { site: Site }>({
   site: [
     // Playwright requires the braces.
@@ -83,19 +100,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
   scale: [1, { option: true }],
 
   context: async ({ profile, scale }, use) => {
-    if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
-    const context = await chromium.launchPersistentContext(profile, {
-      channel: 'chromium',
-      headless: true,
-      // With a size for pages, Playwright only pretends to have another scale. Pictures
-      // from captureVisibleTab do not have it then.
-      ...(scale !== 1 && { viewport: null }),
-      args: [
-        `--disable-extensions-except=${EXTENSION}`,
-        `--load-extension=${EXTENSION}`,
-        `--force-device-scale-factor=${scale}`,
-      ],
-    });
+    const context = await openBrowser(profile, scale);
     await use(context);
     await context.close();
   },

@@ -320,6 +320,10 @@ describe('the hosts', () => {
 
   it('answer the popup from the background in Firefox and Safari', async () => {
     vi.spyOn(browser.downloads.onChanged, 'addListener').mockImplementation(() => {});
+    vi.spyOn(browser.contextMenus.onClicked, 'addListener').mockImplementation(() => {});
+    vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
+    vi.spyOn(browser.action, 'setBadgeText').mockImplementation((async () => {}) as never);
+    vi.spyOn(browser.action, 'setTitle').mockImplementation((async () => {}) as never);
     bus.open(() => background.main());
     const popup = connectWorkspace(() =>
       browser.runtime.sendMessage({ target: 'background', type: 'open-workspace' }),

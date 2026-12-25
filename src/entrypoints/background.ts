@@ -19,16 +19,46 @@
 import { getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { clearError, restoreFeedback, showProgress, showResult } from '../background/feedback';
 import { runJob } from '../background/jobs';
+import { applyMenu, MENU_ITEMS, toMenuRequest } from '../background/menu';
 import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
+import { onSettingsChanged } from '../shared/settings';
+import type { CapturedPage, ClipRequest, JobResult } from '../shared/types';
 import { getWriter } from '../writer/writer';
 
+/** Runs a job, and shows on the toolbar button how it goes. */
+async function run(
+  request: ClipRequest,
+  page?: CapturedPage,
+  signal?: AbortSignal,
+): Promise<JobResult> {
+  void showProgress();
+  const result = await runJob(request, undefined, page, signal);
+  void showResult(result);
+  return result;
+}
+
+// Browsers stop the background when nothing happens, and start it for an event. They only
+// deliver that to listeners that are added right away.
 export default defineBackground(() => {
   // Both have to listen from the start.
   const workspace = getWorkspace();
   getWriter();
+  void restoreFeedback();
+
+  // The browser keeps the menu while the background is stopped.
+  browser.runtime.onStartup.addListener(() => void applyMenu());
+  onSettingsChanged(() => void applyMenu());
+  // Not in Safari on an iPhone
+  browser.contextMenus?.onClicked.addListener((info, tab) => {
+    if (tab?.id === undefined || tab.id === browser.tabs.TAB_ID_NONE) return;
+    if (!MENU_ITEMS.some(({ id }) => id === info.menuItemId)) return;
+    void run(toMenuRequest(info, { ...tab, id: tab.id }));
+  });
 
   browser.runtime.onInstalled.addListener(({ reason }) => {
+    void applyMenu();
     if (reason === 'install')
       void browser.runtime.setUninstallURL('https://www.tagspaces.org/uninstallsurvey/');
   });
@@ -46,12 +76,15 @@ export default defineBackground(() => {
         running.get(replaces)?.abort();
         const controller = new AbortController();
         running.set(id, controller);
-        void runJob(request, undefined, page, controller.signal).then((result) => {
+        void run(request, page, controller.signal).then((result) => {
           running.delete(id);
           respond(result);
         });
         return true;
       }
+      case 'clear-error':
+        void clearError();
+        return;
       case 'open-workspace':
         // Any call opens it. If that fails, the caller's own call will report it.
         void workspace.isIdle().then(

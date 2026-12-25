@@ -63,15 +63,17 @@ export function createDownloadsWriter(parts: {
     await browser.storage.session.remove(url);
   }
 
-  async function waitForEnd(id: number): Promise<End> {
+  /** Fails if the download does. */
+  async function waitForEnd(id: number): Promise<void> {
     try {
-      return await new Promise<End>((resolve, reject) => {
+      const { state, error } = await new Promise<End>((resolve, reject) => {
         waiting.set(id, resolve);
         // It may have ended before its ID was known here.
         browser.downloads.search({ id }).then(([item]) => {
           if (item && item.state !== 'in_progress') resolve(item);
         }, reject);
       });
+      if (state !== 'complete') throw new Error(error ?? state);
     } finally {
       waiting.delete(id);
     }
@@ -83,8 +85,7 @@ export function createDownloadsWriter(parts: {
       try {
         return await savedOrCancelled(async () => {
           await browser.storage.session.set({ [file.url]: file.id });
-          const { state, error } = await waitForEnd(await start(file.url, name, options));
-          if (state !== 'complete') throw new Error(error ?? state);
+          await waitForEnd(await start(file.url, name, options));
         });
       } finally {
         // The file is saved or not, whatever happens here.
@@ -94,7 +95,9 @@ export function createDownloadsWriter(parts: {
     },
     writeUrl: (url, name, options) =>
       savedOrCancelled(async () => {
-        await start(url, name, options);
+        const id = await start(url, name, options);
+        // It takes no time, and the page may name one that is not there.
+        if (/^file:/i.test(url)) await waitForEnd(id);
       }),
   };
 }

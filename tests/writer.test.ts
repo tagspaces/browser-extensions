@@ -224,6 +224,18 @@ describe('writeUrl', () => {
     await nothingRecorded();
   });
 
+  it('waits for the end of a local file, which may not be there', async () => {
+    const { writer } = start();
+    const saving = writer.writeUrl('file:///a/b.png', 'b.png', PLAIN);
+    await vi.waitFor(() => expect(downloads.download).toHaveBeenCalled());
+    downloads.end(1, 'interrupted', 'FILE_FAILED');
+    await expect(saving).rejects.toMatchObject({ code: 'saveFailed' });
+    const next = writer.writeUrl('file:///a/c.png', 'c.png', PLAIN);
+    await vi.waitFor(() => expect(downloads.download).toHaveBeenCalledTimes(2));
+    downloads.end(2, 'complete');
+    expect(await next).toBe('saved');
+  });
+
   it('tells cancelling from failing', async () => {
     const { writer } = start();
     downloads.download.mockRejectedValueOnce(new Error('Download canceled by the user'));

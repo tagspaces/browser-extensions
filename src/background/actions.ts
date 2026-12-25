@@ -19,11 +19,24 @@
 import { buildFileName, geoTagFromUrl, toHtmlBookmark, toUrlShortcut } from '@tagspaces/clip-core';
 import { toBase64 } from '../shared/base64';
 import type { Settings } from '../shared/settings';
-import type { CapturedPage, ClipAction, ClipRequest } from '../shared/types';
+import {
+  ClipError,
+  type CapturedPage,
+  type ClipAction,
+  type ClipRequest,
+  type ClipSource,
+} from '../shared/types';
 import type { ReadyFile, Workspace } from '../workspace/workspace';
 import type { SaveOptions, Writer } from '../writer/writer';
+import { missingAccess } from './access';
 import { captureMhtml, savePdf } from './complete-page';
-import { expectPage, readPage } from './page-reader';
+import {
+  expectPage,
+  findLinkText,
+  readBlobImage,
+  readFieldSelection,
+  readPage,
+} from './page-reader';
 import { captureFullPage, captureVisible } from './screenshots';
 
 /** One request and what is needed to carry it out. */
@@ -64,6 +77,11 @@ interface FileName {
   tags: string[];
 }
 
+// How long a page may take to be read: if its content is wanted, and if only its title
+// and tags are, which the tab can stand in for. A page may never finish loading.
+const CONTENT_TIMEOUT = 2 * 60_000;
+const NAME_TIMEOUT = 5_000;
+
 /** Carries out each action. One without a function cannot be saved yet. */
 export const ACTIONS: Partial<Record<ClipAction, (job: Job) => Promise<Outcome>>> = {
   html: (job) => saveContent(job, 'html'),
@@ -72,13 +90,18 @@ export const ACTIONS: Partial<Record<ClipAction, (job: Job) => Promise<Outcome>>
   complete: saveComplete,
   screenshot: saveScreenshot,
   fullScreenshot: saveFullScreenshot,
+  image: saveImage,
+  linkBookmark: saveLinkBookmark,
   download: saveShownFile,
 };
 
 async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> {
   const { settings, workspace } = job;
   const { content = 'auto' } = job.request;
-  const page = await readShown(job, content === 'auto' || content === 'selection');
+  const page =
+    content === 'selection'
+      ? await readShown(job, true, () => readWithSelection(job.request.source))
+      : await readShown(job, content === 'auto');
   const screenshot = as === 'html' ? await pictureOf(job, page, 90) : undefined;
   const name = await chooseName(job, page);
   const file = await workspace.convert(page.id, {
@@ -166,23 +189,111 @@ async function saveShownFile(job: Job): Promise<Outcome> {
   return { outcome: await job.writer.writeUrl(page.url, fileName, job.options), fileName };
 }
 
+/** The image that was clicked, as it is. */
+async function saveImage(job: Job): Promise<Outcome> {
+  const { request, settings, tab, workspace, writer, options } = job;
+  const { targetUrl = '' } = request.source;
+  const ownTitle = titleOfImage(targetUrl);
+  // Most of the time the page is not needed.
+  const page = ownTitle && !settings.enableAutoTagging ? tab : await readIfPossible(job);
+  const chosen = await chooseName(job, page);
+  const name = { ...chosen, title: request.title ?? (ownTitle || chosen.title) };
+
+  if (!/^file:/i.test(targetUrl))
+    return writeFile(job, await loadImage(request.source, tab, workspace), name);
+
+  // No page of the extension can load these. The addresses come from the page: only a
+  // local one may name local files.
+  const extension = IMAGE_FILE.exec(new URL(targetUrl).pathname)?.[1];
+  if (!extension || !/^file:/i.test(tab.url)) throw new ClipError('imageFailed');
+  const missing = await missingAccess(targetUrl);
+  if (missing) throw new ClipError(missing);
+  const fileName = buildFileName({ ...name, extension: extension.toLowerCase() });
+  return { outcome: await writer.writeUrl(targetUrl, fileName, options), fileName };
+}
+
+const IMAGE_FILE = /\.(apng|avif|bmp|gif|heic|heif|ico|jfif|jpe?g|jxl|png|svg|tiff?|webp)$/i;
+
+async function loadImage(
+  source: ClipSource,
+  tab: Job['tab'],
+  workspace: Workspace,
+): Promise<ReadyFile> {
+  let address = source.targetUrl ?? '';
+  try {
+    if (/^blob:/i.test(address)) address = await readBlobImage(source);
+    if (!/^(https?|data):/i.test(address)) throw new Error('Not an address to load from');
+    return await workspace.fetchImage(address);
+  } catch (error) {
+    // Only the page had it, so that may be the reason.
+    if (/^blob:/i.test(address)) await expectPage(source.tabId, tab.url);
+    throw new ClipError((await missingAccess(address)) ?? 'imageFailed', error);
+  }
+}
+
+/** The name in the address of an image. Empty if there is none that says anything. */
+function titleOfImage(url: string): string {
+  if (!/^(https?|file):/i.test(url)) return '';
+  const last = new URL(url).pathname.split('/').at(-1)!;
+  return decoded(last)
+    .replace(/\.[a-z][a-z0-9]{1,4}$/i, '')
+    .trim();
+}
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text; // a stray "%"
+  }
+}
+
+/** A bookmark of the link that was clicked. The tags of the page say nothing about it. */
+async function saveLinkBookmark(job: Job): Promise<Outcome> {
+  const { source, title, tags } = job.request;
+  const { targetUrl: url = '' } = source;
+  const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
+  const geoTag = geoTagFromUrl(url);
+  const name = { title: title ?? text, tags: tags ?? (geoTag ? [geoTag] : []) };
+  return writeFile(job, await makeBookmark(job.workspace, { title: text, url }), name);
+}
+
 /** The page captured before, or else what the tab shows now. */
-async function readShown(job: Job, selection: boolean): Promise<Shown & { id: string }> {
+async function readShown(
+  job: Job,
+  selection: boolean,
+  read = () => readPage(job.request.source, { selection }),
+  timeout = CONTENT_TIMEOUT,
+): Promise<Shown & { id: string }> {
   const { request, captured, held, workspace } = job;
   if (captured) return { ...captured, id: request.captured!.id };
-  const page = await unlessReplaced(job, () => readPage(request.source, { selection }));
+  const page = await inTime(job, read, timeout);
   const id = await workspace.putPage(page);
   held.add(id);
   return { ...page, id };
 }
 
 /** Reading a page that is still loading can take for ever. */
-async function unlessReplaced<T>({ signal }: Job, read: () => Promise<T>): Promise<T> {
+async function inTime<T>({ signal }: Job, read: () => Promise<T>, timeout: number): Promise<T> {
   signal?.throwIfAborted();
-  const replaced = new Promise<never>((_resolve, reject) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const givenUp = new Promise<never>((_resolve, reject) => {
     signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+    timer = setTimeout(
+      () => reject(new ClipError('captureFailed', new Error('The page does not answer'))),
+      timeout,
+    );
   });
-  return Promise.race([read(), replaced]);
+  return Promise.race([read(), givenUp]).finally(() => clearTimeout(timer));
+}
+
+/** The page with what is selected in it, also in a text field. Never without. */
+async function readWithSelection(source: ClipSource): Promise<CapturedPage> {
+  const page = await readPage(source, { selection: true });
+  const selectionHtml = page.selectionHtml ?? (await readFieldSelection(source));
+  // Otherwise it would become the whole page.
+  if (!selectionHtml) throw new ClipError('convertFailed', new Error('Nothing is selected'));
+  return { ...page, selectionHtml };
 }
 
 /** For what can be saved without reading the page. */
@@ -190,8 +301,11 @@ async function readIfPossible(job: Job): Promise<Shown> {
   const { title, tags } = job.request;
   // Reading would wait for a page that is still loading.
   if (!job.captured && title !== undefined && tags !== undefined) return job.tab;
+  // Its title and tags are those of the whole page, also if a frame was clicked.
+  const source = { ...job.request.source, frameId: undefined };
+  const read = () => readPage(source, { selection: false });
   try {
-    return await readShown(job, false);
+    return await readShown(job, false, read, NAME_TIMEOUT);
   } catch {
     job.signal?.throwIfAborted();
     return job.tab;

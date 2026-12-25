@@ -88,7 +88,110 @@ export async function readPage(
   }
 }
 
-/** Runs in the page. The browser sends it there as text, so it can't use anything outside. */
+/**
+ * What is selected in a text field, as HTML. It is no part of the page's own selection.
+ * Undefined if there is nothing.
+ */
+export async function readFieldSelection(source: ClipSource): Promise<string | undefined> {
+  return (await runInFrame(source, selectedInField)) || undefined;
+}
+
+/**
+ * The text of a link, by its address in `targetUrl`: the first one that has any, or else
+ * the address without its protocol. Never fails.
+ */
+export async function findLinkText(source: ClipSource): Promise<string> {
+  const { targetUrl = '' } = source;
+  const text = await runInFrame(source, textOfLink, targetUrl).catch((error: unknown) => {
+    console.warn('The text of the link could not be read', error);
+    return undefined;
+  });
+  return text || readableAddress(targetUrl);
+}
+
+/** An image that only the page can load, as a `data:` URL. */
+export async function readBlobImage(source: ClipSource): Promise<string> {
+  const image = await runInFrame(source, loadBlob, source.targetUrl!);
+  if (!image) throw new Error('The page returned nothing');
+  return image;
+}
+
+/** Runs a function in the frame that was clicked, at once: it was on screen already. */
+async function runInFrame<A extends unknown[], R>(
+  { tabId, frameId = 0 }: ClipSource,
+  func: (...args: A) => R | Promise<R>,
+  ...args: A
+): Promise<R | undefined> {
+  const [injected] = await browser.scripting.executeScript({
+    target: { tabId, frameIds: [frameId] },
+    injectImmediately: true,
+    func,
+    args,
+  });
+  return injected?.result as R | undefined;
+}
+
+/** For people: without protocol, user name and password, and with letters instead of %E7. */
+function readableAddress(url: string): string {
+  try {
+    const { host, pathname, search, hash } = new URL(url);
+    const address = host + pathname + search + hash;
+    try {
+      return decodeURI(address);
+    } catch {
+      return address;
+    }
+  } catch {
+    return url;
+  }
+}
+
+// ------------------------------------------------------------------------ in the page
+
+// The browser sends these there as text, so they can't use anything outside.
+
+function selectedInField(): string {
+  let field = document.activeElement;
+  while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
+  const isField =
+    field instanceof HTMLTextAreaElement ||
+    (field instanceof HTMLInputElement && field.type !== 'password');
+  if (!isField) return '';
+  const { value, selectionStart, selectionEnd } = field as HTMLInputElement;
+  const text = value.slice(selectionStart ?? 0, selectionEnd ?? 0);
+  if (!text.trim()) return '';
+  const container = document.createElement('div');
+  for (const paragraph of text.split(/\n{2,}/)) {
+    const element = document.createElement('p');
+    for (const line of paragraph.split('\n')) {
+      if (element.childNodes.length) element.append(document.createElement('br'));
+      element.append(line);
+    }
+    container.append(element);
+  }
+  return container.innerHTML;
+}
+
+function textOfLink(address: string): string {
+  for (const link of document.links) {
+    if (link.href !== address) continue;
+    // As it is on screen. Only a browser has `innerText`.
+    const text = (link.innerText ?? link.textContent ?? '').replace(/\s+/g, ' ').trim();
+    if (text) return text;
+  }
+  return '';
+}
+
+async function loadBlob(address: string): Promise<string> {
+  const image = await (await fetch(address)).blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error!);
+    reader.readAsDataURL(image);
+  });
+}
+
 function readDocument(withSelection: boolean) {
   const container = document.createElement('div');
   const selection = withSelection ? getSelection() : null;

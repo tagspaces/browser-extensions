@@ -109,7 +109,7 @@ function openPage(html: string, tab: object = {}) {
     // From its text, as the browser does it.
     const copy = new Function('location', 'args', `return (${func.toString()})(...args)`);
     const shown = target.frameIds?.[0] ? frame : state;
-    return [{ frameId: 0, result: copy({ href: shown.url }, args) }];
+    return [{ frameId: 0, result: await copy({ href: shown.url }, args) }];
   }) as never);
   return { state, run };
 }
@@ -948,6 +948,280 @@ describe('a job that is replaced', () => {
   }
 });
 
+describe('image', () => {
+  const SITE = 'https://img.e.com/';
+  const image = (targetUrl: string | undefined, more: Partial<ClipRequest> = {}) =>
+    request({ action: 'image', source: { ...SOURCE, frameId: 4, targetUrl }, ...more });
+
+  /** The workspace gets every image. `seen` has the addresses. */
+  function withImages() {
+    const parts = fakeParts();
+    const seen: string[] = [];
+    parts.workspace.fetchImage = async (url) => {
+      seen.push(url);
+      return parts.workspace.putFile({ base64: 'QUI=', mime: 'image/webp', extension: 'webp' });
+    };
+    return { ...parts, seen };
+  }
+
+  it.each([
+    ['a/photo.png', 'photo.webp'],
+    ['a/My%20summer%20%E7%8C%AB.jpeg?w=100#x', 'My summer 猫.webp'],
+    ['a/no-extension', 'no-extension.webp'],
+    ['a/broken%zz.png', 'broken-zz.webp'],
+    ['a/..%2F..%2Fetc%2Fpasswd.png', '-..-etc-passwd.webp'],
+    ['a/%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7.png', '👩👧.webp'],
+    ['a/CON.png', 'CON_.webp'],
+    // Without a name, that of the page.
+    ['', 'How to keep web pages.webp'],
+    ['a/', 'How to keep web pages.webp'],
+    ['a/.png', 'How to keep web pages.webp'],
+    ['a/%20.png', 'How to keep web pages.webp'],
+  ])('of %s is called %s, with the extension of what it is', async (path, name) => {
+    const parts = withImages();
+    openPage(ARTICLE);
+    const result = await runJob(image(SITE + path), parts);
+    expect(result).toEqual({ ok: true, fileName: name });
+    expect(parts.saved).toMatchObject([{ name, extension: 'webp', content: 'AB', options: SAVED_AT }]);
+    expect(parts.seen).toEqual([SITE + path]);
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('has the tags of the page as a page has them', async () => {
+    const parts = withImages();
+    const { run } = openPage(ARTICLE, { url: MAP_URL });
+    await runJob(image(`${SITE}a.png`), parts);
+    await saveSetting('enableAutoTagging', true);
+    await runJob(image(`${SITE}a.png`), parts);
+    await runJob(image(`${SITE}a.png`, { title: 'Mine', tags: ['a1'] }), parts);
+    expect(parts.saved.map(({ name }) => name)).toEqual([
+      'a [8FWH4HRF+37].webp',
+      'a [8FWH4HRF+37 clipping web-archive tagging].webp',
+      'Mine [a1].webp',
+    ]);
+    // Of the whole page, not of the frame with the image.
+    expect(run.mock.calls.map(([{ target }]) => target)).toEqual([{ tabId: 7, frameIds: [0] }]);
+  });
+
+  it('does not wait for the page if its own name is enough', async () => {
+    const parts = withImages();
+    const { run } = openPage(ARTICLE);
+    await runJob(image(`${SITE}a.png`), parts);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('in the address itself is taken from there, however long that is', async () => {
+    const parts = withImages();
+    openPage(ARTICLE);
+    const address = `data:image/webp;base64,${'QUJD'.repeat(1_000_000)}`;
+    expect(await runJob(image(address), parts)).toEqual({ ok: true, fileName: 'How to keep web pages.webp' });
+    expect(parts.seen[0] === address).toBe(true);
+  });
+
+  it('made by a script of the page is read in the frame that was clicked', async () => {
+    const parts = withImages();
+    const { run } = openPage(ARTICLE);
+    const address = 'blob:https://frame.e.com/0b5a-11';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ blob: async () => new Blob(['AB'], { type: 'image/png' }) })));
+    const result = await runJob(image(address), parts);
+    vi.unstubAllGlobals();
+    // The last part of its address is only a number.
+    expect(result).toEqual({ ok: true, fileName: 'How to keep web pages.webp' });
+    expect(parts.seen).toEqual(['data:image/png;base64,QUI=']);
+    expect(run.mock.calls.at(-1)![0]).toMatchObject({
+      target: { tabId: 7, frameIds: [4] },
+      args: [address],
+      injectImmediately: true,
+    });
+  });
+
+  it('that the page has given up already fails', async () => {
+    const parts = withImages();
+    openPage(ARTICLE);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const result = await runJob(image('blob:https://e.com/1'), parts);
+    vi.unstubAllGlobals();
+    expect(result).toEqual({ ok: false, error: 'imageFailed' });
+  });
+
+  it('that went away with its page fails for that reason', async () => {
+    const parts = withImages();
+    const { state } = openPage(ARTICLE);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        state.url = 'https://e.com/next';
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    const result = await runJob(image('blob:https://e.com/1'), parts);
+    vi.unstubAllGlobals();
+    expect(result).toEqual({ ok: false, error: 'tabChanged' });
+  });
+
+  it('on disk is saved by its address, but only from a page that is there as well', async () => {
+    const parts = withImages();
+    vi.spyOn(browser.extension, 'isAllowedFileSchemeAccess').mockResolvedValue(true as never);
+    openPage(ARTICLE, { url: 'file:///a/page.html' });
+    expect(await runJob(image('file:///a/Shelf%201.PNG'), parts)).toEqual({ ok: true, fileName: 'Shelf 1.png' });
+    expect(parts.saved).toEqual([{ url: 'file:///a/Shelf%201.PNG', name: 'Shelf 1.png', options: SAVED_AT }]);
+    // Not to be seen from its address
+    expect(await runJob(image('file:///a/passwd'), parts)).toEqual({ ok: false, error: 'imageFailed' });
+    openPage(ARTICLE);
+    expect(await runJob(image('file:///a/b.png'), parts)).toEqual({ ok: false, error: 'imageFailed' });
+    expect(parts.saved).toHaveLength(1);
+    expect(parts.seen).toEqual([]);
+  });
+
+  it('on disk needs the switch for local files', async () => {
+    const parts = withImages();
+    vi.spyOn(browser.extension, 'isAllowedFileSchemeAccess').mockResolvedValue(false as never);
+    openPage(ARTICLE, { url: 'file:///a/page.html' });
+    expect(await runJob(image('file:///a/b.png'), parts)).toEqual({ ok: false, error: 'fileAccess' });
+  });
+
+  it.each([undefined, '', 'ftp://e.com/a.png', 'chrome://favicon/a.png', 'javascript:alert(1)', 'x'])(
+    'fails without an address that can be loaded (%s)',
+    async (address) => {
+      const parts = withImages();
+      openPage(ARTICLE);
+      expect(await runJob(image(address), parts)).toEqual({ ok: false, error: 'imageFailed' });
+      expect(parts.seen).toEqual([]);
+    },
+  );
+
+  it('says so if the user has taken away the access to its site', async () => {
+    const parts = withImages();
+    openPage(ARTICLE);
+    parts.workspace.fetchImage = async () => {
+      throw new ClipError('imageFailed');
+    };
+    expect(await runJob(image(`${SITE}a.png`), parts)).toEqual({ ok: false, error: 'imageFailed' });
+    const contains = vi.mocked(browser.permissions.contains).mockImplementation((async () => false) as never);
+    expect(await runJob(image(`${SITE}a.png`), parts)).toEqual({ ok: false, error: 'noAccess' });
+    expect(contains).toHaveBeenLastCalledWith({ origins: ['https://img.e.com/*'] });
+    expect(parts.idleWhenClosing).toEqual([true, true]);
+  });
+});
+
+describe('link', () => {
+  const link = (source: Partial<ClipRequest['source']>, more: Partial<ClipRequest> = {}) =>
+    request({ action: 'linkBookmark', source: { ...SOURCE, frameId: 4, ...source }, ...more });
+  const TARGET = 'https://other.org/a?b=1&c=2';
+
+  it('becomes a bookmark of its target, named after its text, without a picture', async () => {
+    const parts = fakeParts();
+    const capture = takePicture();
+    openPage(`<html><body><a href="${TARGET}">Read <i>more</i></a></body></html>`);
+    const result = await runJob(link({ targetUrl: TARGET }), parts);
+    expect(result).toEqual({ ok: true, fileName: 'Read more.url' });
+    expect(parts.saved).toMatchObject([
+      { content: `[InternetShortcut]\r\nURL=${TARGET}\r\n`, options: SAVED_AT },
+    ]);
+    expect(capture).not.toHaveBeenCalled();
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('has the text that the browser gave', async () => {
+    const parts = fakeParts();
+    const { run } = openPage(`<html><body><a href="${TARGET}">Other</a></body></html>`);
+    const linkText = ' Line one\n\tline <b>two</b> ';
+    await runJob(link({ targetUrl: TARGET, linkText }), parts);
+    expect(parts.saved[0]!.name).toBe('Line one line -b-two--b-.url');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('has no tags of the page, but the place its target shows', async () => {
+    await saveSetting('enableAutoTagging', true);
+    const parts = fakeParts();
+    openPage(ARTICLE, { url: MAP_URL });
+    await runJob(link({ targetUrl: TARGET, linkText: 'Plain' }), parts);
+    openPage(ARTICLE);
+    await runJob(link({ targetUrl: MAP_URL, linkText: 'Map' }), parts);
+    await runJob(link({ targetUrl: MAP_URL, linkText: 'Map' }, { title: 'Mine', tags: ['a1'] }), parts);
+    expect(parts.saved.map(({ name }) => name)).toEqual([
+      'Plain.url',
+      'Map [8FWH4HRF+37].url',
+      'Mine [a1].url',
+    ]);
+  });
+
+  it('is a small page in Firefox, with its text as the heading', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    await runJob(link({ targetUrl: TARGET, linkText: 'Read <i>more</i>' }), parts);
+    expect(parts.saved[0]!.name).toBe('Read -i-more--i-.html');
+    const doc = new DOMParser().parseFromString(parts.saved[0]!.content!, 'text/html');
+    expect(doc.querySelector('h1 > a')!.textContent).toBe('Read <i>more</i>');
+    expect(doc.querySelector('h1 > a')!.getAttribute('href')).toBe(TARGET);
+    expect(doc.querySelector('img')).toBeNull();
+  });
+});
+
+describe('a selection asked for', () => {
+  const select = (request_: Partial<ClipRequest> = {}) =>
+    request({ action: 'markdown', content: 'selection', ...request_ });
+  const FIELD = '<html><body><p>Around</p><textarea>Not this\n\nFirst <b>line</b>\nsecond\n\nthird, not this</textarea></body></html>';
+
+  beforeEach(() => saveSetting('enableFrontMatter', false));
+
+  it('can be in a text field, where it is text and no HTML', async () => {
+    const parts = fakeParts();
+    openPage(FIELD);
+    const field = document.querySelector('textarea')!;
+    field.focus();
+    field.setSelectionRange(field.value.indexOf('First'), field.value.indexOf(', not this'));
+    await runJob(select(), parts);
+    await runJob(select({ action: 'html' }), parts);
+    expect(parts.saved[0]!.content).toBe('First \\<b>line\\</b>  \nsecond\n\nthird');
+    expect(parts.saved[1]!.content).toContain('<p>First &lt;b&gt;line&lt;/b&gt;<br>second</p><p>third</p>');
+  });
+
+  it('never becomes the whole page if there is none any more', async () => {
+    const parts = fakeParts();
+    openPage(FIELD);
+    expect(await runJob(select(), parts)).toEqual({ ok: false, error: 'convertFailed' });
+    openPage('<html><body><p>Around</p><input type="password" value="secret"></body></html>');
+    document.querySelector('input')!.select();
+    expect(await runJob(select(), parts)).toEqual({ ok: false, error: 'convertFailed' });
+    expect(parts.saved).toEqual([]);
+    expect(parts.idleWhenClosing).toEqual([true, true]);
+  });
+});
+
+describe('a page that never finishes loading', () => {
+  /** A job on such a page, and the function that lets time pass. */
+  async function save(more: Partial<ClipRequest>) {
+    const parts = fakeParts();
+    const { run } = openPage(ARTICLE, { title: 'Tab title' });
+    run.mockReturnValue(new Promise(() => {}) as never);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let result: unknown;
+    const saving = runJob(request(more), parts).then((value) => (result = value));
+    while (!run.mock.calls.length) await new Promise((resolve) => setImmediate(resolve));
+    const pass = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      return result;
+    };
+    return { parts, pass, saving };
+  }
+
+  it('still gets a bookmark after a while, with the title of the tab', async () => {
+    const { pass, saving } = await save({ action: 'bookmark' });
+    await pass(5_000);
+    vi.useRealTimers();
+    expect(await saving).toEqual({ ok: true, fileName: 'Tab title.url' });
+  });
+
+  it('gives a reason after 2 minutes if its content is needed', async () => {
+    const { parts, pass } = await save({ action: 'html', content: 'simplified' });
+    expect(await pass(119_000)).toBeUndefined();
+    expect(await pass(1_000)).toEqual({ ok: false, error: 'captureFailed' });
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+});
+
 describe('file shown in the tab', () => {
   it('is downloaded from its address', async () => {
     const parts = fakeParts();
@@ -984,7 +1258,7 @@ describe('result', () => {
     openPage(ARTICLE);
     const file = await parts.workspace.putFile({ base64: 'QUI=', mime: 'image/png', extension: 'png' });
     const captured = { id: file.id, kind: 'file' } as const;
-    const result = await runJob(request({ action: 'image', captured }), parts);
+    const result = await runJob(request({ action: 'unknown' as never, captured }), parts);
     expect(result).toEqual({ ok: false, error: 'convertFailed' });
     expect(parts.idleWhenClosing).toEqual([true]);
   });

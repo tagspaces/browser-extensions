@@ -33,8 +33,8 @@ export type BackgroundMessage =
       replaces?: string;
     }
   | { target: 'background'; type: 'open-workspace' }
+  // Not answered: that they arrive is enough.
   | { target: 'background'; type: 'clear-error' }
-  // Not answered: that it arrives is enough.
   | { target: 'background'; type: 'stay-awake' };
 
 /**
