@@ -53,14 +53,26 @@ export interface ConvertOptions {
 export interface Workspace {
   /** Holds a page, but gives it up if nothing is done with it for 5 minutes. */
   putPage(page: CapturedPage): Promise<string>;
-  /** Puts off when a page is given up. Unknown IDs are ignored. */
+  /** Puts off when a page or a waiting file is given up. Unknown IDs are ignored. */
   keep(id: string): Promise<void>;
   getPage(id: string): Promise<CapturedPage>;
   inspect(id: string): Promise<PageInspection>;
   convert(id: string, options: ConvertOptions): Promise<ReadyFile>;
-  putFile(file: { base64: string; mime: string; extension: string }): Promise<ReadyFile>;
+  /** With `expires`, it waits to be claimed, as after `letExpire`. */
+  putFile(file: {
+    base64: string;
+    mime: string;
+    extension: string;
+    expires?: boolean;
+  }): Promise<ReadyFile>;
   getFile(id: string): Promise<{ base64: string; mime: string; extension: string }>;
-  describeFile(id: string): Promise<ReadyFile>;
+  /**
+   * From now on, a file is given up like a page. For one that waits for a window, which may
+   * be closed before it has asked for it. Unknown IDs are ignored.
+   */
+  letExpire(id: string): Promise<void>;
+  /** The file, for saving it. It stays until it is released, however long that takes. */
+  claimFile(id: string): Promise<ReadyFile>;
   /** `incognito`: whether it is from a private window. */
   fetchImage(url: string, options: { incognito: boolean }): Promise<ReadyFile>;
   /**
@@ -105,7 +117,7 @@ const TYPES: Record<string, string> = {
 // The extension has the cookies and the cache of the normal windows, also when it works
 // for a private one. The site must not see them then, nor the cache what is loaded.
 const PRIVATELY: RequestInit = { credentials: 'omit', cache: 'no-store' };
-// How long pages and stitches stay without being used. The popup may have closed before
+// How long pages, stitches and waiting files stay without being used. The popup may have closed before
 // it said what to do with its page, or the background may have been stopped in the middle
 // of a capture. Between two parts of a picture it can only wait for a page that does not
 // answer, which takes half a minute. A job keeps its page itself.
@@ -115,6 +127,8 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
   const { fetch, now } = deps;
   const pages = new Map<string, CapturedPage>();
   const files = new Map<string, { ready: ReadyFile; blob: Blob }>();
+  /** The files that nobody has claimed yet. */
+  const waiting = new Set<string>();
   const stitches = new Map<string, Stitch>();
   const expiries = new Map<string, ReturnType<typeof setTimeout>>();
   let running = 0;
@@ -147,28 +161,43 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
 
   const addPicture = ({ blob, extension, mime }: Encoded) => addFile(blob, extension, mime);
 
-  /** Frees a page or a stitch. */
-  function discard(id: string): void {
+  function stopExpiry(id: string): void {
     clearTimeout(expiries.get(id));
     expiries.delete(id);
+  }
+
+  /** Frees a page, a stitch or a file. */
+  function discard(id: string): void {
+    stopExpiry(id);
     pages.delete(id);
     stitches.get(id)?.discard();
     stitches.delete(id);
+    waiting.delete(id);
+    const held = files.get(id);
+    if (!held) return;
+    URL.revokeObjectURL(held.ready.url);
+    files.delete(id);
   }
 
-  /** Gives a page or a stitch up if nothing is done with it for a while from now on. */
+  /** Gives it up if nothing is done with it for a while from now on. */
   function expire(id: string): void {
-    clearTimeout(expiries.get(id));
+    stopExpiry(id);
     // It may have been released meanwhile.
-    if (pages.has(id) || stitches.has(id))
+    if (pages.has(id) || stitches.has(id) || waiting.has(id))
       expiries.set(id, setTimeout(() => discard(id), UNUSED_TIMEOUT));
   }
 
-  /** Works on a page or a stitch, which does not expire meanwhile. */
+  /** From now on, a file expires until it is claimed. */
+  function letExpire(id: string): void {
+    if (files.has(id)) waiting.add(id);
+    expire(id);
+  }
+
+  /** Works on something that does not expire meanwhile. */
   const using = <H, T>(id: string, find: (id: string) => H, work: (held: H) => Promise<T>) =>
     busy(async () => {
       const held = find(id);
-      clearTimeout(expiries.get(id));
+      stopExpiry(id);
       try {
         return await work(held);
       } finally {
@@ -218,13 +247,24 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           limit?.end();
         }
       }),
-    putFile: async ({ base64, mime, extension }) => addFile(fromBase64(base64), extension, mime),
+    async putFile({ base64, mime, extension, expires }) {
+      const ready = addFile(fromBase64(base64), extension, mime);
+      if (expires) letExpire(ready.id);
+      return ready;
+    },
     getFile: (id) =>
-      busy(async () => {
-        const { ready, blob } = file(id);
-        return { base64: await toBase64(blob), mime: blob.type, extension: ready.extension };
-      }),
-    describeFile: async (id) => file(id).ready,
+      using(id, file, async ({ ready, blob }) => ({
+        base64: await toBase64(blob),
+        mime: blob.type,
+        extension: ready.extension,
+      })),
+    letExpire: async (id) => letExpire(id),
+    async claimFile(id) {
+      const { ready } = file(id);
+      stopExpiry(id);
+      waiting.delete(id);
+      return ready;
+    },
     fetchImage: (url, { incognito }) =>
       busy(async () => {
         try {
@@ -256,13 +296,7 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
         discard(id);
         return ready;
       }),
-    async release(id) {
-      discard(id);
-      const held = files.get(id);
-      if (!held) return;
-      URL.revokeObjectURL(held.ready.url);
-      files.delete(id);
-    },
+    release: async (id) => discard(id),
     isIdle: async () => !pages.size && !stitches.size && !files.size && !running,
   };
 }

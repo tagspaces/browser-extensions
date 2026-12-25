@@ -20,7 +20,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recording, sourceFor } from '../packages/clip-core/tests/structure';
 import { ClipError, type CapturedPage } from '../src/shared/types';
-import { createWorkspace, type ConvertOptions } from '../src/workspace/workspace';
+import { createWorkspace, type ConvertOptions, type Workspace } from '../src/workspace/workspace';
 
 const NOW = new Date('2026-01-02T03:04:05.000Z');
 const PNG_BYTES = Uint8Array.from([137, 80, 78, 71, 0, 255]);
@@ -352,7 +352,7 @@ describe('files', () => {
     const ready = await workspace.putFile(file);
     expect(ready).toMatchObject({ extension: 'png', size: PNG_BYTES.length });
     expect(await workspace.getFile(ready.id)).toEqual(file);
-    expect(await workspace.describeFile(ready.id)).toEqual(ready);
+    expect(await workspace.claimFile(ready.id)).toEqual(ready);
     const empty = await workspace.putFile({ ...file, base64: '' });
     expect(await workspace.getFile(empty.id)).toEqual({ ...file, base64: '' });
   });
@@ -521,7 +521,7 @@ describe('release', () => {
     expect(await workspace.isIdle()).toBe(false);
     await workspace.release(file.id);
     await expect(workspace.getFile(file.id)).rejects.toThrow();
-    await expect(workspace.describeFile(file.id)).rejects.toThrow();
+    await expect(workspace.claimFile(file.id)).rejects.toThrow();
     expect(blobs.has(file.url)).toBe(false);
     expect(await workspace.isIdle()).toBe(true);
   });
@@ -589,6 +589,72 @@ describe('a page that nobody uses', () => {
     await workspace.keep(file.id);
     await workspace.keep('unknown');
     expect(vi.getTimerCount()).toBe(0);
-    expect(await workspace.describeFile(file.id)).toEqual(file);
+    expect(await workspace.claimFile(file.id)).toEqual(file);
+  });
+});
+
+describe('a file that waits for a window', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png' };
+
+  it.each([
+    ['put in like that', (workspace: Workspace) => workspace.putFile({ ...FILE, expires: true })],
+    [
+      'made before',
+      async (workspace: Workspace) => {
+        const file = await workspace.putFile(FILE);
+        await vi.advanceTimersByTimeAsync(400_000);
+        await workspace.letExpire(file.id);
+        return file;
+      },
+    ],
+  ])('is gone with its address after 5 minutes (%s)', async (_how, put) => {
+    const { workspace } = start();
+    const file = await put(workspace);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(blobs.has(file.url)).toBe(true);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(blobs.has(file.url)).toBe(false);
+    expect(await workspace.isIdle()).toBe(true);
+    await expect(workspace.claimFile(file.id)).rejects.toThrow(file.id);
+  });
+
+  it('stays longer after keep', async () => {
+    const { workspace } = start();
+    const file = await workspace.putFile({ ...FILE, expires: true });
+    await vi.advanceTimersByTimeAsync(299_000);
+    await workspace.keep(file.id);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await workspace.isIdle()).toBe(true);
+  });
+
+  it('stays longer after it was read', async () => {
+    const { workspace } = start();
+    const file = await workspace.putFile({ ...FILE, expires: true });
+    await vi.advanceTimersByTimeAsync(299_000);
+    const reading = workspace.getFile(file.id);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await reading).toEqual(FILE);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(await workspace.isIdle()).toBe(true);
+  });
+
+  it('stays once it is claimed, as a Save As window can be open for long', async () => {
+    const { workspace } = start();
+    const file = await workspace.putFile({ ...FILE, expires: true });
+    expect(await workspace.claimFile(file.id)).toEqual(file);
+    await workspace.keep(file.id);
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect(blobs.has(file.url)).toBe(true);
+    await workspace.release(file.id);
+    await workspace.letExpire(file.id);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await workspace.isIdle()).toBe(true);
   });
 });
