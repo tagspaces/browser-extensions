@@ -77,6 +77,34 @@ describe('extractPageTags', () => {
   });
 });
 
+describe('extractPageTags in other scripts', () => {
+  const keywords = (content: string) =>
+    extractPageTags(page(`<meta name="keywords" content="${content}">`));
+
+  it.each([
+    ['旅行、料理，写真,Ελλάδα', ['旅行', '料理', '写真', 'Ελλάδα']],
+    ['سفر، طعام', ['سفر', 'طعام']],
+    // These need their combining marks.
+    ['हिन्दी,ภาษาไทย,한국어', ['हिन्दी', 'ภาษาไทย', '한국어']],
+    ['cafe\u0301,café', ['caf\u00e9']],
+    ['می\u200Cخواهم', ['میخواهم']],
+    ['🎉,🎉 party', ['party']],
+    // The invisible mark that makes an emoji colourful is not a tag.
+    ['❤️,I ❤️ tea', ['I-tea']],
+  ])('reads %s', (content, tags) => {
+    expect(keywords(content)).toEqual(tags);
+  });
+
+  it('reads a link to a tag page', () => {
+    expect(extractPageTags(page('<a href="/tag/%E7%8C%AB">cat</a>'))).toEqual(['猫']);
+  });
+
+  it('splits JSON-LD keywords at the commas of other scripts', () => {
+    const doc = page(jsonLd('{"keywords":"旅行、料理，写真،طعام"}'));
+    expect(extractPageTags(doc)).toEqual(['旅行', '料理', '写真', 'طعام']);
+  });
+});
+
 describe('geoTagFromUrl', () => {
   it.each([
     ['https://www.google.de/maps/@48.1401285,11.5732137,15.25z', '8FWH4HRF+37'],

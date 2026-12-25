@@ -30,7 +30,8 @@ export function parseTags(text: string): string[] {
   return text
     .split(',')
     .map((tag) => tag.trim())
-    .filter((tag) => tag.length >= MIN_TAG_LENGTH);
+    // An ideograph is a whole word on its own.
+    .filter((tag) => tag.length >= MIN_TAG_LENGTH || /\p{Ideographic}/u.test(tag));
 }
 
 export function buildFileName(parts: {

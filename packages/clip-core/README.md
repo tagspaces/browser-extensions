@@ -24,7 +24,7 @@ const markdown = await toMarkdown(
 | `toMarkdown(source, options)`                | The same content as Markdown                                        |
 | `inspectPage(source)`                        | `readable`, `title`, the page's own `tags` and `geoTag`, if any     |
 | `buildFileName({ title, tags, extension })`  | A safe file name such as `title [tag1 tag2].md`                     |
-| `parseTags(text)`                            | Tags from comma-separated text; drops those under two characters    |
+| `parseTags(text)`                            | Typed, comma-separated tags; single characters only if ideographs   |
 | `injectFrontMatter(markdown, meta)`          | Adds `url`, `date` and `tags`, keeping values that are there        |
 | `toUrlShortcut({ url, screenshot })`         | The content of a `.url` bookmark file                               |
 | `extractPageTags(document)`                  | The tags a page declares about itself                               |

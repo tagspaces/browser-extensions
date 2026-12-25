@@ -29,6 +29,10 @@ describe('parseTags', () => {
     expect(parseTags(' a, valid, x')).toEqual(['valid']);
     expect(parseTags('')).toEqual([]);
   });
+
+  it('keeps a single ideograph, which is a whole word', () => {
+    expect(parseTags('猫, a, 旅行, β')).toEqual(['猫', '旅行']);
+  });
 });
 
 describe('buildFileName', () => {
@@ -37,6 +41,13 @@ describe('buildFileName', () => {
       'My article [a1 b2].md',
     );
     expect(html('My Article')).toBe('My Article.html');
+  });
+
+  it('keeps tags in other scripts, within the length limit', () => {
+    expect(html('Trip', ['旅行', 'Ελλάδα'])).toBe('Trip [旅行 Ελλάδα].html');
+    const many = html('Trip', Array.from({ length: 80 }, () => 'にほんご'));
+    expect(bytes(many)).toBeLessThanOrEqual(240);
+    expect(many).toMatch(/^Trip \[にほんご .*にほんご\]\.html$/);
   });
 
   it('drops a short extension already in the title', () => {

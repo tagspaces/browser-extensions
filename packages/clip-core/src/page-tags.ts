@@ -33,18 +33,31 @@ export function extractPageTags(doc: Document): string[] {
   return [...tags.values()];
 }
 
-// Keeps Latin and Cyrillic letters, digits, "_" and "-".
+// Keeps letters, combining marks and digits of every script, "_" and "-".
 function cleanTag(tag: string): string {
-  return tag
-    .trim()
-    .replace(/[^a-zA-Z0-9\u00C0-\u024F\u0400-\u04FF_-]/g, '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return (
+    tag
+      .trim()
+      // Invisible formatting characters, such as the non-joiner in Persian words
+      .replace(/\p{Cf}/gu, '')
+      // One form, so that the same word is one tag
+      .normalize('NFC')
+      .replace(/[^\p{L}\p{M}\p{N}_-]/gu, '-')
+      // Marks with nothing to sit on, as left over from an emoji
+      .replace(/(?<![\p{L}\p{M}\p{N}])\p{M}+/gu, '')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+|-+$/g, '')
+  );
+}
+
+// Also at the commas of Chinese, Japanese and Arabic.
+function splitKeywords(keywords: string): string[] {
+  return keywords.split(/[,、，،]/);
 }
 
 function keywordTags(doc: Document): string[] {
   const meta = doc.querySelector('meta[name="keywords"]');
-  return meta?.getAttribute('content')?.split(',') ?? [];
+  return splitKeywords(meta?.getAttribute('content') ?? '');
 }
 
 function articleTags(doc: Document): string[] {
@@ -74,7 +87,7 @@ function jsonLdTags(doc: Document): string[] {
         return [keywords]
           .flat()
           .filter((keyword) => typeof keyword === 'string')
-          .flatMap((keyword) => keyword.split(','));
+          .flatMap(splitKeywords);
       } catch {
         return []; // malformed JSON-LD
       }
