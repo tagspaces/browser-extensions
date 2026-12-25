@@ -53,23 +53,24 @@ export interface MenuClick {
   linkText?: string;
 }
 
-const PAGE = ['page', 'frame'];
+// Also with a selection: on a Mac, a right click on a word selects it.
+const PAGE = ['page', 'frame', 'selection'];
 
 /** In the order of the menu. The IDs are stored in the settings. */
 export const MENU_ITEMS: readonly MenuItem[] = [
+  { id: 'selection-html', labelKey: 'menuSelectionHtml', contexts: ['selection'] },
+  { id: 'selection-markdown', labelKey: 'menuSelectionMarkdown', contexts: ['selection'] },
   { id: 'page-html', labelKey: 'menuPageHtml', contexts: PAGE },
   { id: 'page-markdown', labelKey: 'menuPageMarkdown', contexts: PAGE },
   { id: 'page-complete', labelKey: 'menuPageComplete', contexts: PAGE },
   { id: 'page-screenshot', labelKey: 'menuScreenshot', contexts: PAGE },
   { id: 'page-full-screenshot', labelKey: 'menuFullScreenshot', contexts: PAGE },
   { id: 'page-bookmark', labelKey: 'menuBookmark', contexts: PAGE },
-  { id: 'selection-html', labelKey: 'menuSelectionHtml', contexts: ['selection'] },
-  { id: 'selection-markdown', labelKey: 'menuSelectionMarkdown', contexts: ['selection'] },
   { id: 'image-save', labelKey: 'menuImage', contexts: ['image'] },
   { id: 'link-bookmark', labelKey: 'menuLink', contexts: ['link'] },
 ];
 
-// Where the menu appears, and what a link may lead to.
+// Where the items for pages appear, and what a link may lead to.
 const PAGES = ['http://*/*', 'https://*/*', 'file:///*'];
 
 export function menuItemsFor(settings: Settings): readonly MenuItem[] {
@@ -103,7 +104,9 @@ function create({ id, labelKey, contexts }: MenuItem): Promise<void> {
       id,
       title: t(labelKey),
       contexts,
-      documentUrlPatterns: PAGES,
+      // Not for the others: the address of a frame can be about:srcdoc or about:blank,
+      // which no pattern covers. On a page that is protected, a click says so.
+      ...(contexts === PAGE && { documentUrlPatterns: PAGES }),
       ...(id === 'link-bookmark' && { targetUrlPatterns: PAGES }),
     };
     browser.contextMenus.create(item as Parameters<typeof browser.contextMenus.create>[0], () => {

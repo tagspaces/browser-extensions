@@ -48,14 +48,14 @@ const PNG = Buffer.from(images['/images/shelf.png'], 'base64');
 const WEBP = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
 const WAITING = en.appLauncher.message;
 const ITEMS = [
+  'selection-html',
+  'selection-markdown',
   'page-html',
   'page-markdown',
   'page-complete',
   'page-screenshot',
   'page-full-screenshot',
   'page-bookmark',
-  'selection-html',
-  'selection-markdown',
   'image-save',
   'link-bookmark',
 ];
@@ -211,6 +211,43 @@ test.describe('a selection', () => {
     expect(text).toContain('## The picked part');
     expect(text).toContain(`[this link](${new URL('linked', elsewhere)})`);
     expect(text).not.toContain('Around');
+  });
+
+  for (const [kind, html] of [
+    ['srcdoc', '<iframe srcdoc="<p>Of the frame</p>"></iframe>'],
+    ['sandboxed srcdoc', '<iframe sandbox srcdoc="<p>Of the frame</p>"></iframe>'],
+    ['blank', '<iframe></iframe>'],
+  ] as const)
+    test(`in a ${kind} frame is saved, as are its links and images`, async ({ context, worker, site }) => {
+      const page = await context.newPage();
+      await page.goto(site.url('plain.html'));
+      await page.evaluate((frame) => {
+        document.body.innerHTML = `<p>Around</p>${frame}`;
+      }, html);
+      const frame = await (await page.waitForSelector('iframe')).contentFrame();
+      const make = () => {
+        document.body.innerHTML = '<p id="pick">Picked <a href="linked">this <b>link</b></a></p>';
+        getSelection()!.selectAllChildren(document.getElementById('pick')!);
+        const image = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
+        return URL.createObjectURL(image);
+      };
+      await frame!.waitForLoadState();
+      const srcUrl = await frame!.evaluate(make);
+      const { tabId } = await sourceOf(worker, page);
+      const frameId = await frameIdOf(worker, tabId, 'about:');
+      const linkUrl = site.url('linked');
+      const selection = await saveWith(worker, page, 'selection-markdown', { frameId });
+      expect(selection.text).toContain(`Picked [this **link**](${linkUrl})`);
+      expect(selection.text).not.toContain('Around');
+      expect((await saveWith(worker, page, 'link-bookmark', { frameId, linkUrl })).name).toBe('this link.url');
+      expect((await saveWith(worker, page, 'image-save', { frameId, srcUrl })).name).toBe('Useful links.svg');
+    });
+
+  test('or an image on a protected page shows why', async ({ context, worker }) => {
+    const page = await context.newPage();
+    await page.goto('chrome://version');
+    await failWith(worker, page, 'selection-html', 'errorRestrictedPage');
+    await failWith(worker, page, 'image-save', 'errorImageFailed', { srcUrl: 'chrome://theme/IDR_PRODUCT_LOGO' });
   });
 
   test('in a text field is saved, and never the page in its place', async ({ context, worker, site }) => {

@@ -25,20 +25,20 @@ import { saveSetting, withDefaults } from '../src/shared/settings';
 
 const TAB = { id: 7, windowId: 3, url: 'https://e.com/a' };
 const SOURCE = { tabId: 7, windowId: 3 };
-const PAGE = ['page', 'frame'];
+const PAGE = ['page', 'frame', 'selection'];
 
 describe('the items', () => {
   it('have their texts and places', () => {
     const texts = en as Record<string, { message: string }>;
     expect(MENU_ITEMS.map((item) => [item.id, texts[item.labelKey]?.message, item.contexts])).toEqual([
+      ['selection-html', 'Save selection as HTML', ['selection']],
+      ['selection-markdown', 'Save selection as Markdown', ['selection']],
       ['page-html', 'Save page as HTML', PAGE],
       ['page-markdown', 'Save page as Markdown', PAGE],
       ['page-complete', 'Save complete page', PAGE],
       ['page-screenshot', 'Screenshot: visible area', PAGE],
       ['page-full-screenshot', 'Screenshot: full page', PAGE],
       ['page-bookmark', 'Save bookmark', PAGE],
-      ['selection-html', 'Save selection as HTML', ['selection']],
-      ['selection-markdown', 'Save selection as Markdown', ['selection']],
       ['image-save', 'Save image', ['image']],
       ['link-bookmark', 'Save link as bookmark', ['link']],
     ]);
@@ -139,12 +139,13 @@ describe('applyMenu', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows every item on web pages and local files only', async () => {
+  it('shows the page items on web pages and local files only, the others everywhere', async () => {
     await applyMenu();
     expect(menu.map(({ id, title, contexts }) => ({ id, labelKey: title, contexts }))).toEqual(MENU_ITEMS);
     const pages = ['http://*/*', 'https://*/*', 'file:///*'];
     for (const { id, documentUrlPatterns, targetUrlPatterns } of menu) {
-      expect(documentUrlPatterns).toEqual(pages);
+      // The address of a frame can be about:srcdoc or about:blank, which no pattern covers.
+      expect(documentUrlPatterns).toEqual(id.startsWith('page-') ? pages : undefined);
       // No bookmarks of scripts or mail addresses.
       expect(targetUrlPatterns).toEqual(id === 'link-bookmark' ? pages : undefined);
     }
