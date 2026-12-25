@@ -82,8 +82,10 @@ const options = (more: Partial<ConvertOptions> = {}): ConvertOptions => ({
   embedImages: true,
   frontMatter: false,
   createdWith: 'TagSpaces Web Clipper (Chrome)',
+  incognito: false,
   ...more,
 });
+const OPEN = { incognito: false };
 const text = (url: string) => blobs.get(url)!.text();
 
 describe('convert', () => {
@@ -252,6 +254,13 @@ describe('convert', () => {
     expect(await text((await workspace.convert(id, options())).url)).toContain('src="data:image/x-new;base64,');
   });
 
+  it('sends no cookies for the images of a private window, and stores nothing', async () => {
+    const { workspace, fetch } = start();
+    const id = await workspace.putPage(page('<img src="a.png">'));
+    await workspace.convert(id, options({ incognito: true }));
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', cache: 'no-store' });
+  });
+
   it('keeps two jobs apart', async () => {
     const { workspace } = start(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -321,12 +330,18 @@ describe('files', () => {
 describe('fetchImage', () => {
   it('saves an image under its real type, using the login of the site', async () => {
     const { workspace, fetch } = start(async () => image('image/webp', 200, 'RIFF....WEBPVP8 '));
-    const file = await workspace.fetchImage('https://e.com/photo.png');
+    const file = await workspace.fetchImage('https://e.com/photo.png', OPEN);
     expect(file.extension).toBe('webp');
     expect(blobs.get(file.url)!.type).toBe('image/webp');
     expect((await workspace.getFile(file.id)).base64).toBe(btoa('RIFF....WEBPVP8 '));
     expect(urls(fetch)).toEqual(['https://e.com/photo.png']);
     expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'include' });
+  });
+
+  it('uses no login in a private window, as that would be the one of the normal window', async () => {
+    const { workspace, fetch } = start();
+    await workspace.fetchImage('https://e.com/photo.png', { incognito: true });
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', cache: 'no-store' });
   });
 
   it.each([
@@ -337,7 +352,7 @@ describe('fetchImage', () => {
     ['IMAGE/PNG', 'png'],
   ])('%s becomes .%s if the content does not tell', async (type, extension) => {
     const { workspace } = start(async () => image(type, 200, '...'));
-    expect((await workspace.fetchImage('https://e.com/i')).extension).toBe(extension);
+    expect((await workspace.fetchImage('https://e.com/i', OPEN)).extension).toBe(extension);
   });
 
   it.each<[string, string, BlobPart]>([
@@ -354,7 +369,7 @@ describe('fetchImage', () => {
   ])('recognizes .%s, whatever the server says', async (extension, mime, content) => {
     for (const type of ['', 'application/octet-stream', 'text/plain', 'text/html', 'image/tiff']) {
       const { workspace } = start(async () => image(type, 200, content));
-      const file = await workspace.fetchImage('https://e.com/i');
+      const file = await workspace.fetchImage('https://e.com/i', OPEN);
       expect(file.extension).toBe(extension);
       expect(blobs.get(file.url)!.type).toBe(mime);
     }
@@ -369,14 +384,14 @@ describe('fetchImage', () => {
   ])('does not take %s for an image', async (_name, content) => {
     for (const type of ['', 'text/html; charset=utf-8']) {
       const { workspace } = start(async () => image(type, 200, content));
-      await expect(workspace.fetchImage('https://e.com/i.png')).rejects.toThrow('imageFailed');
+      await expect(workspace.fetchImage('https://e.com/i.png', OPEN)).rejects.toThrow('imageFailed');
     }
   });
 
   it('is quick with a file that is made to be slow', async () => {
     const { workspace } = start(async () => image('', 200, '<!---->'.repeat(1000)));
     const started = performance.now();
-    await expect(workspace.fetchImage('https://e.com/i')).rejects.toThrow('imageFailed');
+    await expect(workspace.fetchImage('https://e.com/i', OPEN)).rejects.toThrow('imageFailed');
     expect(performance.now() - started).toBeLessThan(500);
   });
 
@@ -390,7 +405,7 @@ describe('fetchImage', () => {
   ])('rejects %s', async (_name, fetch) => {
     hurry();
     const { workspace } = start(fetch);
-    const error = await workspace.fetchImage('https://e.com/i.png').catch((e: unknown) => e);
+    const error = await workspace.fetchImage('https://e.com/i.png', OPEN).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClipError);
     expect((error as ClipError).code).toBe('imageFailed');
     expect(await workspace.isIdle()).toBe(true);
@@ -419,7 +434,7 @@ describe('release', () => {
   it('is not idle while something runs that holds nothing yet', async () => {
     const answer = Promise.withResolvers<Response>();
     const { workspace } = start(() => answer.promise);
-    const loading = workspace.fetchImage('https://e.com/i.png');
+    const loading = workspace.fetchImage('https://e.com/i.png', OPEN);
     expect(await workspace.isIdle()).toBe(false);
     answer.resolve(image());
     await workspace.release((await loading).id);

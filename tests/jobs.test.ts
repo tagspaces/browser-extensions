@@ -190,6 +190,15 @@ describe('name', () => {
     expect(parts.saved[0]!.options).toEqual({ subfolder: 'Clips/Web', ask: true, incognito: true });
   });
 
+  it('goes for the images in it, too, if the window is private', async () => {
+    const parts = fakeParts();
+    const convert = vi.spyOn(parts.workspace, 'convert');
+    openPage(ARTICLE, { incognito: true });
+    await runJob(request({}), parts);
+    openPage(ARTICLE);
+    await runJob(request({}), parts);
+    expect(convert.mock.calls.map(([, { incognito }]) => incognito)).toEqual([true, false]);
+  });
 });
 
 describe('page', () => {
@@ -954,15 +963,17 @@ describe('image', () => {
   const image = (targetUrl: string | undefined, more: Partial<ClipRequest> = {}) =>
     request({ action: 'image', source: { ...SOURCE, frameId: 4, targetUrl }, ...more });
 
-  /** The workspace gets every image. `seen` has the addresses. */
+  /** The workspace gets every image. `seen` has the addresses, `incognito` how each was asked for. */
   function withImages() {
     const parts = fakeParts();
     const seen: string[] = [];
-    parts.workspace.fetchImage = async (url) => {
+    const incognito: boolean[] = [];
+    parts.workspace.fetchImage = async (url, options) => {
       seen.push(url);
+      incognito.push(options.incognito);
       return parts.workspace.putFile({ base64: 'QUI=', mime: 'image/webp', extension: 'webp' });
     };
-    return { ...parts, seen };
+    return { ...parts, seen, incognito };
   }
 
   it.each([
@@ -1013,6 +1024,15 @@ describe('image', () => {
     openPage(PLAIN.replace('Real title', 'report.pdf'));
     expect(await runJob(image(SITE), parts)).toEqual({ ok: true, fileName: 'report.webp' });
     expect(await runJob(image(SITE, { title: 'Mine v1.2' }), parts)).toEqual({ ok: true, fileName: 'Mine v1.2.webp' });
+  });
+
+  it('of a private window is loaded as one', async () => {
+    const parts = withImages();
+    openPage(ARTICLE);
+    await runJob(image(`${SITE}a.png`), parts);
+    openPage(ARTICLE, { incognito: true });
+    await runJob(image(`${SITE}a.png`), parts);
+    expect(parts.incognito).toEqual([false, true]);
   });
 
   it('does not wait for the page if its own name is enough', async () => {

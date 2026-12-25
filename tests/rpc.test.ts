@@ -149,7 +149,7 @@ describe('errors', () => {
   it('keep their code', async () => {
     const failing = async () => new Response('', { status: 403 });
     const workspace = connectWorkspace(hiddenPage(failing).open);
-    const error = await workspace.fetchImage('https://e.com/i.png').catch((e: unknown) => e);
+    const error = await workspace.fetchImage('https://e.com/i.png', { incognito: false }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClipError);
     expect((error as ClipError).code).toBe('imageFailed');
     expect((error as ClipError).cause).toMatchObject({ message: 'Status 403' });
@@ -255,7 +255,7 @@ describe('closing', () => {
     const fetch = vi.fn(() => response.promise);
     await hiddenPage(fetch).open();
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const [first, last] = ['{"method":"fetchImage",', '"args":["https://e.com/i.png"]}'].map(
+    const [first, last] = ['{"method":"fetchImage",', '"args":["https://e.com/i.png",{"incognito":false}]}'].map(
       (text, piece) => ({ target: 'workspace', type: 'piece', call: 'c', piece, pieces: 2, text }),
     );
     await bus.send(first);

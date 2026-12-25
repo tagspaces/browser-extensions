@@ -114,6 +114,7 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
     frontMatter: settings.enableFrontMatter,
     screenshot,
     createdWith: createdWith(),
+    incognito: job.options.incognito,
   });
   return writeFile(job, file, name);
 }
@@ -193,7 +194,7 @@ async function saveShownFile(job: Job): Promise<Outcome> {
 
 /** The image that was clicked, as it is. */
 async function saveImage(job: Job): Promise<Outcome> {
-  const { request, settings, tab, workspace, writer, options } = job;
+  const { request, settings, tab, writer, options } = job;
   const { targetUrl = '' } = request.source;
   const ownTitle = titleOfImage(targetUrl);
   // Most of the time the page is not needed.
@@ -204,7 +205,7 @@ async function saveImage(job: Job): Promise<Outcome> {
   const name = { ...chosen, title: request.title ?? (ownTitle || chosen.title), wholeTitle };
 
   if (!/^file:/i.test(targetUrl))
-    return writeFile(job, await loadImage(request.source, tab, workspace), name);
+    return writeFile(job, await loadImage(job), name);
 
   // No page of the extension can load these. The addresses come from the page: only a
   // local one may name local files.
@@ -218,16 +219,12 @@ async function saveImage(job: Job): Promise<Outcome> {
 
 const IMAGE_FILE = /\.(apng|avif|bmp|gif|heic|heif|ico|jfif|jpe?g|jxl|png|svg|tiff?|webp)$/i;
 
-async function loadImage(
-  source: ClipSource,
-  tab: Job['tab'],
-  workspace: Workspace,
-): Promise<ReadyFile> {
+async function loadImage({ request: { source }, tab, workspace, options }: Job): Promise<ReadyFile> {
   let address = source.targetUrl ?? '';
   try {
     if (/^blob:/i.test(address)) address = await readBlobImage(source);
     if (!/^(https?|data):/i.test(address)) throw new Error('Not an address to load from');
-    return await workspace.fetchImage(address);
+    return await workspace.fetchImage(address, { incognito: options.incognito });
   } catch (error) {
     // Only the page had it, so that may be the reason.
     if (/^blob:/i.test(address)) await expectPage(source.tabId, tab.url);

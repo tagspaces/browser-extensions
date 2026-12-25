@@ -42,6 +42,8 @@ export interface ConvertOptions {
   screenshot?: string;
   /** The program and the browser, as it is written into the file. */
   createdWith: string;
+  /** Whether the page is from a private window. */
+  incognito: boolean;
 }
 
 /**
@@ -59,7 +61,8 @@ export interface Workspace {
   putFile(file: { base64: string; mime: string; extension: string }): Promise<ReadyFile>;
   getFile(id: string): Promise<{ base64: string; mime: string; extension: string }>;
   describeFile(id: string): Promise<ReadyFile>;
-  fetchImage(url: string): Promise<ReadyFile>;
+  /** `incognito`: whether it is from a private window. */
+  fetchImage(url: string, options: { incognito: boolean }): Promise<ReadyFile>;
   /**
    * Makes a file of a picture. If the browser can't encode the format, it is a JPEG,
    * or else a PNG. The same goes for `finishStitch`.
@@ -103,6 +106,9 @@ const TYPES: Record<string, string> = {
 const IMAGE_TIMEOUT = 30_000;
 // For all images of a page together. Those that are not there by then keep their address.
 const IMAGES_TIMEOUT = 60_000;
+// The extension has the cookies and the cache of the normal windows, also when it works
+// for a private one. The site must not see them then, nor the cache what is loaded.
+const PRIVATELY: RequestInit = { credentials: 'omit', cache: 'no-store' };
 // How long pages and stitches stay without being used. The popup may have closed before
 // it said what to do with its page, or the background may have been stopped in the middle
 // of a capture. Between two parts of a picture it can only wait for a page that does not
@@ -175,10 +181,10 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     });
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
-  const embeddableImage = async (url: string, limit: AbortSignal) => {
+  const embeddableImage = async (url: string, limit: AbortSignal, incognito: boolean) => {
     limit.throwIfAborted();
     const signal = AbortSignal.any([limit, AbortSignal.timeout(IMAGE_TIMEOUT)]);
-    const response = await fetch(url, { signal });
+    const response = await fetch(url, { signal, ...(incognito && PRIVATELY) });
     const content = await response.blob();
     const format = await imageFormat(content);
     if (format) return toDataUrl(new Blob([content], { type: format.mime }));
@@ -202,7 +208,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
         const clip: ClipOptions = {
           // The time starts with the first image.
           fetchImage: (url) =>
-            embeddableImage(url, (limit ??= AbortSignal.timeout(IMAGES_TIMEOUT))),
+            embeddableImage(
+              url,
+              (limit ??= AbortSignal.timeout(IMAGES_TIMEOUT)),
+              options.incognito,
+            ),
           content: options.content,
           embedImages: options.embedImages,
           fitImages: true,
@@ -223,12 +233,12 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
         return { base64: await toBase64(blob), mime: blob.type, extension: ready.extension };
       }),
     describeFile: async (id) => file(id).ready,
-    fetchImage: (url) =>
+    fetchImage: (url, { incognito }) =>
       busy(async () => {
         try {
-          // Always with cookies: the image may only be visible after a login.
+          // With cookies: the image may only be visible after a login.
           const response = await fetch(url, {
-            credentials: 'include',
+            ...(incognito ? PRIVATELY : { credentials: 'include' }),
             signal: AbortSignal.timeout(IMAGE_TIMEOUT),
           });
           if (!response.ok) throw new Error(`Status ${response.status}`);
