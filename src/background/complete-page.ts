@@ -46,8 +46,7 @@ export async function captureMhtml(
       await expectPage(tabId, url);
       return await workspace.putFile({ base64, mime: '', extension: 'mhtml' });
     } catch (error) {
-      const deleted = error instanceof DOMException && error.name === 'NotFoundError';
-      if (deleted && attempt < ATTEMPTS) continue;
+      if (wasDeleted(error) && attempt < ATTEMPTS) continue;
       // If the tab went on, that is the reason.
       await expectPage(tabId, url);
       throw new ClipError(await classifyPageError(url, error, 'captureFailed'), error);
@@ -73,6 +72,10 @@ function readMhtml(tabId: number): Promise<string> {
     });
   });
 }
+
+/** Chrome mostly reports the first error, and the second in about 1 of 60 captures under load. */
+const wasDeleted = (error: unknown) =>
+  error instanceof DOMException && ['NotFoundError', 'NotReadableError'].includes(error.name);
 
 async function readCapture(mhtml: Blob): Promise<string> {
   const base64 = await toBase64(mhtml).catch((error: DOMException) => {

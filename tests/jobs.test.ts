@@ -378,23 +378,27 @@ describe('complete page', () => {
     expect(result).toEqual({ ok: false, error: 'captureFailed' });
   });
 
-  it('is captured again if Chrome deletes its file too early, but not for ever', async () => {
-    const parts = fakeParts();
-    openPage(ARTICLE);
-    const saveAsMHTML = captureAs(() => new Blob(['MHTML']));
-    const read = vi
-      .spyOn(FileReader.prototype, 'readAsDataURL')
-      .mockImplementationOnce(failToRead('NotFoundError'));
-    expect((await runJob(request({ action: 'complete' }), parts)).ok).toBe(true);
-    expect(saveAsMHTML).toHaveBeenCalledTimes(2);
-    read.mockImplementation(failToRead('NotFoundError'));
-    const result = await runJob(request({ action: 'complete' }), parts);
-    expect(result).toEqual({ ok: false, error: 'captureFailed' });
-    expect(saveAsMHTML).toHaveBeenCalledTimes(7);
-  });
+  // Both were seen in Chrome 145.
+  it.each(['NotFoundError', 'NotReadableError'])(
+    'is captured again if Chrome deletes its file too early (%s), but not for ever',
+    async (problem) => {
+      const parts = fakeParts();
+      openPage(ARTICLE);
+      const saveAsMHTML = captureAs(() => new Blob(['MHTML']));
+      const read = vi
+        .spyOn(FileReader.prototype, 'readAsDataURL')
+        .mockImplementationOnce(failToRead(problem));
+      expect((await runJob(request({ action: 'complete' }), parts)).ok).toBe(true);
+      expect(saveAsMHTML).toHaveBeenCalledTimes(2);
+      read.mockImplementation(failToRead(problem));
+      const result = await runJob(request({ action: 'complete' }), parts);
+      expect(result).toEqual({ ok: false, error: 'captureFailed' });
+      expect(saveAsMHTML).toHaveBeenCalledTimes(7);
+    },
+  );
 
   it.each([
-    ['NotReadableError', 10, 'captureFailed'],
+    ['SecurityError', 10, 'captureFailed'],
     ['NotReadableError', 400 * 1024 * 1024, 'tooLarge'],
     // Chrome 145 reads about 390 MB as an empty text, without an error.
     ['nothing', 390 * 1024 * 1024, 'tooLarge'],
