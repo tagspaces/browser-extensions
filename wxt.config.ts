@@ -26,6 +26,14 @@ const ICONS = {
   128: 'images/icon-128.png',
 };
 
+// The libraries in the build, and where their licenses are. That of the icons is in public/.
+const LICENSES = {
+  dompurify: 'dompurify/LICENSE',
+  readability: '@mozilla/readability/LICENSE.md',
+  turndown: 'turndown/LICENSE',
+  'open-location-code': 'open-location-code-typescript/LICENSE',
+};
+
 export default defineConfig({
   srcDir: 'src',
   publicDir: 'public',
@@ -98,6 +106,11 @@ export default defineConfig({
         filter: (source) => !path.basename(source).startsWith('.'),
       });
       await cp('LICENSE', path.join(wxt.config.outDir, 'LICENSE'));
+      for (const [library, license] of Object.entries(LICENSES))
+        await cp(
+          path.join('node_modules', license),
+          path.join(wxt.config.outDir, 'licenses', `${library}.txt`),
+        );
     },
     // tsc only needs one of the two workspace hosts to resolve the import.
     'prepare:tsconfig': (_wxt, { tsconfig }) => {

@@ -74,6 +74,17 @@ it.each([
   expect(background).not.toContain(text);
 });
 
+// Minifying removes the notices from the code. Their licenses ask for them to go along.
+it.each(['chrome', 'firefox', 'safari'])('ships the licenses of others (%s)', (target) => {
+  const license = (library: string) =>
+    readFileSync(`build/${target}/licenses/${library}.txt`, 'utf8');
+  expect(license('dompurify')).toContain('Apache License');
+  expect(license('readability')).toContain('Apache License');
+  expect(license('open-location-code')).toContain('Apache License');
+  expect(license('turndown')).toContain('Dom Christie');
+  expect(license('bootstrap-icons')).toContain('The Bootstrap Authors');
+});
+
 it('keeps the Firefox ID and minimum versions', () => {
   expect(manifest('firefox').browser_specific_settings.gecko).toMatchObject({
     id: 'jid1-FBaMKxTifTSahQ@jetpack',
