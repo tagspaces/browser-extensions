@@ -20,7 +20,7 @@
 import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { missingAccess } from '../background/access';
-import { readPage } from '../background/page-reader';
+import { isSamePage, readClicked, readPage } from '../background/page-reader';
 import { t, translatePage } from '../shared/i18n';
 import type { BackgroundMessage } from '../shared/messages';
 import { REASONS } from '../shared/reasons';
@@ -29,6 +29,7 @@ import {
   ClipError,
   type CapturedPage,
   type ClipAction,
+  type ClipErrorCode,
   type ClipRequest,
   type JobResult,
 } from '../shared/types';
@@ -39,12 +40,14 @@ import {
   canSimplify,
   offerOf,
   pageFor,
+  previewKind,
   toRequest,
   withMode,
   withPage,
   withPress,
   withResult,
   withTab,
+  type CapturedFile,
   type ClipperMode,
   type ClipperState,
 } from './clipper-state';
@@ -88,19 +91,23 @@ const workspace = connectWorkspace(async () => {
 /**
  * Shows the clipper in `root`. Without a page in the state, it reads the one in the tab,
  * and again when a save found that the tab went on. A page it is given stays.
- * `onSettingsOpened` is called when its button has opened the settings.
+ * `onSettingsOpened` is called when its button has opened the settings, and `onDone` when
+ * nothing is left to do: it was asked before saving, and that is done or cancelled.
  */
 export function mountClipper(
   root: HTMLElement,
   state: ClipperState,
-  { onSettingsOpened }: { onSettingsOpened?: () => void } = {},
+  { onSettingsOpened, onDone }: { onSettingsOpened?: () => void; onDone?: () => void } = {},
 ): void {
   buildLayout(root);
   translatePage(root.ownerDocument);
   const find = <E extends HTMLElement>(id: string) => root.querySelector<E>(`#${id}`)!;
   const title = find<HTMLInputElement>('title');
   const tags = find<HTMLInputElement>('tags');
-  const showPreview = createPreview(find('previewBox'), find<HTMLIFrameElement>('preview'));
+  const showPreview = createPreview(find('previewBox'));
+  const { confirm, pinned } = state;
+  for (const part of root.querySelectorAll<HTMLElement>('.if-choosing')) part.hidden = !!confirm;
+  for (const part of root.querySelectorAll<HTMLElement>('.if-confirming')) part.hidden = !confirm;
 
   const update = (next: ClipperState) => {
     state = next;
@@ -131,6 +138,11 @@ export function mountClipper(
       button.classList.toggle('is-saving', state.busy === action);
     }
 
+    find('saveConfirmed').classList.toggle('is-saving', !!state.busy);
+    // What is on its way to the file can't be stopped any more.
+    for (const id of ['saveConfirmed', 'cancelSaving'])
+      find(id).ariaDisabled = String(!!state.busy);
+
     find('grantAccess').hidden = state.notice !== 'noAccess';
     showStatus(find('status'), state);
     showPreview(state);
@@ -138,7 +150,7 @@ export function mountClipper(
 
   // ------------------------------------------------------------------------- reading
 
-  const readsTab = !state.page;
+  const readsTab = !state.page && !state.file;
   let latest = 0;
   /** Settles once no word is being composed, as in Japanese, which a change would end. */
   let composed: Promise<void> | undefined;
@@ -171,23 +183,22 @@ export function mountClipper(
           });
         await composed;
         if (turn !== latest) return;
+        if (pinned && !isSamePage(url, state.url)) throw new ClipError('tabChanged');
         fill(withTab(state, { url, title }));
 
-        const page = await readPage(state.source, { selection: true });
+        const page = await (pinned
+          ? readClicked(state.source, url)
+          : readPage(state.source, { selection: true }));
         const settings = await loadSettings();
-        // Firefox still lets the extension read the page after a click on its button,
-        // but not load its images.
-        const missing =
-          import.meta.env.BROWSER === 'firefox' ? await missingAccess(page.url) : null;
+        const notice = await missingForImages(page);
         await composed;
         if (turn !== latest) return;
-        const next = withPage(state, page, inspectPage(page), settings);
-        fill({ ...next, notice: missing ?? undefined });
+        fill({ ...withPage(state, page, inspectPage(page), settings), notice });
         return;
       } catch (error) {
         if (turn !== latest) return;
         const notice = error instanceof ClipError ? error.code : 'convertFailed';
-        if (notice === 'tabChanged' && attempt < READ_ATTEMPTS) continue;
+        if (notice === 'tabChanged' && !pinned && attempt < READ_ATTEMPTS) continue;
         console.warn('The page could not be read', error);
         update({ ...state, notice });
         return;
@@ -203,6 +214,16 @@ export function mountClipper(
     fill(withTab(state, { url: tab.url ?? '', title: tab.title ?? '' }));
   }
 
+  /** For a page that was read already, but whose images are only loaded for the file. */
+  async function checkAccess(): Promise<void> {
+    const { page, file } = state;
+    if (!page || file || previewKind(state) !== 'page') return;
+    const notice = await missingForImages(page);
+    // The user may have typed something meanwhile.
+    update({ ...state, notice });
+  }
+  const logFailure = (error: unknown) => console.warn('Access could not be checked', error);
+
   // -------------------------------------------------------------------------- saving
 
   let lastPress = '';
@@ -212,9 +233,9 @@ export function mountClipper(
     const id = crypto.randomUUID();
     const replaces = state.busy && lastPress;
     lastPress = id;
-    const [request, page] = [toRequest(state, action), pageFor(state, action)];
+    const [request, page, { file }] = [toRequest(state, action), pageFor(state, action), state];
     // Sent before anything else: the popup can close at any moment.
-    const saving = send({ request, page, id, replaces });
+    const saving = send({ request, page, file, id, replaces });
     update(withPress(state, action));
     const result = await saving.catch((error: unknown): JobResult => {
       console.warn('The background did not answer', error);
@@ -224,7 +245,8 @@ export function mountClipper(
     update(withResult(state, result));
     // Shown here, so it need not be at the toolbar button.
     if (state.error) clearBadge();
-    if (readsTab && !result.ok && result.error === 'tabChanged') void read();
+    if (result.ok && confirm) onDone?.();
+    if (readsTab && !pinned && !result.ok && result.error === 'tabChanged') void read();
   }
 
   // ------------------------------------------------------------------------- actions
@@ -248,7 +270,9 @@ export function mountClipper(
     // Has to be called right in the click.
     browser.permissions.request({ origins: siteAccess() }).then(
       (granted) => {
-        if (granted && readsTab) void read();
+        if (!granted) return;
+        if (readsTab && !(pinned && state.page)) void read();
+        else checkAccess().catch(logFailure);
       },
       (error: unknown) => {
         console.warn('Access could not be asked for', error);
@@ -259,15 +283,66 @@ export function mountClipper(
     );
   });
 
+  if (confirm) {
+    const cancel = () => {
+      if (!state.busy) onDone?.();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      // Both are also for the word that is being composed.
+      if (event.isComposing || event.repeat) return;
+      if (event.key === 'Escape') cancel();
+      if (event.key !== 'Enter' || (event.target as Element).closest('a, button')) return;
+      event.preventDefault();
+      void save(confirm);
+    };
+    find('saveConfirmed').addEventListener('click', () => void save(confirm));
+    find('cancelSaving').addEventListener('click', cancel);
+    root.ownerDocument.addEventListener('keydown', onKey);
+    // The preview keeps the keys to itself once it was clicked.
+    const frame = find<HTMLIFrameElement>('preview');
+    frame.addEventListener('load', () => frame.contentDocument?.addEventListener('keydown', onKey));
+  }
+
   render();
   title.focus();
   title.scrollLeft = 0;
   clearBadge();
-  if (!readsTab) return;
+  if (pinned && !confirm) {
+    const { tabId } = state.source;
+    const onClosed = () => update({ ...state, tabClosed: true });
+    browser.tabs.onRemoved.addListener((closed) => {
+      if (closed === tabId) onClosed();
+    });
+    browser.tabs.get(tabId).catch(onClosed);
+  }
+  if (!readsTab) {
+    checkAccess().catch(logFailure);
+    return;
+  }
   browser.tabs.onUpdated.addListener((tabId, change, tab) => {
-    if (tabId === state.source.tabId && change.url !== undefined) void follow(tab);
+    if (!pinned && tabId === state.source.tabId && change.url !== undefined) void follow(tab);
   });
   void read();
+}
+
+/** Shows a text in `root`, and nothing else. `onDone` is called for Escape. */
+export function mountMessage(root: HTMLElement, text: string, onDone: () => void): void {
+  root.classList.add('clipper');
+  root.innerHTML = `<header>${LOGO}</header><p class="only-message" role="alert" dir="auto"></p>`;
+  translatePage(root.ownerDocument);
+  root.querySelector('p')!.textContent = text;
+  root.ownerDocument.addEventListener('keydown', ({ key }) => {
+    if (key === 'Escape') onDone();
+  });
+}
+
+/**
+ * Whether the images of a page can't be loaded. Firefox still lets the extension read the
+ * page after a click on its button, but no more than that.
+ */
+async function missingForImages({ url }: CapturedPage): Promise<ClipErrorCode | undefined> {
+  if (import.meta.env.BROWSER !== 'firefox') return undefined;
+  return (await missingAccess(url)) ?? undefined;
 }
 
 /** What the extension has asked for from the start, and the user can take away. */
@@ -276,12 +351,21 @@ function siteAccess(): string[] {
 }
 
 /** Asks for a save. With a page that is not too large, this takes only one message. */
-async function send(run: {
+async function send({
+  file,
+  ...run
+}: {
   request: ClipRequest;
   page?: CapturedPage;
+  file?: CapturedFile;
   id: string;
   replaces?: string;
 }): Promise<JobResult> {
+  if (file) {
+    // The background may never get to know of it.
+    const { id } = await workspace.putFile({ ...file, expires: true });
+    run = { ...run, request: { ...run.request, captured: { id, kind: 'file' } } };
+  }
   if (run.page && lengthOf(run.page) > sentAlong()) {
     const captured = { id: await workspace.putPage(run.page), kind: 'page' } as const;
     run = { ...run, request: { ...run.request, captured }, page: undefined };
@@ -347,14 +431,19 @@ function showStatus(element: HTMLElement, { busy, error, saved }: ClipperState):
 
 // ------------------------------------------------------------------------- the preview
 
-/** Returns the function that shows the page of a state, and why there is nothing to show. */
-function createPreview(box: HTMLElement, frame: HTMLIFrameElement) {
+/** Returns the function that shows what a state saves, and why there is nothing to show. */
+function createPreview(box: HTMLElement) {
   const reason = box.querySelector<HTMLElement>('#previewMessage')!;
+  const frame = box.querySelector<HTMLIFrameElement>('#preview')!;
+  const picture = box.querySelector<HTMLElement>('#previewPicture')!;
+  const address = box.querySelector<HTMLElement>('#previewAddress')!;
   let shown: Pick<ClipperState, 'page' | 'base' | 'markdown'> | undefined;
-  /** Of the page shown last: that it is empty, or can't be converted. */
+  /** Of what is shown last: that it is empty, or can't be converted or shown. */
   let problem = '';
 
-  function showMessage({ page, notice }: ClipperState): void {
+  function showMessage(state: ClipperState): void {
+    const { page, notice } = state;
+    const kind = previewKind(state);
     // Firefox can show a page without access to its site, but then lacks the images.
     const onlyImages = page && notice === 'noAccess';
     // Nothing to show at all is worse than that.
@@ -367,12 +456,36 @@ function createPreview(box: HTMLElement, frame: HTMLIFrameElement) {
     if (reason.textContent !== text) reason.textContent = text;
     // Not `hidden`: screen readers only read out what changes in a place they know.
     reason.parentElement!.classList.toggle('is-empty', !text);
-    frame.hidden = !page || !!problem;
-    box.ariaBusy = String(!page && !notice);
+    frame.hidden = kind !== 'page' || !page || !!problem;
+    picture.hidden = kind !== 'picture' || !!problem;
+    address.hidden = kind !== 'address';
+    box.ariaBusy = String(kind === 'page' && !page && !notice);
+  }
+
+  function showPicture(state: ClipperState): void {
+    if (picture.firstChild) return;
+    const { file, source } = state;
+    const image = document.createElement('img');
+    image.alt = '';
+    image.addEventListener('error', () => {
+      problem = t('noImagePreview');
+      showMessage(state);
+    });
+    // Nothing in an SVG runs or loads in here. Opened on its own, an address of this kind
+    // is no part of the extension, unlike one with blob:.
+    image.src = file ? `data:${file.mime};base64,${file.base64}` : (source.targetUrl ?? '');
+    picture.append(image);
   }
 
   return (state: ClipperState): void => {
     const { page, base, markdown } = state;
+    const kind = previewKind(state);
+    if (kind !== 'page') {
+      if (kind === 'picture') showPicture(state);
+      else address.textContent = state.url;
+      showMessage(state);
+      return;
+    }
     if (shown?.page === page && shown?.base === base && shown?.markdown === markdown) {
       showMessage(state);
       return;
@@ -434,14 +547,17 @@ async function previewOf(
   return html.replace('<body', '<body inert');
 }
 
+const LOGO = `
+  <a class="logo" href="https://www.tagspaces.org/?utm_source=webclipper" target="_blank">
+    <img src="/images/web-clipper-logo.svg" alt="TagSpaces Web Clipper" />
+  </a>`;
+
 // Fixed text only. Everything that comes from a page is set as text later.
 function buildLayout(root: HTMLElement): void {
   root.classList.add('clipper');
   root.innerHTML = `
     <header>
-      <a class="logo" href="https://www.tagspaces.org/?utm_source=webclipper" target="_blank">
-        <img src="/images/web-clipper-logo.svg" alt="TagSpaces Web Clipper" />
-      </a>
+      ${LOGO}
       <button type="button" id="closePopup" class="icon-button" data-i18n-title="closeTitle">
         <i class="icon icon-close"></i>
       </button>
@@ -449,12 +565,12 @@ function buildLayout(root: HTMLElement): void {
 
     <div class="step-row">
       <h2 class="step"><span class="badge">1</span> <span id="previewLabel" data-i18n="previewLabel"></span></h2>
-      <div id="contentModeSwitch" role="group" aria-labelledby="previewLabel">
+      <div id="contentModeSwitch" class="if-choosing" role="group" aria-labelledby="previewLabel">
         <button type="button" id="simplifiedPreview" data-i18n="modeSimplified"></button>
         <button type="button" id="fullPreview" data-i18n="modeFull"></button>
         <button type="button" id="markdownPreview" data-i18n="modeMarkdown"></button>
       </div>
-      <button type="button" id="openSettings" class="icon-button" data-i18n-title="openSettingsTitle">
+      <button type="button" id="openSettings" class="icon-button if-choosing" data-i18n-title="openSettingsTitle">
         <i class="icon icon-settings"></i>
       </button>
     </div>
@@ -464,6 +580,8 @@ function buildLayout(root: HTMLElement): void {
         <button type="button" id="grantAccess" class="button" data-i18n="grantAccessLabel" hidden></button>
       </div>
       <iframe id="preview" sandbox="allow-same-origin" data-i18n-title="previewLabel" hidden></iframe>
+      <div id="previewPicture" tabindex="0" role="group" aria-labelledby="previewLabel" hidden></div>
+      <p id="previewAddress" dir="ltr" hidden></p>
       <span class="spinner"></span>
     </div>
 
@@ -479,8 +597,16 @@ function buildLayout(root: HTMLElement): void {
     </div>
     <p id="tagsHelp" data-i18n="addTagHelp"></p>
 
-    <h2 class="step"><span class="badge">4</span> <span id="actionsLabel" data-i18n="saveFileLabel"></span></h2>
-    <div id="savingActionsArea" role="group" aria-labelledby="actionsLabel">
+    <div class="actions if-confirming" hidden>
+      <button type="button" id="saveConfirmed" class="button">
+        <i class="icon icon-download"></i><i class="spinner"></i><span data-i18n="saveLabel"></span>
+      </button>
+      <button type="button" id="cancelSaving" class="button is-secondary">
+        <i class="icon icon-close"></i><span data-i18n="cancelLabel"></span>
+      </button>
+    </div>
+    <h2 class="step if-choosing"><span class="badge">4</span> <span id="actionsLabel" data-i18n="saveFileLabel"></span></h2>
+    <div id="savingActionsArea" class="actions if-choosing" role="group" aria-labelledby="actionsLabel">
       <button type="button" id="saveWholePageAsHtml" class="button" data-i18n-title="savePageAsHtmlTitle">
         <i class="icon icon-text"></i><i class="spinner"></i><span data-i18n="savePageAsHtmlLabel"></span>
       </button>
@@ -502,7 +628,7 @@ function buildLayout(root: HTMLElement): void {
     </div>
     <p id="status" role="status" dir="auto"></p>
 
-    <p class="step footer"><span class="badge">5</span> <span><span data-i18n="desktopTagSpacesLabel"></span>
+    <p class="step footer if-choosing"><span class="badge">5</span> <span><span data-i18n="desktopTagSpacesLabel"></span>
       <a href="https://www.tagspaces.org/?utm_source=webclipper" target="_blank">tagspaces.org</a>.</span></p>
   `;
 }

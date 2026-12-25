@@ -20,10 +20,12 @@
 // window share it.
 import {
   geoTagFromUrl,
+  inspectPage,
   parseTags,
   type ContentChoice,
   type PageInspection,
 } from '@tagspaces/clip-core';
+import type { PendingClip } from '../background/clipper-window';
 import type { Settings } from '../shared/settings';
 import type {
   CapturedPage,
@@ -58,12 +60,25 @@ export interface ClipperState {
   error?: ClipErrorCode;
   /** Why the page could not be read. If it could, what is missing nevertheless. */
   notice?: ClipErrorCode;
+  /** In a window: it stays with the page it was opened for, whatever the tab shows. */
+  pinned?: boolean;
+  /** That tab is gone. */
+  tabClosed?: boolean;
+  /** The only thing to save, if the user wants to be asked for title and tags first. */
   confirm?: ClipAction;
+  /** What that saves, if it was captured already. */
+  file?: CapturedFile;
   /** What was filled in, to tell it from what the user typed. */
   filledTitle: string;
   filledTags: string[];
   /** The filled in tags that the user removed. After removing all, no more are wanted. */
   refusedTags: string[] | 'all';
+}
+
+export interface CapturedFile {
+  base64: string;
+  mime: string;
+  extension: string;
 }
 
 export type ClipperMode = 'simplified' | 'full' | 'markdown';
@@ -87,6 +102,28 @@ export function initialState(input: {
     refusedTags: [],
   };
   return withTab(empty, { url: input.url, title: input.tabTitle });
+}
+
+/** The state of a window: what it was opened for, and the content that belongs to that. */
+export function openedState(
+  { mode, source, request }: PendingClip,
+  { page, file }: { page?: CapturedPage; file?: CapturedFile },
+  settings: Pick<Settings, 'enableAutoTagging'>,
+): ClipperState {
+  const url = page?.url ?? request?.url ?? '';
+  const empty = { ...initialState({ source, url, tabTitle: page?.title ?? '' }), pinned: true };
+  const read = page ? withPage(empty, page, inspectPage(page), settings) : empty;
+  if (mode === 'edit' || !request) return read;
+  const { action, content = 'full', title = read.title, tags } = request;
+  return {
+    ...read,
+    confirm: action,
+    file,
+    base: content === 'auto' ? read.base : content,
+    markdown: action === 'markdown',
+    title,
+    tags: tags ? tags.filter(Boolean).join(', ') : read.tags,
+  };
 }
 
 /** What the tab shows now, before its page is read. */
@@ -159,8 +196,22 @@ export function canSimplify({ readable, hasSelection }: ClipperState): boolean {
 // The others get by with the address and the title.
 const NEEDS_CONTENT: ClipAction[] = ['html', 'markdown', 'complete'];
 
+export function previewKind({ confirm }: ClipperState): 'page' | 'picture' | 'address' {
+  if (confirm === 'bookmark' || confirm === 'linkBookmark') return 'address';
+  const isPicture = confirm === 'image' || confirm === 'screenshot' || confirm === 'fullScreenshot';
+  return isPicture ? 'picture' : 'page';
+}
+
 /** What to send along with the request: the page, without its content if that is not needed. */
-export function pageFor({ page }: ClipperState, action: ClipAction): CapturedPage | undefined {
+export function pageFor(
+  { page, file, pinned }: ClipperState,
+  action: ClipAction,
+): CapturedPage | undefined {
+  // The browser downloads what is in the tab. Without the page, the background makes sure
+  // that this is still the same.
+  if (pinned && action === 'download') return undefined;
+  // That is what is saved then.
+  if (file) return undefined;
   if (!page || NEEDS_CONTENT.includes(action)) return page;
   return { ...page, html: '', selectionHtml: undefined };
 }
@@ -186,6 +237,8 @@ export function toRequest(state: ClipperState, action: ClipAction): ClipRequest 
 
 // The browser does not let the extension do these without reading the page.
 const NEEDS_PAGE: ClipAction[] = ['html', 'markdown', 'complete', 'fullScreenshot'];
+// These are made of what the tab shows at that moment.
+const NEEDS_TAB: ClipAction[] = ['complete', 'screenshot', 'fullScreenshot', 'download'];
 const LASTING: (ClipErrorCode | undefined)[] = ['restrictedPage', 'noAccess', 'fileAccess'];
 
 /** Whether an action can be chosen, or is not there at all. */
@@ -193,6 +246,7 @@ export function offerOf(state: ClipperState, action: ClipAction): 'yes' | 'no' |
   const isSafari = import.meta.env.BROWSER === 'safari';
   if (action === 'complete' && isSafari) return 'hidden';
   if (action === 'download' && (isSafari || !canDownload(state.url))) return 'hidden';
+  if (state.tabClosed && (!state.page || NEEDS_TAB.includes(action))) return 'no';
   const unreadable = !state.page && LASTING.includes(state.notice);
   return unreadable && NEEDS_PAGE.includes(action) ? 'no' : 'yes';
 }

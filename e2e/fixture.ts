@@ -23,7 +23,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { test as base, chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import images from './images.json' with { type: 'json' };
-import { recordDownloads } from './helpers';
+import { recordDownloads, showButton } from './helpers';
 
 const EXTENSION = path.resolve('build/chrome-e2e');
 const PAGES = path.resolve('e2e/pages');
@@ -108,6 +108,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
   worker: async ({ context }, use) => {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
     await recordDownloads(worker);
+    await showButton(worker, true);
     await use(worker);
   },
 

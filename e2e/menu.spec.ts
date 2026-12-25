@@ -29,13 +29,13 @@ import type { MenuClick } from '../src/background/menu';
 import images from './images.json' with { type: 'json' };
 import { expect, openBrowser, test } from './fixture';
 import {
-  attach,
   badge,
   clickMenu,
   frameIdOf,
   leftBehind,
   openPopup,
   openRealPopup,
+  restart,
   savedFiles,
   sourceOf,
 } from './helpers';
@@ -58,6 +58,7 @@ const ITEMS = [
   'page-bookmark',
   'image-save',
   'link-bookmark',
+  'edit',
 ];
 
 /** Chooses an item and returns the file it saved, which the button has confirmed. */
@@ -690,20 +691,3 @@ test.describe('the menu', () => {
     });
   });
 });
-
-/**
- * Stops the background as Chrome does when nothing happens, and starts it with a message.
- * Playwright doesn't show the new one. Returns the function that runs code in there.
- */
-async function restart(context: BrowserContext, extensionPage: Page) {
-  const session = await context.newCDPSession(extensionPage);
-  await session.send('ServiceWorker.enable');
-  await session.send('ServiceWorker.stopAllWorkers');
-  await extensionPage.evaluate(() =>
-    chrome.runtime.sendMessage({ target: 'background', type: 'open-workspace' }),
-  );
-  const inBackground = await attach(context, extensionPage, '/background.js');
-  // What was in its variables is gone.
-  expect(await inBackground(() => 'downloadCalls' in globalThis)).toBe(false);
-  return inBackground;
-}

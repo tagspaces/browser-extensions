@@ -45,6 +45,16 @@ export async function recordDownloads(worker: Worker): Promise<void> {
 }
 
 /**
+ * Has the browser say whether the toolbar button is on the toolbar. A new extension is
+ * not, and what fails is shown in a window then.
+ */
+export async function showButton(worker: Worker, isOnToolbar: boolean): Promise<void> {
+  await worker.evaluate((shown) => {
+    chrome.action.getUserSettings = async () => ({ isOnToolbar: shown });
+  }, isOnToolbar);
+}
+
+/**
  * Every file saved so far, in order, under the name the extension asked for.
  * The file itself has another one, as Playwright renames downloads.
  */
@@ -205,6 +215,27 @@ export async function clickMenu(
     },
     [tabId, { frameId: 0, menuItemId, ...info }] as const,
   );
+}
+
+/**
+ * Stops the background as Chrome does when nothing happens, and starts it with a message.
+ * Playwright doesn't show the new one. Returns the function that runs code in there.
+ */
+export async function restart(context: BrowserContext, extensionPage: Page) {
+  await stopBackground(context, extensionPage);
+  await extensionPage.evaluate(() =>
+    chrome.runtime.sendMessage({ target: 'background', type: 'open-workspace' }),
+  );
+  const inBackground = await attach(context, extensionPage, '/background.js');
+  // What was in its variables is gone.
+  if (await inBackground(() => 'downloadCalls' in globalThis)) throw new Error('Not stopped');
+  return inBackground;
+}
+
+export async function stopBackground(context: BrowserContext, extensionPage: Page): Promise<void> {
+  const session = await context.newCDPSession(extensionPage);
+  await session.send('ServiceWorker.enable');
+  await session.send('ServiceWorker.stopAllWorkers');
 }
 
 /** What the toolbar button shows, asked from any part of the extension. */

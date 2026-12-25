@@ -18,14 +18,17 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageInspection } from '@tagspaces/clip-core';
-import type { CapturedPage, ClipAction, ClipErrorCode } from '../src/shared/types';
+import type { PendingClip } from '../src/background/clipper-window';
+import type { CapturedPage, ClipAction, ClipErrorCode, ClipRequest } from '../src/shared/types';
 import {
   activeMode,
   canPress,
   canDownload,
   initialState,
   offerOf,
+  openedState,
   pageFor,
+  previewKind,
   toRequest,
   withMode,
   withPage,
@@ -313,6 +316,118 @@ describe('a press while another save runs', () => {
     const read = withPage(start(), captured(), found(), OFF);
     expect(canPress(withPress(read, 'html'), 'bookmark')).toBe(false);
     expect(canPress(withResult(waiting, { ok: true, fileName: 'a' }), 'html')).toBe(true);
+  });
+});
+
+describe('a window', () => {
+  const html =
+    '<head><meta name="keywords" content="web"></head><article>' +
+    '<p>One long sentence, with commas, so that this is an article. </p>'.repeat(20) +
+    '</article>';
+  const PAGE = captured({ html });
+  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png' };
+  const pending = (mode: PendingClip['mode'], request: Partial<ClipRequest> = {}): PendingClip => {
+    const { source = SOURCE } = request;
+    return { mode, source, request: { action: 'html', source, ...request } };
+  };
+  const ask = (
+    request: Partial<ClipRequest>,
+    content: Parameters<typeof openedState>[1] = { page: PAGE },
+    settings = ON,
+  ) => openedState(pending('confirm', request), content, settings);
+
+  it('for editing has the page as the popup would, but keeps to it', () => {
+    const state = openedState(pending('edit'), { page: PAGE }, ON);
+    expect(state).toMatchObject({ page: PAGE, pinned: true, title: 'Page title', tags: 'web' });
+    expect(activeMode(state)).toBe('simplified');
+    expect(state.confirm).toBeUndefined();
+    const some = openedState(pending('edit'), { page: { ...PAGE, selectionHtml: '<b>x</b>' } }, OFF);
+    expect(toRequest(some, 'html')).toMatchObject({ content: 'selection', tags: [] });
+  });
+
+  it('knows only the address if the page could not be read yet', () => {
+    const source = { ...SOURCE, frameId: 0, incognito: true };
+    const state = openedState(pending('edit', { url: PAGE.url, source }), {}, ON);
+    expect(state).toMatchObject({ url: PAGE.url, title: '', pinned: true });
+    expect(toRequest(state, 'html')).toEqual({
+      action: 'html',
+      content: 'auto',
+      source,
+      url: PAGE.url,
+    });
+  });
+
+  it('lets the background check the tab if that is what it downloads', () => {
+    const page = { ...PAGE, url: 'https://e.com/a.png' };
+    const state = openedState(pending('edit'), { page }, ON);
+    expect(pageFor(state, 'download')).toBeUndefined();
+    expect(toRequest(state, 'download')).toMatchObject({ url: page.url, title: 'Page title' });
+    // The others check it themselves.
+    expect(pageFor(state, 'screenshot')).toMatchObject({ url: page.url, html: '' });
+  });
+
+  it('offers only what is still possible once the tab is closed', () => {
+    const page = { ...PAGE, url: 'https://e.com/a.png' };
+    const all = ['html', 'bookmark', 'complete', 'screenshot', 'fullScreenshot', 'download'] as const;
+    const offers = (state: ClipperState) =>
+      all.filter((action) => offerOf({ ...state, tabClosed: true }, action) === 'yes');
+    expect(offers(openedState(pending('edit'), { page }, ON))).toEqual(['html', 'bookmark']);
+    expect(offers(openedState(pending('edit', { url: page.url }), {}, ON))).toEqual([]);
+  });
+
+  it.each([
+    ['html', 'simplified'],
+    ['markdown', 'simplified'],
+    ['html', 'selection'],
+  ] as const)('asking first for %s shows and saves the part that was chosen (%s)', (action, content) => {
+    // Also if it does not look like an article. The conversion decides about that.
+    for (const page of [PAGE, captured({ selectionHtml: '<b>x</b>' })]) {
+      const state = ask({ action, content }, { page });
+      expect(previewKind(state)).toBe('page');
+      expect(state).toMatchObject({ base: content, markdown: action === 'markdown' });
+      expect(toRequest(state, state.confirm!)).toMatchObject({ action, content });
+      expect(pageFor(state, state.confirm!)).toEqual(page);
+    }
+  });
+
+  it('for a bookmark shows its address', () => {
+    const state = ask({ action: 'bookmark' });
+    expect(previewKind(state)).toBe('address');
+    expect(state).toMatchObject({ title: 'Page title', tags: 'web', url: PAGE.url });
+    const link = { url: MAP_URL, title: 'The link', html: '' };
+    expect(ask({ action: 'linkBookmark' }, { page: link })).toMatchObject({
+      title: 'The link',
+      tags: PLACE,
+      url: MAP_URL,
+    });
+  });
+
+  it('for a file has the title and the tags it was to get', () => {
+    const tags = ['web', 'screenshot', '', '20260102'];
+    const state = ask({ action: 'screenshot', title: 'Shot', tags }, { file: FILE });
+    expect(previewKind(state)).toBe('picture');
+    expect(state).toMatchObject({ title: 'Shot', tags: 'web, screenshot, 20260102', file: FILE });
+    expect(toRequest({ ...state, title: 'Mine' }, 'screenshot')).toMatchObject({
+      title: 'Mine',
+      tags: ['web', 'screenshot', '20260102'],
+    });
+    expect(previewKind(ask({ action: 'image', title: 'A', tags: [] }, { file: FILE }))).toBe('picture');
+  });
+
+  it('for a complete page shows the page, as it can not show the file', () => {
+    const state = ask({ action: 'complete', title: 'All', tags: [] }, { file: FILE, page: PAGE });
+    expect(previewKind(state)).toBe('page');
+    expect(state).toMatchObject({ base: 'full', title: 'All', tags: '' });
+    // Else the background would save that instead.
+    expect(pageFor(state, 'complete')).toBeUndefined();
+  });
+
+  it('keeps the address of an image on disk, which is what is saved', () => {
+    const source = { ...SOURCE, targetUrl: 'file:///a/b.png' };
+    const page = { url: 'file:///a/p.html', title: 'P', html: '' };
+    const state = ask({ action: 'image', source, title: 'b', tags: [] }, { page });
+    expect(toRequest(state, 'image')).toMatchObject({ source, title: 'b' });
+    expect(pageFor(state, 'image')).toMatchObject({ url: page.url });
   });
 });
 

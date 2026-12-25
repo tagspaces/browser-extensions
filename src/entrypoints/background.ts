@@ -19,11 +19,12 @@
 import { getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { openInstead, watchWindows } from '../background/clipper-window';
 import { clearError, restoreFeedback, showProgress, showResult } from '../background/feedback';
 import { runJob } from '../background/jobs';
-import { applyMenu, MENU_ITEMS, toMenuRequest } from '../background/menu';
+import { applyMenu, MENU_ITEMS, toMenuRequest, type MenuClick } from '../background/menu';
 import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
-import { onSettingsChanged } from '../shared/settings';
+import { loadSettings, onSettingsChanged } from '../shared/settings';
 import type { CapturedPage, ClipRequest, JobResult } from '../shared/types';
 import { getWriter } from '../writer/writer';
 
@@ -39,6 +40,22 @@ async function run(
   return result;
 }
 
+/** Saves what was chosen in the menu, or opens a window for it. */
+async function runFromMenu(info: MenuClick, tab: Parameters<typeof toMenuRequest>[1]) {
+  const request = toMenuRequest(info, tab);
+  void showProgress();
+  void showResult(await saveOrAsk(request, info.menuItemId === 'edit'), request.source);
+}
+
+async function saveOrAsk(request: ClipRequest, edit: boolean): Promise<JobResult> {
+  if (edit) return openInstead(request, 'edit');
+  // Firefox asks for the name of a PDF itself.
+  const asksItself = request.action === 'complete' && import.meta.env.BROWSER === 'firefox';
+  if (!asksItself && (await loadSettings()).contextMenuAskFirst)
+    return openInstead(request, 'confirm');
+  return runJob(request);
+}
+
 // Browsers stop the background when nothing happens, and start it for an event. They only
 // deliver that to listeners that are added right away.
 export default defineBackground(() => {
@@ -46,6 +63,7 @@ export default defineBackground(() => {
   const workspace = getWorkspace();
   getWriter();
   void restoreFeedback();
+  watchWindows();
 
   // The browser keeps the menu while the background is stopped.
   browser.runtime.onStartup.addListener(() => void applyMenu());
@@ -56,10 +74,11 @@ export default defineBackground(() => {
     if (tab?.id === undefined || tab.id === browser.tabs.TAB_ID_NONE) {
       // Not in a tab, as in the popup of an extension.
       void showProgress();
-      void showResult({ ok: false, error: 'restrictedPage' });
+      const nowhere = { tabId: browser.tabs.TAB_ID_NONE, windowId: browser.windows.WINDOW_ID_NONE };
+      void showResult({ ok: false, error: 'restrictedPage' }, nowhere);
       return;
     }
-    void run(toMenuRequest(info, { ...tab, id: tab.id }));
+    void runFromMenu(info, { ...tab, id: tab.id });
   });
 
   browser.runtime.onInstalled.addListener(({ reason }) => {

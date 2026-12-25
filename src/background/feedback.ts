@@ -20,7 +20,8 @@
 import { browser } from 'wxt/browser';
 import { t } from '../shared/i18n';
 import { REASONS } from '../shared/reasons';
-import type { ClipErrorCode, JobResult } from '../shared/types';
+import type { ClipErrorCode, ClipSource, JobResult } from '../shared/types';
+import { openClipper } from './clipper-window';
 
 const CHECK_MARK_FOR = 3_000;
 const COLORS = { '…': '#5f6368', '✓': '#0c7a5b', '!': '#c62828' };
@@ -75,8 +76,11 @@ export function showProgress(): Promise<void> {
   });
 }
 
-/** Has to follow one call of `showProgress`. */
-export function showResult(result: JobResult): Promise<void> {
+/**
+ * Has to follow one call of `showProgress`. `source` is there if the job was started from
+ * the menu: then no other part of the extension shows how it ended.
+ */
+export function showResult(result: JobResult, source?: ClipSource): Promise<void> {
   return change(async () => {
     running--;
     if (result.ok) {
@@ -85,9 +89,7 @@ export function showResult(result: JobResult): Promise<void> {
       if (!anyFailed) await keepError(undefined);
     } else if (result.error !== 'cancelled') {
       anyFailed = true;
-      // Nobody sees this if the button is not in the toolbar. That is the place to open
-      // the clipper with the reason.
-      await keepError(result.error);
+      if (!(source && (await isShownInWindow(result.error, source)))) await keepError(result.error);
     }
     if (!running && anySaved && !error)
       checkMark = setTimeout(() => {
@@ -96,6 +98,20 @@ export function showResult(result: JobResult): Promise<void> {
         });
       }, CHECK_MARK_FOR);
   });
+}
+
+/** Opens a window with the reason if nobody can see the button. */
+async function isShownInWindow(code: ClipErrorCode, source: ClipSource): Promise<boolean> {
+  try {
+    // Some supported browsers can't say.
+    const settings = await browser.action.getUserSettings?.();
+    if (settings?.isOnToolbar !== false) return false;
+    await openClipper({ mode: 'edit', source, error: code });
+    return true;
+  } catch (reason) {
+    logFailure(reason);
+    return false;
+  }
 }
 
 /** The user has seen the reason, or is about to look at something else. */

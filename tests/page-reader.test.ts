@@ -18,7 +18,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
-import { findLinkText, readFieldSelection } from '../src/background/page-reader';
+import { findLinkText, readClicked, readFieldSelection } from '../src/background/page-reader';
 
 const URL_B = 'https://e.com/b';
 const source = (targetUrl: string, frameId?: number) => ({ tabId: 7, windowId: 3, frameId, targetUrl });
@@ -97,5 +97,15 @@ describe('readFieldSelection', () => {
     expect(await readFieldSelection(source(URL_B))).toBeUndefined();
     select('<input type="password" value="secret">');
     expect(await readFieldSelection(source(URL_B))).toBeUndefined();
+  });
+});
+
+describe('readClicked', () => {
+  it('reads the page that was clicked, and never the one that came after it', async () => {
+    const url = location.href;
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url, title: 'T' })) as never);
+    // A place in the page makes no other one of it.
+    await expect(readClicked({ tabId: 7, windowId: 3 }, `${url}#below`)).resolves.toMatchObject({ url });
+    await expect(readClicked({ tabId: 7, windowId: 3 }, URL_B)).rejects.toThrow('tabChanged');
   });
 });

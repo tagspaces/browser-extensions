@@ -19,13 +19,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { readPage } from '../src/background/page-reader';
+import type { PendingClip } from '../src/background/clipper-window';
+import { readClicked, readPage } from '../src/background/page-reader';
 import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../src/shared/types';
-import { initialState, withPage } from '../src/ui/clipper-state';
-import { mountClipper } from '../src/ui/clipper-view';
+import { initialState, openedState, withPage } from '../src/ui/clipper-state';
+import { mountClipper, mountMessage } from '../src/ui/clipper-view';
 
 // Has tests of its own. The browser tests use the real one.
-vi.mock('../src/background/page-reader', () => ({ readPage: vi.fn() }));
+vi.mock('../src/background/page-reader', () => ({
+  readPage: vi.fn(),
+  readClicked: vi.fn(),
+  isSamePage: (first: string, second: string) => first === second,
+}));
 
 const PAGE: CapturedPage = { html: '<p>Text</p>', url: 'https://e.com/a', title: 'Page title' };
 const start = () =>
@@ -46,6 +51,7 @@ beforeEach(() => {
   result = { ok: true, fileName: 'a.html' };
   sent = [];
   vi.mocked(readPage).mockReset().mockResolvedValue(PAGE);
+  vi.mocked(readClicked).mockReset().mockResolvedValue(PAGE);
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
   vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({
     url: PAGE.url,
@@ -387,5 +393,268 @@ describe('a press', () => {
     await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
     find('saveAsBookmark').click();
     await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
+  });
+});
+
+describe('in a window', () => {
+  const SOURCE = { tabId: 7, windowId: 3 };
+  const OFF = { enableAutoTagging: false };
+  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png' };
+  const done = vi.fn();
+  let listened: { mock: { calls: Parameters<typeof document.addEventListener>[] } };
+  beforeEach(() => {
+    done.mockReset();
+    listened = vi.spyOn(document, 'addEventListener') as typeof listened;
+  });
+  // The document stays for the next test, unlike what is in it.
+  afterEach(() => {
+    for (const [type, listener] of listened.mock.calls) document.removeEventListener(type, listener);
+  });
+
+  function open(
+    mode: PendingClip['mode'],
+    request: Partial<ClipRequest> = {},
+    content: Parameters<typeof openedState>[1] = { page: PAGE },
+  ) {
+    const pending = { mode, source: SOURCE, request: { action: 'html', source: SOURCE, ...request } } as const;
+    mountClipper(document.querySelector('main')!, openedState(pending, content, OFF), { onDone: done });
+    sent = [];
+  }
+  const type = (id: string, value: string) => {
+    const input = find<HTMLInputElement>(id);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const press = (key: string, more: KeyboardEventInit = {}, target: Element = find('title')) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+    target.dispatchEvent(event);
+  };
+  const runs = () => sent.filter((each) => each.type === 'run') as unknown as { request: ClipRequest }[];
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  describe('for editing', () => {
+    it('stays open after saving, and shows what was saved', async () => {
+      open('edit');
+      type('title', 'Mine');
+      press('Enter');
+      press('Escape');
+      expect(sent).toEqual([]);
+      find('saveWholePageAsHtml').click();
+      await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
+      expect(runs()).toMatchObject([{ page: PAGE, request: { title: 'Mine' } }]);
+      expect(done).not.toHaveBeenCalled();
+      expect(find('saveConfirmed').closest('[hidden]')).not.toBeNull();
+    });
+
+    it('keeps its page and what was typed if the tab went on', async () => {
+      open('edit');
+      type('title', 'Mine');
+      type('tags', 'one1, two');
+      await fakeBrowser.tabs.onUpdated.trigger(7, { url: 'https://e.com/b' } as never, { id: 7 } as never);
+      result = { ok: false, error: 'tabChanged' };
+      find('saveScreenshot').click();
+      await vi.waitFor(() => expect(find('status').textContent).toBe('errorTabChanged'));
+      await settled();
+      expect(readPage).not.toHaveBeenCalled();
+      expect(readClicked).not.toHaveBeenCalled();
+      result = { ok: true, fileName: 'a.html' };
+      find('saveWholePageAsHtml').click();
+      expect(runs().at(-1)).toMatchObject({ page: PAGE, request: { title: 'Mine', tags: ['one1', 'two'] } });
+    });
+
+    it.each(['before it opened', 'later'])('offers less once the tab is closed (%s)', async (when) => {
+      if (when !== 'later') vi.mocked(browser.tabs.get).mockRejectedValue(new Error('No tab'));
+      open('edit');
+      await settled();
+      if (when === 'later') {
+        await fakeBrowser.tabs.onRemoved.trigger(8, {} as never);
+        expect(find('saveScreenshot').disabled).toBe(false);
+        await fakeBrowser.tabs.onRemoved.trigger(7, {} as never);
+      }
+      const isOff = (id: string) => find(id).disabled;
+      expect(['saveScreenshot', 'saveFullScreenshot', 'saveAsMhtml'].map(isOff)).toEqual([true, true, true]);
+      expect(['saveWholePageAsHtml', 'saveAsBookmark'].map(isOff)).toEqual([false, false]);
+      expect(find<HTMLInputElement>('title').value).toBe('Page title');
+    });
+
+    it('reads the page itself if that was not possible before', async () => {
+      open('edit', { url: PAGE.url }, {});
+      await vi.waitFor(() => expect(find<HTMLInputElement>('title').value).toBe('Page title'));
+      expect(readClicked).toHaveBeenCalledWith(SOURCE, PAGE.url);
+      expect(readPage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['before it is read', 0],
+      ['while it is read', 1],
+    ])('never takes another page for it (%s)', async (_when, reads) => {
+      vi.mocked(readClicked).mockRejectedValue(new ClipError('tabChanged'));
+      const next = { url: 'https://e.com/b', title: 'Next' };
+      if (!reads) vi.mocked(browser.tabs.get).mockResolvedValue(next as never);
+      open('edit', { url: PAGE.url }, {});
+      await fakeBrowser.tabs.onUpdated.trigger(7, { url: next.url } as never, { id: 7, ...next } as never);
+      await vi.waitFor(() => expect(message()).toBe('errorTabChanged'));
+      expect(readClicked).toHaveBeenCalledTimes(reads);
+      expect(find<HTMLInputElement>('title').value).not.toBe('Next');
+      result = { ok: false, error: 'tabChanged' };
+      find('saveAsBookmark').click();
+      expect(runs()).toMatchObject([{ request: { url: PAGE.url } }]);
+      await vi.waitFor(() => expect(find('status').textContent).toBe('errorTabChanged'));
+      await settled();
+      expect(readClicked).toHaveBeenCalledTimes(reads);
+      expect(browser.tabs.get).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('says that images will be missing, until access is allowed', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    const contains = vi.spyOn(browser.permissions, 'contains');
+    contains.mockImplementation((async () => false) as never);
+    vi.spyOn(browser.permissions, 'request').mockImplementation((async () => true) as never);
+    open('edit');
+    await vi.waitFor(() => expect(message()).toBe('noticeImagesNoAccess'));
+    contains.mockImplementation((async () => true) as never);
+    find('grantAccess').click();
+    await vi.waitFor(() => expect(message()).toBe(''));
+    expect(readClicked).not.toHaveBeenCalled();
+    // Nothing is loaded for these.
+    contains.mockImplementation((async () => false) as never);
+    open('confirm', { action: 'bookmark' });
+    await settled();
+    expect(message()).toBe('');
+  });
+
+  describe('that asks first', () => {
+    const ask = (request: Partial<ClipRequest> = {}, content?: Parameters<typeof openedState>[1]) =>
+      open('confirm', { content: 'simplified', ...request }, content);
+
+    it('has nothing to choose but title and tags', () => {
+      ask();
+      for (const id of ['contentModeSwitch', 'openSettings', 'savingActionsArea', 'actionsLabel'])
+        expect(find(id).closest('[hidden]'), id).not.toBeNull();
+      expect(document.querySelector('.footer')!.closest('[hidden]')).not.toBeNull();
+      expect(find('saveConfirmed').closest('[hidden]')).toBeNull();
+      expect(document.activeElement).toBe(find('title'));
+    });
+
+    it.each([
+      ['Save', () => find('saveConfirmed').click()],
+      ['Enter', () => press('Enter')],
+    ])('saves what it shows with %s, once, and closes after that', async (_how, act) => {
+      const saving = Promise.withResolvers<JobResult>();
+      ask();
+      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: (typeof sent)[0]) => {
+        sent.push(each);
+        return saving.promise;
+      }) as never);
+      type('title', 'Mine');
+      type('tags', 'one1');
+      act();
+      act();
+      press('Escape');
+      find('cancelSaving').click();
+      await settled();
+      expect(runs()).toMatchObject([
+        { page: PAGE, request: { action: 'html', content: 'simplified', title: 'Mine', tags: ['one1'] } },
+      ]);
+      expect(done).not.toHaveBeenCalled();
+      saving.resolve({ ok: true, fileName: 'a.html' });
+      await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+    });
+
+    it.each([
+      ['Cancel', () => find('cancelSaving').click()],
+      ['Escape', () => press('Escape')],
+    ])('closes with %s, and saves nothing', async (_how, act) => {
+      ask();
+      act();
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(sent).toEqual([]);
+    });
+
+    it('leaves Enter and Escape to a word that is composed, and Enter to a button', () => {
+      ask();
+      for (const key of ['Enter', 'Escape']) press(key, { isComposing: true });
+      press('Enter', { repeat: true });
+      press('Enter', {}, find('cancelSaving'));
+      expect(sent).toEqual([]);
+      expect(done).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the page', { action: 'html' }, { page: PAGE }],
+      ['a file', { action: 'screenshot', title: 'Shot', tags: [] }, { file: FILE }],
+    ] as const)('stays open if saving fails, and still has all it needs (%s)', async (_what, request, content) => {
+      let id = 0;
+      ask(request as Partial<ClipRequest>, content);
+      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: (typeof sent)[0]) => {
+        sent.push(each);
+        const { target } = each as unknown as { target: string };
+        if (target === 'workspace') return { text: JSON.stringify({ value: { id: `file${++id}` } }) };
+        return each.type === 'run' ? result : undefined;
+      }) as never);
+      type('title', 'Mine');
+      for (const error of ['saveFailed', 'cancelled'] as const) {
+        result = { ok: false, error };
+        find('saveConfirmed').click();
+        await vi.waitFor(() => expect(find('saveConfirmed').ariaDisabled).toBe('false'));
+        expect(find('status').textContent).toBe(error === 'cancelled' ? '' : 'errorSaveFailed');
+      }
+      expect(done).not.toHaveBeenCalled();
+      result = { ok: true, fileName: 'a' };
+      find('saveConfirmed').click();
+      await vi.waitFor(() => expect(done).toHaveBeenCalled());
+      expect(runs()).toHaveLength(3);
+      for (const [index, run] of runs().entries()) {
+        const captured = { id: `file${index + 1}`, kind: 'file' };
+        expect(run).toMatchObject({ request: { title: 'Mine', ...('file' in content && { captured }) } });
+      }
+    });
+
+    it('has a file wait in the workspace, which gives it up if nothing comes of it', async () => {
+      ask({ action: 'screenshot', title: 'Shot', tags: [] }, { file: FILE });
+      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: object) => {
+        sent.push(each as never);
+        return { text: JSON.stringify({ value: { id: 'f' } }), ok: true, fileName: 'a.png' };
+      }) as never);
+      find('saveConfirmed').click();
+      expect(find('saveConfirmed').ariaDisabled).toBe('true');
+      await vi.waitFor(() => expect(done).toHaveBeenCalled());
+      const put = sent.find((each) => 'text' in each) as unknown as { text: string };
+      expect(JSON.parse(put.text)).toEqual({ method: 'putFile', args: [{ ...FILE, expires: true }] });
+    });
+
+    it('shows a picture as it will be, and says so if it cannot', async () => {
+      ask({ action: 'image', title: 'A', tags: [] }, { file: FILE });
+      const image = document.querySelector<HTMLImageElement>('#previewBox img')!;
+      expect(image.src).toBe('data:image/png;base64,QUI=');
+      expect(image.closest('[hidden]')).toBeNull();
+      expect(find('previewBox').ariaBusy).toBe('false');
+      expect(find('preview').hidden).toBe(true);
+      image.dispatchEvent(new Event('error'));
+      expect(message()).toBe('noImagePreview');
+      expect(image.closest('[hidden]')).not.toBeNull();
+      type('title', 'B');
+      expect(message()).toBe('noImagePreview');
+    });
+
+    it('shows the address of a bookmark, as text', () => {
+      const url = 'https://e.com/?<b>x</b>';
+      ask({ action: 'linkBookmark' }, { page: { url, title: 'Link', html: '' } });
+      expect(find('previewAddress').textContent).toBe(url);
+      expect(find('previewAddress').closest('[hidden]')).toBeNull();
+      expect(find('previewBox').ariaBusy).toBe('false');
+      expect(message()).toBe('');
+      expect(find('preview').hidden).toBe(true);
+    });
+  });
+
+  it('can have nothing but a text', () => {
+    mountMessage(document.querySelector('main')!, 'Some reason', done);
+    const text = document.querySelector('[role="alert"]')!;
+    expect(text.textContent).toBe('Some reason');
+    expect(document.querySelector('input, button')).toBeNull();
+    press('Escape', {}, document.body);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 });

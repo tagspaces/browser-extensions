@@ -2,7 +2,37 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
     <title>TagSpaces Web Clipper</title>
+    <link rel="stylesheet" href="../../ui/base.css" />
+    <link rel="stylesheet" href="../../ui/clipper.css" />
+    <style>
+      /* As large as the window. If that is too low for everything, it scrolls. */
+      #clipper {
+        min-block-size: 100vh;
+        block-size: 100vh;
+        overflow-y: auto;
+      }
+
+      /* A narrow window, or one with enlarged text */
+      @media (max-width: 440px) {
+        #clipper .actions {
+          grid-template-columns: 1fr;
+        }
+
+        #clipper .step-row {
+          flex-wrap: wrap;
+          row-gap: 4px;
+        }
+
+        #clipper #previewBox {
+          min-block-size: 130px;
+        }
+      }
+    </style>
   </head>
-  <body></body>
+  <body>
+    <main id="clipper"></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
 </html>

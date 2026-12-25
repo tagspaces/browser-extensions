@@ -310,5 +310,25 @@
     "menuLink": {
         "message": "Save link as bookmark",
         "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Edit and save…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Save",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Cancel",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "There is nothing left to save in this window. Please choose the item in the right-click menu again.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "This image can't be shown here, but it can be saved.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

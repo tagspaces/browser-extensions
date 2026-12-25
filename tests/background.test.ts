@@ -100,7 +100,7 @@ it('starts without a menu, as on an iPhone', async () => {
 });
 
 describe('the menu', () => {
-  const ALL = 10;
+  const ALL = 11;
 
   it.each<[string, () => Promise<unknown>]>([
     ['installing', () => fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never)],
@@ -151,6 +151,53 @@ describe('the menu', () => {
     expect(await click({ menuItemId: 'selection-html' }, tab)).toEqual([]);
     await vi.waitFor(() => expect(badge.at(-1)).toBe('!'));
     expect(browser.action.setTitle).toHaveBeenLastCalledWith({ title: 'errorRestrictedPage' });
+  });
+
+  describe('with a window for title and tags', () => {
+    const TAB = { id: 7, windowId: 3, url: 'https://e.com/', incognito: true };
+    const openInstead = vi.fn<(...args: unknown[]) => Promise<JobResult>>();
+    beforeEach(() => {
+      openInstead.mockReset().mockResolvedValue({ ok: false, error: 'cancelled' });
+      vi.doMock('../src/background/clipper-window', () => ({ openInstead, watchWindows: () => {} }));
+    });
+    afterEach(() => {
+      vi.doUnmock('../src/background/clipper-window');
+      vi.unstubAllEnvs();
+    });
+    const askFirst = () => browser.storage.sync.set({ contextMenuAskFirst: true });
+
+    it('always opens it for "Edit and save…"', async () => {
+      expect(await click({ menuItemId: 'edit', frameId: 0 }, TAB)).toEqual([]);
+      const source = { tabId: 7, windowId: 3, incognito: true };
+      expect(openInstead.mock.calls).toEqual([[{ action: 'html', source, url: TAB.url }, 'edit']]);
+      // Nothing is saved yet, and nothing has failed.
+      expect(badge).toEqual(['', '…', '']);
+    });
+
+    const ITEMS = ['page-html', 'page-complete', 'page-screenshot', 'selection-markdown', 'image-save', 'link-bookmark'];
+    it.each(ITEMS)('does not open it for %s as long as nobody wants to be asked', async (menuItemId) => {
+      expect(await click({ menuItemId, frameId: 0 }, TAB)).toHaveLength(1);
+      expect(openInstead).not.toHaveBeenCalled();
+    });
+    it.each(ITEMS)('opens it for %s if the user wants to be asked', async (menuItemId) => {
+      await askFirst();
+      expect(await click({ menuItemId, frameId: 0 }, TAB)).toEqual([]);
+      expect(openInstead.mock.calls.map(([, mode]) => mode)).toEqual(['confirm']);
+    });
+
+    it('does not open it for a PDF, for which Firefox asks itself', async () => {
+      vi.stubEnv('BROWSER', 'firefox');
+      await askFirst();
+      expect(await click({ menuItemId: 'page-complete' }, TAB)).toMatchObject([{ action: 'complete' }]);
+      expect(openInstead).not.toHaveBeenCalled();
+    });
+
+    it('shows why nothing could be prepared', async () => {
+      openInstead.mockResolvedValue({ ok: false, error: 'imageFailed' });
+      await click({ menuItemId: 'edit' }, TAB);
+      await vi.waitFor(() => expect(badge.at(-1)).toBe('!'));
+      expect(browser.action.setTitle).toHaveBeenLastCalledWith({ title: 'errorImageFailed' });
+    });
   });
 
   it('does nothing for a click on an item of another version', async () => {

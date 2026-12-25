@@ -32,5 +32,10 @@ export function getWorkspace(): Workspace {
   return workspace;
 }
 
+/** Frees what may still be there. */
+export async function discardContent(ids: string[]): Promise<void> {
+  await Promise.all(ids.map((id) => getWorkspace().release(id)));
+}
+
 /** Nothing to do: there is no page of its own. */
 export async function closeWorkspaceIfIdle(): Promise<void> {}

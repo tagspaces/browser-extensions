@@ -91,6 +91,18 @@ export async function readPage(
 }
 
 /**
+ * The page at `url` for editing, with what is selected in it if that was clicked: then the
+ * source has a frame. Fails with `tabChanged` if the tab shows another page by now.
+ */
+export async function readClicked(source: ClipSource, url: string): Promise<CapturedPage> {
+  const selection = source.frameId !== undefined;
+  const page = await readPage(source, { selection });
+  if (!isSamePage(page.url, url)) throw new ClipError('tabChanged');
+  if (!selection || page.selectionHtml) return page;
+  return { ...page, selectionHtml: await readFieldSelection(source) };
+}
+
+/**
  * What is selected in a text field, as HTML. It is no part of the page's own selection.
  * Undefined if there is nothing.
  */

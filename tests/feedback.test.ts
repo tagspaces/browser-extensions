@@ -16,10 +16,14 @@
  *
  */
 
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import type { JobResult } from '../src/shared/types';
+
+// Has tests of its own.
+const openClipper = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../src/background/clipper-window', () => ({ openClipper }));
 
 type Feedback = typeof import('../src/background/feedback');
 
@@ -42,6 +46,7 @@ async function startBackground() {
 
 beforeEach(async () => {
   fakeBrowser.reset();
+  openClipper.mockReset();
   vi.useFakeTimers();
   shown = { text: '', title: 'appLauncher' };
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
@@ -212,4 +217,55 @@ it('never fails, as no job depends on it', async () => {
   expect(warn).toHaveBeenCalled();
   await feedback.showResult(SAVED);
   expect(shown.text).toBe('✓');
+});
+
+describe('a button that nobody can see', () => {
+  const SOURCE = { tabId: 7, windowId: 3 };
+  /** What the browser says about the button. Without it, it can't. */
+  function setUp(isOnToolbar?: boolean) {
+    const getUserSettings =
+      isOnToolbar === undefined ? undefined : async () => ({ isOnToolbar });
+    const action = Object.create(browser.action, { getUserSettings: { value: getUserSettings } });
+    vi.spyOn(fakeBrowser, 'action', 'get').mockReturnValue(action);
+  }
+  async function end(result: JobResult, source?: typeof SOURCE) {
+    await feedback.showProgress();
+    await feedback.showResult(result, source);
+  }
+
+  it('opens a window with the reason instead', async () => {
+    setUp(false);
+    await end(FAILED, SOURCE);
+    expect(openClipper.mock.calls).toEqual([
+      [{ mode: 'edit', source: SOURCE, error: 'imageFailed' }],
+    ]);
+    // So it is no news in the popup, or when the button is back.
+    expect(shown).toEqual(NOTHING);
+    expect(await browser.storage.session.get()).toEqual({});
+  });
+
+  it.each([
+    ['is on the toolbar', true, SOURCE],
+    ['may be there, as the browser cannot say', undefined, SOURCE],
+    ['is not needed, as the popup has shown the reason', false, undefined],
+  ])('opens nothing if it %s', async (_why, isOnToolbar, source) => {
+    setUp(isOnToolbar);
+    await end(FAILED, source);
+    expect(openClipper).not.toHaveBeenCalled();
+    expect(shown).toEqual(REASON);
+  });
+
+  it.each([SAVED, CANCELLED])('opens nothing without a failure', async (result) => {
+    setUp(false);
+    await end(result, SOURCE);
+    expect(openClipper).not.toHaveBeenCalled();
+  });
+
+  it('keeps the error if there can be no window', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setUp(false);
+    openClipper.mockRejectedValueOnce(new Error('No window'));
+    await end(FAILED, SOURCE);
+    expect(shown).toEqual(REASON);
+  });
 });

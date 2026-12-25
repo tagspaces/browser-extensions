@@ -49,6 +49,8 @@ export interface MenuClick {
   /** The address of an image. */
   srcUrl?: string;
   linkUrl?: string;
+  /** What is selected, if that was clicked. */
+  selectionText?: string;
   /** Only in Firefox. */
   linkText?: string;
 }
@@ -68,6 +70,7 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { id: 'page-bookmark', labelKey: 'menuBookmark', contexts: PAGE },
   { id: 'image-save', labelKey: 'menuImage', contexts: ['image'] },
   { id: 'link-bookmark', labelKey: 'menuLink', contexts: ['link'] },
+  { id: 'edit', labelKey: 'menuEdit', contexts: PAGE },
 ];
 
 // Where the items for pages appear, and what a link may lead to.
@@ -121,10 +124,10 @@ function create({ id, labelKey, contexts }: MenuItem): Promise<void> {
 /** `tab` is the one that was clicked, with its address at that moment. */
 export function toMenuRequest(
   info: MenuClick,
-  tab: { id: number; windowId: number; url?: string },
+  tab: { id: number; windowId: number; url?: string; incognito?: boolean },
 ): ClipRequest {
   const { frameId, srcUrl, linkUrl } = info;
-  const source = { tabId: tab.id, windowId: tab.windowId };
+  const source = { tabId: tab.id, windowId: tab.windowId, incognito: tab.incognito };
   // Another page that came meanwhile is not saved in its place.
   const { url } = tab;
   switch (info.menuItemId as MenuItemId) {
@@ -154,6 +157,13 @@ export function toMenuRequest(
         source: { ...source, frameId, targetUrl: linkUrl, ...(linkText && { linkText }) },
       };
     }
+    case 'edit':
+      // For the window with all actions. The frame says that its selection was clicked.
+      return {
+        action: 'html',
+        source: info.selectionText ? { ...source, frameId: frameId ?? 0 } : source,
+        url,
+      };
     default:
       throw new Error(`Nothing is known of the menu item ${info.menuItemId}`);
   }

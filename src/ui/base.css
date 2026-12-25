@@ -134,6 +134,15 @@ input[type='text']:focus-visible {
   background: var(--button-hover);
 }
 
+.button.is-secondary {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.button.is-secondary:hover {
+  background: var(--border);
+}
+
 .button:disabled {
   background: var(--pressed);
   color: var(--text-muted);

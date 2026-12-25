@@ -41,6 +41,7 @@ describe('the items', () => {
       ['page-bookmark', 'Save bookmark', PAGE],
       ['image-save', 'Save image', ['image']],
       ['link-bookmark', 'Save link as bookmark', ['link']],
+      ['edit', 'Edit and save…', PAGE],
     ]);
   });
 
@@ -80,6 +81,23 @@ describe('a click', () => {
       source: { ...SOURCE, frameId: 5 },
       url: TAB.url,
     });
+  });
+
+  it('on edit is about the page, or about the frame whose selection was clicked', () => {
+    const request = { action: 'html', source: SOURCE, url: TAB.url };
+    expect(click('edit', { frameId: 5 })).toEqual(request);
+    expect(click('edit', { frameId: 5, selectionText: '' })).toEqual(request);
+    for (const frameId of [0, 5])
+      expect(click('edit', { frameId, selectionText: 'word' })).toEqual({
+        ...request,
+        source: { ...SOURCE, frameId },
+      });
+  });
+
+  it('knows whether the window is private, which nobody can ask once the tab is closed', () => {
+    for (const incognito of [true, false])
+      for (const { id } of MENU_ITEMS)
+        expect(toMenuRequest({ menuItemId: id }, { ...TAB, incognito }).source.incognito).toBe(incognito);
   });
 
   it('on image-save has the address of the image', () => {
@@ -145,7 +163,7 @@ describe('applyMenu', () => {
     const pages = ['http://*/*', 'https://*/*', 'file:///*'];
     for (const { id, documentUrlPatterns, targetUrlPatterns } of menu) {
       // The address of a frame can be about:srcdoc or about:blank, which no pattern covers.
-      expect(documentUrlPatterns).toEqual(id.startsWith('page-') ? pages : undefined);
+      expect(documentUrlPatterns).toEqual(/^page-|^edit$/.test(id) ? pages : undefined);
       // No bookmarks of scripts or mail addresses.
       expect(targetUrlPatterns).toEqual(id === 'link-bookmark' ? pages : undefined);
     }

@@ -30,9 +30,13 @@ function ensureOpen(): Promise<void> {
   return opening;
 }
 
-async function open(): Promise<void> {
+async function isOpen(): Promise<boolean> {
   const contexts = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
-  if (contexts.length) return;
+  return contexts.length > 0;
+}
+
+async function open(): Promise<void> {
+  if (await isOpen()) return;
   await browser.offscreen.createDocument({
     url: 'offscreen.html',
     reasons: ['DOM_PARSER', 'BLOBS'],
@@ -45,6 +49,13 @@ const workspace = connectWorkspace(ensureOpen);
 /** Every call opens the hidden page if necessary. */
 export function getWorkspace(): Workspace {
   return workspace;
+}
+
+/** Frees what may still be there. The hidden page is not opened for that. */
+export async function discardContent(ids: string[]): Promise<void> {
+  if (!ids.length || !(await isOpen())) return;
+  await Promise.all(ids.map((id) => workspace.release(id)));
+  await requestClose();
 }
 
 /**
