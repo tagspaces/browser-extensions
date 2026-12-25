@@ -229,6 +229,27 @@ describe('a press', () => {
     await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
   });
 
+  it.each([
+    // Chrome refuses a message of more than 64 MiB.
+    ['chrome', 8_000_000, true],
+    ['chrome', 8_000_001, false],
+    ['firefox', 8_000_001, true],
+    ['firefox', 100_000_000, true],
+    ['firefox', 100_000_001, false],
+  ])('in %s takes a page of %i characters along: %s', async (name, length, along) => {
+    vi.stubEnv('BROWSER', name);
+    const rest = PAGE.html.length + PAGE.url.length + PAGE.title.length;
+    const page = { ...PAGE, screenshot: 'x'.repeat(length - rest) };
+    mount(withPage(start(), page, { readable: false, title: 'T', tags: [] }, { enableAutoTagging: false }));
+    sent = [];
+    find('saveWholePageAsHtml').click();
+    // At once, as the popup can close. Else the page goes to the workspace first.
+    expect(sent.map(({ type, page: sentPage }) => [type, sentPage === page])).toEqual(
+      along ? [['run', true]] : [],
+    );
+    if (!along) await vi.waitFor(() => expect(sent[0]?.type).toBe('open-workspace'));
+  });
+
   it('can be replaced while it waits for the page', async () => {
     vi.mocked(readPage).mockReturnValue(new Promise(() => {}));
     const first = Promise.withResolvers<JobResult>();

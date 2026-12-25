@@ -82,7 +82,8 @@ const REASONS: Record<ClipErrorCode, () => string> = {
 const READ_ATTEMPTS = 3;
 // Up to this many characters, a page goes along with the request to save it. Chrome
 // limits a message to 64 MiB, and a character takes up to 3 bytes, or 6 if it is escaped.
-const SENT_ALONG = 8_000_000;
+// Firefox 162 delivers 150 million, also if the popup closes at once.
+const sentAlong = () => (import.meta.env.BROWSER === 'firefox' ? 100_000_000 : 8_000_000);
 
 const toBackground = (message: BackgroundMessage): Promise<unknown> =>
   browser.runtime.sendMessage(message);
@@ -266,7 +267,7 @@ async function send(run: {
   id: string;
   replaces?: string;
 }): Promise<JobResult> {
-  if (run.page && lengthOf(run.page) > SENT_ALONG) {
+  if (run.page && lengthOf(run.page) > sentAlong()) {
     const captured = { id: await workspace.putPage(run.page), kind: 'page' } as const;
     run = { ...run, request: { ...run.request, captured }, page: undefined };
   }
