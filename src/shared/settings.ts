@@ -32,6 +32,12 @@ export interface Settings {
   contextMenuHiddenItems: string[];
 }
 
+interface NumberRange {
+  min: number;
+  max: number;
+  step: number;
+}
+
 export interface SettingDefinition<K extends keyof Settings = keyof Settings> {
   key: K;
   section: 'saving' | 'screenshots' | 'tags' | 'menu';
@@ -39,6 +45,10 @@ export interface SettingDefinition<K extends keyof Settings = keyof Settings> {
   default: Settings[K];
   labelKey: string;
   experimental?: boolean;
+  /** The numbers a `range` goes through */
+  range?: NumberRange;
+  /** The choices of a `select`, with the names shown for them */
+  options?: Record<string, string>;
   isValid(value: unknown): value is Settings[K];
 }
 
@@ -46,6 +56,21 @@ export interface SettingDefinition<K extends keyof Settings = keyof Settings> {
 const define = <K extends keyof Settings>(definition: SettingDefinition<K>) => definition;
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+const oneOf = <T extends string>(options: Record<T, string>) => ({
+  options,
+  isValid: (value: unknown): value is T =>
+    typeof value === 'string' && Object.hasOwn(options, value),
+});
+
+const within = (range: NumberRange) => ({
+  range,
+  isValid: (value: unknown): value is number =>
+    typeof value === 'number' &&
+    value >= range.min &&
+    value <= range.max &&
+    (value - range.min) % range.step === 0,
+});
 
 /** In the order of the settings page. The names and defaults are stored data. */
 export const SETTINGS: readonly SettingDefinition[] = [
@@ -99,8 +124,8 @@ export const SETTINGS: readonly SettingDefinition[] = [
     control: 'select',
     default: 'png',
     labelKey: 'optionsScreenshotFormat',
-    isValid: (value): value is Settings['screenshotFormat'] =>
-      value === 'png' || value === 'webp' || value === 'jpeg',
+    // The same names in every language
+    ...oneOf({ png: 'PNG', webp: 'WebP', jpeg: 'JPEG' }),
   }),
   define({
     key: 'screenshotQuality',
@@ -108,9 +133,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
     control: 'range',
     default: 90,
     labelKey: 'optionsScreenshotQuality',
-    // 10 to 100 in steps of 5
-    isValid: (value): value is number =>
-      typeof value === 'number' && value >= 10 && value <= 100 && value % 5 === 0,
+    ...within({ min: 10, max: 100, step: 5 }),
   }),
   define({
     key: 'enableAutoTagging',
@@ -143,9 +166,23 @@ export const SETTINGS: readonly SettingDefinition[] = [
   }),
 ];
 
-/** Every setting, with the default in place of a missing or invalid value. */
+/** Every setting, or the defaults if the browser cannot read them: saving goes on. */
 export async function loadSettings(): Promise<Settings> {
-  const stored = await browser.storage.sync.get(SETTINGS.map((setting) => setting.key));
+  try {
+    return await readSettings();
+  } catch (error) {
+    console.warn('The settings could not be read', error);
+    return withDefaults({});
+  }
+}
+
+/** Every setting. Fails if the browser cannot read them. */
+export async function readSettings(): Promise<Settings> {
+  return withDefaults(await browser.storage.sync.get(SETTINGS.map((setting) => setting.key)));
+}
+
+/** Every setting, with the default in place of a missing or invalid value. */
+export function withDefaults(stored: Record<string, unknown>): Settings {
   return Object.fromEntries(
     SETTINGS.map(({ key, isValid, default: fallback }) => {
       const value: unknown = stored[key];

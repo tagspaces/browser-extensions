@@ -16,13 +16,14 @@
  *
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
   loadSettings,
   normalizeSubfolder,
   onSettingsChanged,
+  readSettings,
   saveSetting,
   SETTINGS,
   type Settings,
@@ -62,6 +63,40 @@ describe('SETTINGS', () => {
   });
 });
 
+describe('the choices of a setting', () => {
+  const find = (key: keyof Settings) => SETTINGS.find((s) => s.key === key)!;
+
+  it('are what the setting accepts', () => {
+    const { options, isValid } = find('screenshotFormat');
+    expect(options).toEqual({ png: 'PNG', webp: 'WebP', jpeg: 'JPEG' });
+    for (const value of Object.keys(options!)) expect(isValid(value)).toBe(true);
+    expect(isValid('toString')).toBe(false);
+  });
+
+  it('go from the lowest to the highest number in steps', () => {
+    const { range, isValid } = find('screenshotQuality');
+    const { min, max, step } = range!;
+    expect([min, max, step]).toEqual([10, 100, 5]);
+    for (const value of [min, min + step, max]) expect(isValid(value)).toBe(true);
+    for (const value of [min - step, min + 1, max + step]) expect(isValid(value)).toBe(false);
+  });
+});
+
+describe('when the browser cannot read them', () => {
+  beforeEach(() => {
+    vi.spyOn(browser.storage.sync, 'get').mockRejectedValue(new Error('Corruption') as never);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('loadSettings says so in the log and gives the defaults', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await loadSettings()).toEqual(DEFAULTS);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), new Error('Corruption'));
+  });
+
+  it('readSettings fails', () => expect(readSettings()).rejects.toThrow('Corruption'));
+});
+
 describe('loadSettings', () => {
   it('gives the defaults when nothing is stored', async () => {
     expect(await loadSettings()).toEqual(DEFAULTS);
@@ -70,14 +105,14 @@ describe('loadSettings', () => {
   it('keeps the choices of a 4.1.7 user and ignores dropped keys', async () => {
     await browser.storage.sync.set({
       enableFrontMatter: false,
-      screenshotFormat: 'webp',
+      enableAutoTagging: true,
       enableOpenLocationCode: false,
       enableAutomaticScreenshotTagging: false,
     });
     expect(await loadSettings()).toEqual({
       ...DEFAULTS,
       enableFrontMatter: false,
-      screenshotFormat: 'webp',
+      enableAutoTagging: true,
     });
   });
 

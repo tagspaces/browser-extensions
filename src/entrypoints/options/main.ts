@@ -16,7 +16,11 @@
  *
  */
 
-import { loadSettings } from '../../shared/settings';
+import { readSettings } from '../../shared/settings';
 import { renderOptions } from '../../ui/options-view';
 
-renderOptions(document.getElementById('options')!, await loadSettings());
+const settings = await readSettings().catch((error: unknown) => {
+  console.warn('The settings could not be read', error);
+  return undefined;
+});
+renderOptions(document.getElementById('options')!, settings);

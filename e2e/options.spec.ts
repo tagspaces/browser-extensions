@@ -35,14 +35,12 @@ const DEFAULTS = {
   enableAutoTagging: false,
 };
 
-// What 4.1.7 stored, all at once, with every change. Nothing here is a default.
+// What 4.1.7 stored. Nothing here is a default.
 const CHOSEN = {
   enableScreenshotEmbedding: false,
   enableFrontMatter: false,
   enableAutoTagging: true,
   enableImageDataUrl: false,
-  screenshotFormat: 'webp',
-  screenshotQuality: 55,
 };
 const STORED = {
   ...CHOSEN,
@@ -54,6 +52,31 @@ const STORED = {
 const field = (page: Page, name: string) => page.locator(`[name="${name}"]`);
 const quality = (page: Page) => page.getByRole('slider', { name: 'Screenshot quality' });
 const stored = (worker: Worker) => worker.evaluate(() => chrome.storage.sync.get());
+const store = (worker: Worker, values: Record<string, unknown>) =>
+  worker.evaluate((all) => chrome.storage.sync.set(all), values);
+const problems = (page: Page) => page.getByRole('alert').filter({ visible: true });
+
+/** Lets the next changes take this long to be stored, or to fail. The others work as always. */
+const planSets = (page: Page, plan: { wait: number; fails?: boolean }[]) =>
+  page.evaluate((steps) => {
+    const { sync } = chrome.storage;
+    const set = sync.set.bind(sync);
+    sync.set = (async (values: Record<string, unknown>) => {
+      const { wait = 0, fails = false } = steps.shift() ?? {};
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      if (fails) throw new Error('This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.');
+      await set(values);
+    }) as typeof sync.set;
+  }, plan);
+
+/** Runs in a page or in the background. */
+function breakSettings(): void {
+  // Also runs in the preview.
+  if (typeof chrome === 'undefined' || !chrome.storage) return;
+  chrome.storage.sync.get = (async () => {
+    throw new Error('Corruption');
+  }) as typeof chrome.storage.sync.get;
+}
 
 async function openOptions(context: BrowserContext, worker: Worker): Promise<Page> {
   const page = await context.newPage();
@@ -94,7 +117,7 @@ test('the button with the gear opens the settings in a tab of their own', async 
   expect(kind).toBe('normal');
 });
 
-test('has the settings of 4.1.7 in three sections, with its defaults', async ({ context, worker }) => {
+test('has its settings in three sections, with the defaults', async ({ context, worker }) => {
   const page = await openOptions(context, worker);
   const groups = [];
   for (const group of await page.getByRole('group').all())
@@ -131,14 +154,21 @@ test('every control has its text as a label', async ({ context, worker }) => {
 });
 
 test('shows what 4.1.7 stored, and changes only what the user changes', async ({ context, worker }) => {
-  await worker.evaluate((values) => chrome.storage.sync.set(values), STORED);
+  await store(worker, STORED);
   const page = await openOptions(context, worker);
-  expect(await shown(page)).toEqual({ ...CHOSEN, screenshotQuality: '55' });
-  await expect(page.locator('output')).toHaveText('55%');
-  await expect(quality(page)).toBeEnabled();
+  expect(await shown(page)).toEqual({ ...DEFAULTS, ...CHOSEN });
 
   await field(page, 'enableFrontMatter').check();
   await expect.poll(() => stored(worker)).toEqual({ ...STORED, enableFrontMatter: true });
+});
+
+test('shows the format and the quality that are stored', async ({ context, worker }) => {
+  await store(worker, { screenshotFormat: 'webp', screenshotQuality: 55 });
+  const page = await openOptions(context, worker);
+  await expect(field(page, 'screenshotFormat')).toHaveValue('webp');
+  await expect(quality(page)).toHaveValue('55');
+  await expect(quality(page)).toBeEnabled();
+  await expect(page.locator('output')).toHaveText('55%');
 });
 
 test.describe('a change is stored at once and still there after a reload', () => {
@@ -161,7 +191,7 @@ test.describe('a change is stored at once and still there after a reload', () =>
     await field(page, 'screenshotFormat').selectOption('jpeg');
     await quality(page).fill('35');
     await expect(page.locator('output')).toHaveText('35%');
-    // A number, as in 4.1.7
+    // As a number
     await expect
       .poll(() => stored(worker))
       .toEqual({ screenshotFormat: 'jpeg', screenshotQuality: 35 });
@@ -195,55 +225,168 @@ test('the next save follows a change', async ({ context, worker, site }) => {
   expect(file!.content.toString()).toMatch(/^# How to keep web pages/);
 });
 
-test('a change that could not be stored is taken back, with a reason', async ({ context, worker }) => {
+test('the last of two quick changes counts', async ({ context, worker }) => {
+  await store(worker, { screenshotFormat: 'jpeg' });
   const page = await openOptions(context, worker);
-  await page.evaluate(() => {
-    const { sync } = chrome.storage;
-    const set = sync.set.bind(sync);
-    sync.set = (async () => {
-      sync.set = set;
-      throw new Error('This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.');
-    }) as typeof sync.set;
-  });
-  const checkbox = field(page, 'enableFrontMatter');
-  await checkbox.click();
-  await expect(page.getByRole('alert').filter({ visible: true })).toHaveText(
-    en.optionsSaveFailed.message,
-  );
-  await expect(checkbox).toBeChecked();
-  expect(await stored(worker)).toEqual({});
-
-  await checkbox.click();
-  await expect.poll(() => stored(worker)).toEqual({ enableFrontMatter: false });
-  await expect(page.getByText(en.optionsSaveFailed.message)).toHaveCount(0);
-  await expect(checkbox).not.toBeChecked();
-});
-
-test('a failure does not undo a later change', async ({ context, worker }) => {
-  await worker.evaluate(() => chrome.storage.sync.set({ screenshotFormat: 'jpeg' }));
-  const page = await openOptions(context, worker);
-  await page.evaluate(() => {
-    const { sync } = chrome.storage;
-    const set = sync.set.bind(sync);
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    let calls = 0;
-    sync.set = (async (values: Record<string, unknown>) => {
-      if (++calls === 1) {
-        await wait(300);
-        throw new Error('Too often');
-      }
-      await wait(900);
-      await set(values);
-    }) as typeof sync.set;
-  });
+  await planSets(page, [{ wait: 500 }, { wait: 0 }]);
   await quality(page).fill('35');
   await quality(page).fill('40');
-  await expect.poll(() => stored(worker)).toMatchObject({ screenshotQuality: 40 });
+  // Both are stored by then.
+  await page.waitForTimeout(1000);
+  expect(await stored(worker)).toMatchObject({ screenshotQuality: 40 });
   await expect(quality(page)).toHaveValue('40');
-  await expect(page.getByText(en.optionsSaveFailed.message)).toHaveCount(0);
 });
 
-test('has the links and the version of 4.1.7', async ({ context, worker }) => {
+test.describe('a change that could not be stored', () => {
+  test('is taken back, with a reason', async ({ context, worker }) => {
+    const page = await openOptions(context, worker);
+    await planSets(page, [{ wait: 0, fails: true }]);
+    const checkbox = field(page, 'enableFrontMatter');
+    await checkbox.click();
+    await expect(problems(page)).toHaveText(en.optionsSaveFailed.message);
+    await expect(checkbox).toBeChecked();
+    expect(await stored(worker)).toEqual({});
+
+    await checkbox.click();
+    await expect.poll(() => stored(worker)).toEqual({ enableFrontMatter: false });
+    await expect(problems(page)).toHaveCount(0);
+    await expect(checkbox).not.toBeChecked();
+  });
+
+  test('does not undo a later one', async ({ context, worker }) => {
+    await store(worker, { screenshotFormat: 'jpeg' });
+    const page = await openOptions(context, worker);
+    await planSets(page, [{ wait: 300, fails: true }, { wait: 600 }]);
+    await quality(page).fill('35');
+    await quality(page).fill('40');
+    await expect.poll(() => stored(worker)).toMatchObject({ screenshotQuality: 40 });
+    await expect(quality(page)).toHaveValue('40');
+    await expect(problems(page)).toHaveCount(0);
+  });
+
+  test('leaves the one before it, which took longer', async ({ context, worker }) => {
+    await store(worker, { screenshotFormat: 'jpeg' });
+    const page = await openOptions(context, worker);
+    await planSets(page, [{ wait: 600 }, { wait: 0, fails: true }]);
+    await quality(page).fill('35');
+    await quality(page).fill('40');
+    await expect.poll(() => stored(worker)).toMatchObject({ screenshotQuality: 35 });
+    await expect(problems(page)).toHaveText(en.optionsSaveFailed.message);
+    await expect(quality(page)).toHaveValue('35');
+    await expect(page.locator('output')).toHaveText('35%');
+  });
+});
+
+test.describe('changes made elsewhere', () => {
+  test('appear in an open page', async ({ context, worker }) => {
+    const [page, other] = [await openOptions(context, worker), await openOptions(context, worker)];
+    await field(other, 'enableAutoTagging').check();
+    await expect(field(page, 'enableAutoTagging')).toBeChecked();
+    await field(other, 'screenshotFormat').selectOption('webp');
+    await expect(field(page, 'screenshotFormat')).toHaveValue('webp');
+    await expect(quality(page)).toBeEnabled();
+    await quality(other).fill('25');
+    await expect(page.locator('output')).toHaveText('25%');
+    await worker.evaluate(() => chrome.storage.sync.clear());
+    await expect.poll(() => shown(page)).toEqual(DEFAULTS);
+  });
+
+  for (const [what, back] of [
+    ['wait until the slider is released', true],
+    ['do not count more than where the slider is released', false],
+  ] as const)
+    test(what, async ({ context, worker }) => {
+      await store(worker, { screenshotFormat: 'jpeg' });
+      const page = await openOptions(context, worker);
+      const { x, y, width, height } = (await quality(page).boundingBox())!;
+      const at = (part: number) => page.mouse.move(x + width * part, y + height / 2);
+      await at(0.88);
+      await page.mouse.down();
+      await expect(quality(page)).toHaveValue('90');
+      if (!back) {
+        await at(0.5);
+        await expect(quality(page)).toHaveValue('55');
+      }
+      await store(worker, { screenshotQuality: 20, screenshotFormat: 'png' });
+      // Nothing tells that nothing happens.
+      await page.waitForTimeout(400);
+      await expect(quality(page)).toHaveValue(back ? '90' : '55');
+      await expect(quality(page)).toBeEnabled();
+      await page.mouse.up();
+      await expect(quality(page)).toBeDisabled();
+      await expect(quality(page)).toHaveValue(back ? '20' : '55');
+      expect(await stored(worker)).toEqual({
+        screenshotFormat: 'png',
+        screenshotQuality: back ? 20 : 55,
+      });
+    });
+
+  test('do not take back a change that is still being stored', async ({ context, worker }) => {
+    const page = await openOptions(context, worker);
+    await planSets(page, [{ wait: 800 }]);
+    await field(page, 'enableFrontMatter').uncheck();
+    await store(worker, { enableAutoTagging: true });
+    await page.waitForTimeout(300);
+    // Now, not after waiting for it
+    expect(await field(page, 'enableFrontMatter').isChecked()).toBe(false);
+    // It shows afterwards.
+    await expect(field(page, 'enableAutoTagging')).toBeChecked();
+    await expect(field(page, 'enableFrontMatter')).not.toBeChecked();
+    expect(await stored(worker)).toEqual({ enableFrontMatter: false, enableAutoTagging: true });
+  });
+});
+
+test.describe('if the settings cannot be read', () => {
+  test('the page says so, shows the defaults, and stores changes', async ({ context, worker }) => {
+    await store(worker, STORED);
+    const page = await context.newPage();
+    await page.addInitScript(breakSettings);
+    await page.goto(new URL('/options.html', worker.url()).href);
+    await expect(problems(page)).toHaveText(en.optionsLoadFailed.message);
+    expect(await shown(page)).toEqual(DEFAULTS);
+    await expect(page.locator('footer a')).toHaveCount(4);
+    await field(page, 'enableFrontMatter').uncheck();
+    await field(page, 'screenshotFormat').selectOption('jpeg');
+    // The others keep what the user chose before.
+    await expect.poll(() => stored(worker)).toEqual({ ...STORED, screenshotFormat: 'jpeg' });
+    await expect(problems(page)).toHaveText(en.optionsLoadFailed.message);
+  });
+
+  test('the page shows them once they can be read', async ({ context, worker }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const { sync } = chrome.storage;
+      const get = sync.get.bind(sync);
+      sync.get = (async () => {
+        sync.get = get;
+        throw new Error('Corruption');
+      }) as typeof sync.get;
+    });
+    await page.goto(new URL('/options.html', worker.url()).href);
+    await expect(problems(page)).toHaveText(en.optionsLoadFailed.message);
+    await store(worker, STORED);
+    await expect.poll(() => shown(page)).toEqual({ ...DEFAULTS, ...CHOSEN });
+    await expect(problems(page)).toHaveCount(0);
+  });
+
+  test('the popup works and saves with the defaults', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const popup = await openPopup(context, worker, page);
+    await worker.evaluate(breakSettings);
+    await popup.addInitScript(breakSettings);
+    await popup.reload();
+    await expect(popup.frameLocator('#preview').locator('body')).toContainText('Pages on the web');
+    await popup.locator('#markdownPreview').click();
+    await popup.locator('#saveWholePageAsHtml').click();
+    await expect(popup.locator('#status')).toHaveText('Saved How to keep web pages.md');
+    const [file] = await savedFiles(worker);
+    // Front matter is a default.
+    expect(file!.content.toString()).toMatch(/^---\nurl: /);
+  });
+});
+
+test('has the links and the version', async ({ context, worker }) => {
   const page = await openOptions(context, worker);
   const links = await page
     .locator('footer a')

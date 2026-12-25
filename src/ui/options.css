@@ -32,6 +32,18 @@
   font-size: 18px;
 }
 
+.options .problem {
+  color: var(--error);
+}
+
+#notice {
+  text-align: center;
+}
+
+#notice:not(:empty) {
+  margin-block-start: 14px;
+}
+
 .options section {
   margin-block-start: 22px;
 }
@@ -113,7 +125,6 @@
 
 .setting .problem {
   flex: 0 0 100%;
-  color: var(--error);
 }
 
 .setting .problem:not(:empty) {

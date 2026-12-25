@@ -171,6 +171,10 @@
         "message": "The setting could not be saved. Please try again.",
         "description": "Shown below a setting when the browser could not store the change"
     },
+    "optionsLoadFailed": {
+        "message": "Your settings could not be read. The defaults are shown and used.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
     "previewLabel": {
         "message": "Preview",
         "description": "Heading of the preview of the page in the popup"

@@ -20,8 +20,11 @@
 import { browser } from 'wxt/browser';
 import { t, translatePage } from '../shared/i18n';
 import {
+  onSettingsChanged,
+  readSettings,
   saveSetting,
   SETTINGS,
+  withDefaults,
   type SettingDefinition,
   type Settings,
 } from '../shared/settings';
@@ -51,26 +54,56 @@ const CONTROLS: Partial<
 // Known, but not offered yet
 const NOT_YET: (keyof Settings)[] = ['downloadSubfolder', 'alwaysAskWhereToSave'];
 
-/** Names of file formats, which are the same in every language. */
-const FORMATS: Record<Settings['screenshotFormat'], string> = {
-  png: 'PNG',
-  webp: 'WebP',
-  jpeg: 'JPEG',
-};
-
-/** Shows the settings in `root`, with these values. */
-export function renderOptions(root: HTMLElement, settings: Settings): void {
+/** Shows the settings in `root`. Without values, it shows the defaults and says why. */
+export function renderOptions(root: HTMLElement, settings: Settings | undefined): void {
   buildLayout(root);
   translatePage(root.ownerDocument);
   root.querySelector('#extVersion')!.textContent = `v${browser.runtime.getManifest().version}`;
 
-  const saved = { ...settings };
+  const notice = root.querySelector('#notice')!;
+  if (!settings) notice.textContent = t('optionsLoadFailed');
+
+  /** What is stored, as far as the page knows. */
+  let saved = settings ?? withDefaults({});
+  /** Changes are stored one after another, so that the last one counts. */
+  let queue: Promise<unknown> = Promise.resolve();
+  let storing = 0;
+  let dragging = false;
+  let latestRead = 0;
   const controls = new Map<keyof Settings, Control>();
 
   /** PNG has no quality to choose. */
   function updateQuality(): void {
     controls.get('screenshotQuality')!.input.disabled =
       controls.get('screenshotFormat')!.read() === 'png';
+  }
+
+  /** Shows what is stored, unless the user is in the middle of a change. */
+  async function follow(): Promise<void> {
+    const turn = ++latestRead;
+    const isBusy = () => dragging || storing > 0;
+    // Called again after that.
+    if (isBusy()) return;
+    try {
+      const current = await readSettings();
+      if (turn !== latestRead || isBusy()) return;
+      saved = current;
+      notice.textContent = '';
+    } catch (error) {
+      console.warn('The settings could not be read', error);
+      if (turn !== latestRead || isBusy()) return;
+    }
+    for (const [key, control] of controls) control.show(saved[key]);
+    updateQuality();
+  }
+
+  function endDrag(): void {
+    if (!dragging) return;
+    // The slider reports its change after this event.
+    setTimeout(() => {
+      dragging = false;
+      void follow();
+    });
   }
 
   function addSetting(section: HTMLElement, definition: SettingDefinition): void {
@@ -87,22 +120,31 @@ export function renderOptions(root: HTMLElement, settings: Settings): void {
     setting.append(...control.elements, problem);
     section.append(setting);
 
+    if (definition.control === 'range')
+      control.input.addEventListener('pointerdown', () => {
+        dragging = true;
+      });
+
     let latest = 0;
     control.input.addEventListener('change', async () => {
       const turn = ++latest;
       const value = control.read();
       updateQuality();
+      storing++;
+      const stored = queue.then(() => saveSetting(key, value));
+      queue = stored.catch(() => {});
       try {
-        await saveSetting(key, value);
-        Object.assign(saved, { [key]: value });
+        await stored;
+        saved = { ...saved, [key]: value };
         if (turn === latest) problem.textContent = '';
       } catch (error) {
         console.warn(`${key} could not be stored`, error);
         // Another change may be on its way, which counts then.
-        if (turn !== latest) return;
-        control.show(saved[key]);
-        updateQuality();
-        problem.textContent = t('optionsSaveFailed');
+        if (turn === latest) problem.textContent = t('optionsSaveFailed');
+      } finally {
+        storing--;
+        // Takes back what could not be stored.
+        void follow();
       }
     });
   }
@@ -114,6 +156,11 @@ export function renderOptions(root: HTMLElement, settings: Settings): void {
         addSetting(section, definition);
   }
   updateQuality();
+
+  // A slider can be released anywhere.
+  root.ownerDocument.addEventListener('pointerup', endDrag);
+  root.ownerDocument.addEventListener('pointercancel', endDrag);
+  onSettingsChanged(() => void follow());
 }
 
 function addSection(parent: HTMLElement, name: string, title: string): HTMLElement {
@@ -146,7 +193,7 @@ function checkbox(definition: SettingDefinition): Control {
 
 function select(definition: SettingDefinition): Control {
   const input = document.createElement('select');
-  for (const [value, name] of Object.entries(FORMATS)) input.add(new Option(name, value));
+  for (const [value, name] of Object.entries(definition.options!)) input.add(new Option(name, value));
   const label = labelFor(input, definition);
   return {
     elements: [label, input],
@@ -160,7 +207,7 @@ function select(definition: SettingDefinition): Control {
 
 function range(definition: SettingDefinition): Control {
   const input = document.createElement('input');
-  Object.assign(input, { type: 'range', min: '10', max: '100', step: '5' });
+  Object.assign(input, { type: 'range', ...definition.range });
   const label = labelFor(input, definition);
   const output = document.createElement('output');
   // Screen readers have it from the slider.
@@ -206,6 +253,7 @@ function buildLayout(root: HTMLElement): void {
       <span class="logo"><img src="/images/web-clipper-logo.svg" alt="" /></span>
       <h1 data-i18n="optionsTitle"></h1>
     </header>
+    <p id="notice" class="problem" role="alert"></p>
     <div id="sections"></div>
     <footer>
       <a href="https://www.tagspaces.org/legal/agplv3/" target="_blank" data-i18n="optionsLicenseLink"></a>
