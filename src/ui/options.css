@@ -1,0 +1,133 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+/* The settings page */
+.options {
+  max-inline-size: 660px;
+  margin: auto;
+  padding: 28px 20px;
+}
+
+.options header {
+  text-align: center;
+}
+
+.options h1 {
+  margin-block: 14px 0;
+  font-size: 18px;
+}
+
+.options section {
+  margin-block-start: 22px;
+}
+
+.options h2 {
+  margin-block-end: 6px;
+  font-size: 14px;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-block-end-width: 0;
+  background: var(--surface);
+}
+
+.setting:first-of-type {
+  border-start-start-radius: 10px;
+  border-start-end-radius: 10px;
+}
+
+.setting:last-of-type {
+  border-block-end-width: 1px;
+  border-end-start-radius: 10px;
+  border-end-end-radius: 10px;
+}
+
+.setting label {
+  /* Next to its control, however long it is */
+  flex: 1 1 0;
+}
+
+.setting input {
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.setting input[type='checkbox'] {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.setting input[type='range'] {
+  flex: none;
+  inline-size: min(180px, 35%);
+}
+
+.setting output {
+  min-inline-size: 40px;
+  text-align: end;
+}
+
+.setting select {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.setting:has(input:disabled) :is(label, output) {
+  color: var(--text-muted);
+}
+
+.setting .badge {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.setting .problem {
+  flex: 0 0 100%;
+  color: var(--error);
+}
+
+.setting .problem:not(:empty) {
+  margin-block-start: 6px;
+}
+
+.options footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-block-start: 26px;
+}
+
+#extVersion {
+  color: var(--text-muted);
+}

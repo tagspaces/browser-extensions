@@ -29,13 +29,13 @@ Issue are tracked in the [issue tracker](https://github.com/tagspaces/browser-ex
 ### Install dependencies
 
 ```
-yarn install
+npm install
 ```
 
 ### Build for Development
 
 ```
-yarn build
+npm run build
 ```
 
 - Chrome Version: `build/chrome/`

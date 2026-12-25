@@ -78,6 +78,19 @@ a {
   color: var(--link);
 }
 
+.logo img {
+  display: block;
+  block-size: 30px;
+  margin: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .logo img {
+    /* Lighter, but in the same colors */
+    filter: invert(1) hue-rotate(180deg) brightness(1.35);
+  }
+}
+
 button,
 input {
   color: inherit;

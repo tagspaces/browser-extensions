@@ -18,7 +18,6 @@
 
 import { builtinModules } from 'node:module';
 import js from '@eslint/js';
-import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 // clip-core is also meant for other TagSpaces apps, so it must not depend on
@@ -28,16 +27,10 @@ const EXTENSION_GLOBALS = ['browser', 'chrome'];
 
 export default tseslint.config(
   {
-    ignores: ['build/', '.wxt/', '.output/', 'legacy/', 'safari-xcode/', 'test-results/', 'docs/'],
+    ignores: ['build/', '.wxt/', '.output/', 'safari-xcode/', 'test-results/', 'docs/'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  {
-    files: ['**/*.mjs'],
-    languageOptions: {
-      globals: { ...globals.node, ...globals.browser, ...globals.webextensions },
-    },
-  },
   {
     files: ['packages/clip-core/src/**'],
     rules: {

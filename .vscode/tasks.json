@@ -2,10 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "taskName": "tsc",
-      "command": "tsc",
-      "type": "shell",
-      "args": ["-p", "jsconfig.json"],
+      "label": "typecheck",
+      "type": "npm",
+      "script": "typecheck",
       "presentation": {
         "echo": true,
         "reveal": "always",

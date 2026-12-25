@@ -151,6 +151,26 @@
         "message": "Items shown in the menu",
         "description": "Label for the list of right-click menu items that can be shown or hidden"
     },
+    "optionsSectionSaving": {
+        "message": "Saving",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Screenshots",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Tags",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsExperimental": {
+        "message": "experimental",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "The setting could not be saved. Please try again.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
     "previewLabel": {
         "message": "Preview",
         "description": "Heading of the preview of the page in the popup"

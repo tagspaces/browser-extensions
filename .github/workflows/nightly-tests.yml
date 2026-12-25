@@ -6,7 +6,7 @@ on:
   workflow_dispatch: # allow manual trigger
 
 jobs:
-  unit-tests:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,11 +20,30 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Check types
+        run: npm run typecheck
+
       - name: Run unit tests
         run: npm run test:unit
 
+      - name: Build for Firefox
+        run: npm run build:firefox
+
+      - name: Check the Firefox build with Mozilla's linter
+        run: npx web-ext lint --source-dir build/firefox
+
+      - name: Build for Safari
+        run: npm run build:safari
+
   e2e-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
 
@@ -41,15 +60,15 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build extension
-        run: npm run build-chrome
+        run: npm run build:e2e
 
       - name: Run e2e tests
-        run: xvfb-run npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
