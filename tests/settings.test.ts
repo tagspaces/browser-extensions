@@ -1,0 +1,166 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { browser } from 'wxt/browser';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import {
+  loadSettings,
+  normalizeSubfolder,
+  onSettingsChanged,
+  saveSetting,
+  SETTINGS,
+  type Settings,
+} from '../src/shared/settings';
+
+const DEFAULTS: Settings = {
+  enableScreenshotEmbedding: true,
+  enableFrontMatter: true,
+  enableImageDataUrl: true,
+  enableAutoTagging: false,
+  screenshotFormat: 'png',
+  screenshotQuality: 90,
+  downloadSubfolder: '',
+  alwaysAskWhereToSave: false,
+  contextMenuAskFirst: false,
+  contextMenuHiddenItems: [],
+};
+
+beforeEach(() => fakeBrowser.reset());
+
+describe('SETTINGS', () => {
+  it('lists every setting in the order of the settings page', () => {
+    expect(SETTINGS.map((s) => [s.section, s.key, s.control, s.labelKey])).toEqual([
+      ['saving', 'downloadSubfolder', 'text', 'optionsSubfolder'],
+      ['saving', 'alwaysAskWhereToSave', 'checkbox', 'optionsAlwaysAsk'],
+      ['saving', 'enableImageDataUrl', 'checkbox', 'optionsImageDataUrl'],
+      ['saving', 'enableScreenshotEmbedding', 'checkbox', 'optionsScreenshotEmbedding'],
+      ['saving', 'enableFrontMatter', 'checkbox', 'optionsFrontMatter'],
+      ['screenshots', 'screenshotFormat', 'select', 'optionsScreenshotFormat'],
+      ['screenshots', 'screenshotQuality', 'range', 'optionsScreenshotQuality'],
+      ['tags', 'enableAutoTagging', 'checkbox', 'optionsAutoTagging'],
+      ['menu', 'contextMenuAskFirst', 'choice', 'optionsMenuWhenSaving'],
+      ['menu', 'contextMenuHiddenItems', 'checklist', 'optionsMenuItems'],
+    ]);
+    expect(SETTINGS.filter((s) => s.experimental).map((s) => s.key)).toEqual(['enableAutoTagging']);
+    expect(Object.fromEntries(SETTINGS.map((s) => [s.key, s.default]))).toEqual(DEFAULTS);
+  });
+});
+
+describe('loadSettings', () => {
+  it('gives the defaults when nothing is stored', async () => {
+    expect(await loadSettings()).toEqual(DEFAULTS);
+  });
+
+  it('keeps the choices of a 4.1.7 user and ignores dropped keys', async () => {
+    await browser.storage.sync.set({
+      enableFrontMatter: false,
+      screenshotFormat: 'webp',
+      enableOpenLocationCode: false,
+      enableAutomaticScreenshotTagging: false,
+    });
+    expect(await loadSettings()).toEqual({
+      ...DEFAULTS,
+      enableFrontMatter: false,
+      screenshotFormat: 'webp',
+    });
+  });
+
+  it('keeps valid values of every setting', async () => {
+    const chosen: Settings = {
+      enableScreenshotEmbedding: false,
+      enableFrontMatter: false,
+      enableImageDataUrl: false,
+      enableAutoTagging: true,
+      screenshotFormat: 'jpeg',
+      screenshotQuality: 10,
+      downloadSubfolder: 'Clips/記事',
+      alwaysAskWhereToSave: true,
+      contextMenuAskFirst: true,
+      contextMenuHiddenItems: ['image-save'],
+    };
+    await browser.storage.sync.set({ ...chosen });
+    expect(await loadSettings()).toEqual(chosen);
+  });
+
+  it.each([
+    ['enableFrontMatter', 'false'],
+    ['enableAutoTagging', 1],
+    ['screenshotFormat', 'gif'],
+    ['screenshotQuality', 'high'],
+    ['screenshotQuality', 5],
+    ['screenshotQuality', 105],
+    ['screenshotQuality', 87],
+    ['downloadSubfolder', '../up'],
+    ['downloadSubfolder', ' Clips '],
+    ['downloadSubfolder', 'a\\b'],
+    ['downloadSubfolder', 5],
+    ['contextMenuHiddenItems', 'image-save'],
+    ['contextMenuHiddenItems', [1]],
+  ])('replaces only an invalid %s (%j) with its default', async (key, value) => {
+    const other: Partial<Settings> = { alwaysAskWhereToSave: true };
+    await browser.storage.sync.set({ [key]: value, ...other });
+    expect(await loadSettings()).toEqual({ ...DEFAULTS, ...other });
+  });
+
+  it('does not let a caller change the defaults', async () => {
+    (await loadSettings()).contextMenuHiddenItems.push('edit');
+    expect((await loadSettings()).contextMenuHiddenItems).toEqual([]);
+  });
+});
+
+describe('saveSetting', () => {
+  it('writes to synced storage under the setting name', async () => {
+    await saveSetting('screenshotQuality', 55);
+    expect(await browser.storage.sync.get('screenshotQuality')).toEqual({ screenshotQuality: 55 });
+  });
+});
+
+describe('onSettingsChanged', () => {
+  it('reports changes to synced settings only', async () => {
+    const callback = vi.fn();
+    onSettingsChanged(callback);
+
+    await browser.storage.local.set({ enableFrontMatter: false });
+    await browser.storage.sync.set({ somethingElse: 1 });
+    expect(callback).not.toHaveBeenCalled();
+
+    await browser.storage.sync.set({ enableFrontMatter: false });
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('normalizeSubfolder', () => {
+  it.each([
+    [' Clips/Articles/ ', 'Clips/Articles'],
+    ['Clips\\Articles', 'Clips/Articles'],
+    ['', ''],
+    ['   ', ''],
+    ['Αποκόμματα/記事', 'Αποκόμματα/記事'],
+    ['My clips/v1.2', 'My clips/v1.2'],
+  ])('accepts %j', (input, value) => {
+    expect(normalizeSubfolder(input)).toEqual({ ok: true, value });
+  });
+
+  it.each([
+    '/abs', '\\abs', 'C:\\x', 'C:/x', '/', '..', 'a/../b', 'a//b', 'a//', 'a:b', '.hidden', '~x',
+    'CON', 'a/nul.txt', 'a /b', 'a./b', 'a/ b', 'a\nb', 'a\u200db', 'a\ud800b', 'a\ufffeb',
+  ])('rejects %j', (bad) => {
+    expect(normalizeSubfolder(bad)).toEqual({ ok: false });
+  });
+});

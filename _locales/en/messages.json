@@ -134,5 +134,21 @@
     "optionsChangelogLink": {
         "message": "Changelog",
         "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Subfolder in Downloads (optional)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Always ask where to save",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "When saving from the right-click menu",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuItems": {
+        "message": "Items shown in the menu",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
     }
 }

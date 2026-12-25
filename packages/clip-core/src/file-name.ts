@@ -49,6 +49,11 @@ export function buildFileName(parts: {
   return title + suffix();
 }
 
+/** Whether a file or folder can have exactly this name. */
+export function isSafeName(name: string): boolean {
+  return name !== '' && trimName(cleanCharacters(name)) === name && markReserved(name) === name;
+}
+
 // Removes what Chrome's download function or a file system rejects.
 function cleanCharacters(text: string): string {
   return text
@@ -58,8 +63,12 @@ function cleanCharacters(text: string): string {
 }
 
 function cleanTitle(title: string): string {
-  const name = trimEnd(cleanCharacters(dropExtension(title)).replace(/^[\s.~]+/, ''));
-  return name || 'untitled';
+  return trimName(cleanCharacters(dropExtension(title))) || 'untitled';
+}
+
+// A name can't start with a space, a dot or ~, or end with a space or a dot.
+function trimName(name: string): string {
+  return trimEnd(name.replace(/^[\s.~]+/, ''));
 }
 
 function markReserved(name: string): string {

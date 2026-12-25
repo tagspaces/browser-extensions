@@ -17,7 +17,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { buildFileName, parseTags } from '../src/file-name';
+import { buildFileName, isSafeName, parseTags } from '../src/file-name';
 
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 const html = (title: string, tags: string[] = []) =>
@@ -129,5 +129,18 @@ describe('buildFileName', () => {
     );
     expect(bytes(long)).toBeLessThanOrEqual(240);
     expect(long.startsWith(`${'x'.repeat(40)} [tag-number-0 `)).toBe(true);
+  });
+});
+
+describe('isSafeName', () => {
+  it.each(['Clips', 'My clips', 'v1.2', 'CONSOLE', '記事', 'Αποκόμματα 😀'])('accepts %j', (name) => {
+    expect(isSafeName(name)).toBe(true);
+  });
+
+  it.each([
+    '', '.', '..', '.hidden', '~x', ' x', 'x ', 'x.', 'a/b', 'a\\b', 'a:b', 'a%b', 'a\tb', 'a\u200db',
+    'a\ud800', 'a\uffff', 'CON', 'com1.txt',
+  ])('rejects %j', (name) => {
+    expect(isSafeName(name)).toBe(false);
   });
 });

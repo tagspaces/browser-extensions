@@ -1,0 +1,80 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import type { ContentChoice, PageSource } from '@tagspaces/clip-core';
+
+export type ClipAction =
+  | 'html'
+  | 'markdown'
+  | 'complete'
+  | 'screenshot'
+  | 'fullScreenshot'
+  | 'bookmark'
+  | 'image'
+  | 'linkBookmark'
+  | 'download';
+
+/** Where a save was started. */
+export interface ClipSource {
+  tabId: number;
+  windowId: number;
+  frameId?: number;
+  targetUrl?: string;
+  linkText?: string;
+}
+
+export interface CapturedPage extends PageSource {
+  title: string;
+  screenshot?: string;
+}
+
+export interface ClipRequest {
+  action: ClipAction;
+  source: ClipSource;
+  /** Content already held by the workspace. */
+  captured?: { id: string; kind: 'page' | 'file' };
+  content?: ContentChoice;
+  title?: string;
+  tags?: string[];
+}
+
+export type ClipErrorCode =
+  | 'noAccess'
+  | 'fileAccess'
+  | 'restrictedPage'
+  | 'tabChanged'
+  | 'captureFailed'
+  | 'convertFailed'
+  | 'imageFailed'
+  | 'pdfFailed'
+  | 'saveFailed'
+  | 'tooLarge';
+
+export class ClipError extends Error {
+  constructor(
+    readonly code: ClipErrorCode,
+    cause?: unknown,
+  ) {
+    super(code, { cause });
+    this.name = 'ClipError';
+  }
+}
+
+export type JobResult =
+  | { ok: true; fileName: string }
+  | { ok: false; error: ClipErrorCode | 'cancelled' };

@@ -25,7 +25,7 @@
     "push-i18n": "./tx push -t",
     "clean": "rm -rf ./build/",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "wxt prepare && vitest run --project clip-core && vitest run --project extension --passWithNoTests",
+    "test:unit": "wxt prepare && vitest run --project clip-core && vitest run --project extension",
     "test:build": "wxt prepare && vitest run --project build",
     "test:watch": "wxt prepare && vitest --project clip-core --project extension",
     "test:e2e": "playwright test --pass-with-no-tests",
