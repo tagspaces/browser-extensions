@@ -39,6 +39,8 @@ export function parseTags(text: string): string[] {
 
 export function buildFileName(parts: {
   title: string;
+  /** The title has no extension, so nothing is cut off, as in "Release 5.0". */
+  wholeTitle?: boolean;
   tags: string[];
   extension: string;
 }): string {
@@ -47,7 +49,8 @@ export function buildFileName(parts: {
   const room = Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix()));
   // Marked again after shortening, which can cut a title down to a reserved name.
   // The first mark is counted in the length, so the result still fits.
-  const title = markReserved(truncate(markReserved(cleanTitle(parts.title)), room));
+  const given = parts.wholeTitle ? parts.title : dropExtension(parts.title);
+  const title = markReserved(truncate(markReserved(cleanTitle(given)), room));
   while (tags.length && byteLength(title + suffix()) > MAX_BYTES) tags.pop();
   return title + suffix();
 }
@@ -74,7 +77,7 @@ function cleanCharacters(text: string): string {
 }
 
 function cleanTitle(title: string): string {
-  return trimName(cleanCharacters(dropExtension(title))) || 'untitled';
+  return trimName(cleanCharacters(title)) || 'untitled';
 }
 
 // A name can't start with a space, a dot or ~, or end with a space or a dot.

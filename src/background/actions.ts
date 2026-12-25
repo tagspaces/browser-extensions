@@ -74,6 +74,8 @@ interface Shown {
 
 interface FileName {
   title: string;
+  /** The title has no extension that would have to be cut off. */
+  wholeTitle?: boolean;
   tags: string[];
 }
 
@@ -197,7 +199,9 @@ async function saveImage(job: Job): Promise<Outcome> {
   // Most of the time the page is not needed.
   const page = ownTitle && !settings.enableAutoTagging ? tab : await readIfPossible(job);
   const chosen = await chooseName(job, page);
-  const name = { ...chosen, title: request.title ?? (ownTitle || chosen.title) };
+  // The page's title may end like a file name.
+  const wholeTitle = !!(request.title ?? ownTitle);
+  const name = { ...chosen, title: request.title ?? (ownTitle || chosen.title), wholeTitle };
 
   if (!/^file:/i.test(targetUrl))
     return writeFile(job, await loadImage(request.source, tab, workspace), name);
@@ -254,7 +258,11 @@ async function saveLinkBookmark(job: Job): Promise<Outcome> {
   const { targetUrl: url = '' } = source;
   const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
   const geoTag = geoTagFromUrl(url);
-  const name = { title: title ?? text, tags: tags ?? (geoTag ? [geoTag] : []) };
+  const name = {
+    title: title ?? text,
+    wholeTitle: true,
+    tags: tags ?? (geoTag ? [geoTag] : []),
+  };
   return writeFile(job, await makeBookmark(job.workspace, { title: text, url }), name);
 }
 

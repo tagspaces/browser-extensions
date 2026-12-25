@@ -55,6 +55,14 @@ describe('buildFileName', () => {
     expect(html('Version 2.0 released')).toBe('Version 2.0 released.html');
   });
 
+  it.each(['photo.v2', 'v1.2', 'IMG_2024.01.15', 'logo.min', 'example.com', 'Release 5.0'])(
+    'keeps all of "%s" if that is said to have no extension',
+    (title) => {
+      const name = buildFileName({ title, wholeTitle: true, tags: ['a1'], extension: 'png' });
+      expect(name).toBe(`${title} [a1].png`);
+    },
+  );
+
   it('replaces characters that are invalid in file names', () => {
     expect(html('a/b:c?')).toBe('a-b-c-.html');
     expect(html('Article: A/B?C*D|E"F<G>H\\I%J')).toBe('Article- A-B-C-D-E-F-G-H-I-J.html');

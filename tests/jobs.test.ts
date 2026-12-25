@@ -189,6 +189,7 @@ describe('name', () => {
     await runJob(request({}), parts);
     expect(parts.saved[0]!.options).toEqual({ subfolder: 'Clips/Web', ask: true, incognito: true });
   });
+
 });
 
 describe('page', () => {
@@ -968,6 +969,10 @@ describe('image', () => {
     ['a/photo.png', 'photo.webp'],
     ['a/My%20summer%20%E7%8C%AB.jpeg?w=100#x', 'My summer 猫.webp'],
     ['a/no-extension', 'no-extension.webp'],
+    ['a/photo.v2.png', 'photo.v2.webp'],
+    ['a/v1.2.png', 'v1.2.webp'],
+    ['a/IMG_2024.01.15.jpg', 'IMG_2024.01.15.webp'],
+    ['a/logo.min.svg', 'logo.min.webp'],
     ['a/broken%zz.png', 'broken-zz.webp'],
     ['a/..%2F..%2Fetc%2Fpasswd.png', '-..-etc-passwd.webp'],
     ['a/%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7.png', '👩👧.webp'],
@@ -1001,6 +1006,13 @@ describe('image', () => {
     ]);
     // Of the whole page, not of the frame with the image.
     expect(run.mock.calls.map(([{ target }]) => target)).toEqual([{ tabId: 7, frameIds: [0] }]);
+  });
+
+  it('without a name of its own has the title of the page as pages have it', async () => {
+    const parts = withImages();
+    openPage(PLAIN.replace('Real title', 'report.pdf'));
+    expect(await runJob(image(SITE), parts)).toEqual({ ok: true, fileName: 'report.webp' });
+    expect(await runJob(image(SITE, { title: 'Mine v1.2' }), parts)).toEqual({ ok: true, fileName: 'Mine v1.2.webp' });
   });
 
   it('does not wait for the page if its own name is enough', async () => {
@@ -1129,6 +1141,15 @@ describe('link', () => {
     await runJob(link({ targetUrl: TARGET, linkText }), parts);
     expect(parts.saved[0]!.name).toBe('Line one line -b-two--b-.url');
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['example.com', 'example.com.url'],
+    ['Release 5.0', 'Release 5.0.url'],
+  ])('keeps all of the text "%s"', async (linkText, name) => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    expect(await runJob(link({ targetUrl: TARGET, linkText }), parts)).toEqual({ ok: true, fileName: name });
   });
 
   it('has no tags of the page, but the place its target shows', async () => {
