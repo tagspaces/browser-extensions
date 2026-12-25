@@ -31,6 +31,7 @@ dialects differ: an app that shows it must still sanitize the rendered HTML.
 | `parseTags(text)`                            | Typed, comma-separated tags; single characters only if ideographs   |
 | `injectFrontMatter(markdown, meta)`          | Adds `url`, `date` and `tags`, keeping values that are there        |
 | `toUrlShortcut({ url, screenshot })`         | The content of a `.url` bookmark file                               |
+| `toHtmlBookmark({ title, url, … })`          | A bookmark as a small HTML file, where `.url` can't be saved        |
 | `extractPageTags(document)`                  | The tags a page declares about itself                               |
 | `geoTagFromUrl(url)`                         | A location tag from a map address                                   |
 | `largestImageUrl(img, baseUrl)`              | The largest of an image's `src` and `srcset`                        |

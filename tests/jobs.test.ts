@@ -343,6 +343,35 @@ describe('bookmark', () => {
     await runJob(request({ action: 'bookmark' }), parts);
     expect(parts.saved[0]!.content).toContain('URL=https://e.com/猫\r\n');
   });
+
+  // Firefox refuses to save any .url file.
+  it('is a small page in Firefox', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    const parts = fakeParts();
+    openPage(ARTICLE, { url: 'https://e.com/猫' });
+    const result = await runJob(request({ action: 'bookmark', title: 'Mine', tags: ['a1'] }), parts);
+    expect(result).toEqual({ ok: true, fileName: 'Mine [a1].html' });
+    await runJob(request({ action: 'bookmark' }), parts);
+    await saveSetting('enableScreenshotEmbedding', false);
+    await runJob(request({ action: 'bookmark' }), parts);
+    const [, full, plain] = parts.saved.map(({ content }) =>
+      new DOMParser().parseFromString(content!, 'text/html'),
+    );
+    expect(parts.saved.slice(1).map(({ name }) => name)).toEqual([
+      'How to keep web pages.html',
+      'How to keep web pages.html',
+    ]);
+    const { createdwith, sourceurl, scrappedon, screenshot } = full!.body.dataset;
+    expect(createdwith).toBe('TagSpaces Web Clipper (Firefox)');
+    expect(sourceurl).toBe('https://e.com/猫');
+    expect(new Date(scrappedon!).toISOString()).toBe(scrappedon);
+    expect(screenshot).toBe(SHOT);
+    expect(full!.querySelector('h1 > a')!.textContent).toBe('How to keep web pages');
+    expect(full!.querySelector('h1 > a')!.getAttribute('href')).toBe('https://e.com/猫');
+    expect(full!.querySelector('a > img')!.getAttribute('src')).toBe(SHOT);
+    expect(plain!.querySelector('h1 > a')).not.toBeNull();
+    expect(parts.saved[2]!.content).not.toContain('data:image');
+  });
 });
 
 describe('complete page', () => {

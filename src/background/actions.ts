@@ -16,7 +16,7 @@
  *
  */
 
-import { buildFileName, geoTagFromUrl, toUrlShortcut } from '@tagspaces/clip-core';
+import { buildFileName, geoTagFromUrl, toHtmlBookmark, toUrlShortcut } from '@tagspaces/clip-core';
 import { toBase64 } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import type { CapturedPage, ClipAction, ClipRequest } from '../shared/types';
@@ -97,9 +97,22 @@ async function saveBookmark(job: Job): Promise<Outcome> {
   const page = await readIfPossible(job);
   const screenshot = await pictureOf(job, page, 95);
   const name = await chooseName(job, page);
-  const base64 = await toBase64(new Blob([toUrlShortcut({ url: page.url, screenshot })]));
-  const file = await job.workspace.putFile({ base64, mime: '', extension: 'url' });
-  return writeFile(job, file, name);
+  const { title, url } = page;
+  return writeFile(job, await makeBookmark(job.workspace, { title, url, screenshot }), name);
+}
+
+/** The file of a bookmark, in the format that this browser can save. */
+async function makeBookmark(
+  workspace: Workspace,
+  bookmark: { title: string; url: string; screenshot?: string },
+): Promise<ReadyFile> {
+  const put = async (content: string, extension: string) =>
+    workspace.putFile({ base64: await toBase64(new Blob([content])), mime: '', extension });
+  // Firefox refuses every file name that ends in .url.
+  if (import.meta.env.BROWSER !== 'firefox') return put(toUrlShortcut(bookmark), 'url');
+  const createdWith = `TagSpaces Web Clipper (${browserName()})`;
+  const clippedAt = new Date().toISOString();
+  return put(toHtmlBookmark({ ...bookmark, createdWith, clippedAt }), 'html');
 }
 
 /** An MHTML file, or in Firefox a PDF. */
