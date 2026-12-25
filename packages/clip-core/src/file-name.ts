@@ -23,6 +23,9 @@ const MIN_TAG_LENGTH = 2;
 // Windows and Chrome reserve these names, also when something follows after a dot.
 const RESERVED_NAME = /^(con|prn|aux|nul|clock\$|com[1-9]|lpt[1-9])(?=\.|$)/i;
 
+// Chrome also refuses these as the name of a folder.
+const REFUSED_FOLDER = /~$|\.(lnk|local|\{[^.]*\})$|^(desktop\.ini|thumbs\.db)$/i;
+
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).length;
 
@@ -49,9 +52,15 @@ export function buildFileName(parts: {
   return title + suffix();
 }
 
-/** Whether a file or folder can have exactly this name. */
+/** Whether a folder can have exactly this name. */
 export function isSafeName(name: string): boolean {
-  return name !== '' && trimName(cleanCharacters(name)) === name && markReserved(name) === name;
+  return (
+    name !== '' &&
+    byteLength(name) <= MAX_BYTES &&
+    trimName(cleanCharacters(name)) === name &&
+    markReserved(name) === name &&
+    !REFUSED_FOLDER.test(name)
+  );
 }
 
 // Removes what Chrome's download function or a file system rejects.

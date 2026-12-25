@@ -4,6 +4,7 @@
   "private": true,
   "license": "AGPL-3.0",
   "type": "module",
+  "sideEffects": false,
   "exports": "./src/index.ts",
   "dependencies": {
     "@mozilla/readability": "0.6.0",

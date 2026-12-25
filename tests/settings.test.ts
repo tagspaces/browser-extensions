@@ -120,6 +120,9 @@ describe('loadSettings', () => {
 
   it('does not let a caller change the defaults', async () => {
     (await loadSettings()).contextMenuHiddenItems.push('edit');
+    const hidden = SETTINGS.find((s) => s.key === 'contextMenuHiddenItems')!;
+    (hidden.default as string[]).push('edit');
+    expect(hidden.default).toEqual([]);
     expect((await loadSettings()).contextMenuHiddenItems).toEqual([]);
   });
 });
@@ -153,6 +156,8 @@ describe('normalizeSubfolder', () => {
     ['   ', ''],
     ['Αποκόμματα/記事', 'Αποκόμματα/記事'],
     ['My clips/v1.2', 'My clips/v1.2'],
+    // the limit is per folder
+    [`${'x'.repeat(240)}/${'y'.repeat(240)}`, `${'x'.repeat(240)}/${'y'.repeat(240)}`],
   ])('accepts %j', (input, value) => {
     expect(normalizeSubfolder(input)).toEqual({ ok: true, value });
   });
@@ -160,6 +165,7 @@ describe('normalizeSubfolder', () => {
   it.each([
     '/abs', '\\abs', 'C:\\x', 'C:/x', '/', '..', 'a/../b', 'a//b', 'a//', 'a:b', '.hidden', '~x',
     'CON', 'a/nul.txt', 'a /b', 'a./b', 'a/ b', 'a\nb', 'a\u200db', 'a\ud800b', 'a\ufffeb',
+    'a~', 'a/b~', 'x.lnk/a', 'My.Local', 'a.{CLSID}', 'Desktop.ini', 'a/thumbs.db', `a/${'é'.repeat(121)}`,
   ])('rejects %j', (bad) => {
     expect(normalizeSubfolder(bad)).toEqual({ ok: false });
   });

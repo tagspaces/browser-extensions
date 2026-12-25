@@ -133,7 +133,10 @@ export const SETTINGS: readonly SettingDefinition[] = [
     key: 'contextMenuHiddenItems',
     section: 'menu',
     control: 'checklist',
-    default: [],
+    // A new array each time, so that no caller can change the default.
+    get default(): string[] {
+      return [];
+    },
     labelKey: 'optionsMenuItems',
     isValid: (value): value is string[] =>
       Array.isArray(value) && value.every((item) => typeof item === 'string'),
@@ -146,8 +149,7 @@ export async function loadSettings(): Promise<Settings> {
   return Object.fromEntries(
     SETTINGS.map(({ key, isValid, default: fallback }) => {
       const value: unknown = stored[key];
-      // Cloned, so that no caller can change a default.
-      return [key, isValid(value) ? value : structuredClone(fallback)];
+      return [key, isValid(value) ? value : fallback];
     }),
   ) as unknown as Settings;
 }
