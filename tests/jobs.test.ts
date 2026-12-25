@@ -1152,6 +1152,17 @@ describe('link', () => {
     expect(await runJob(link({ targetUrl: TARGET, linkText }), parts)).toEqual({ ok: true, fileName: name });
   });
 
+  it('to a local file is only saved from a local page', async () => {
+    const parts = fakeParts();
+    const file = link({ targetUrl: 'FILE://evil.example/share/x.exe', linkText: 'Read the report' });
+    openPage(ARTICLE);
+    expect(await runJob(file, parts)).toEqual({ ok: false, error: 'localLink' });
+    expect(parts.saved).toEqual([]);
+    openPage(ARTICLE, { url: 'file:///a/page.html' });
+    const own = link({ targetUrl: 'file:///a/next.html', linkText: 'Next' });
+    expect(await runJob(own, parts)).toEqual({ ok: true, fileName: 'Next.url' });
+  });
+
   it('has no tags of the page, but the place its target shows', async () => {
     await saveSetting('enableAutoTagging', true);
     const parts = fakeParts();

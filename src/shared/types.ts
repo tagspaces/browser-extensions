@@ -63,6 +63,7 @@ export type ClipErrorCode =
   | 'captureFailed'
   | 'convertFailed'
   | 'imageFailed'
+  | 'localLink'
   | 'pdfFailed'
   | 'saveFailed'
   | 'tooLarge';

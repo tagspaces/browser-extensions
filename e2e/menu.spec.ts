@@ -388,6 +388,13 @@ test.describe('a link', () => {
     expect(file.text).toBe(`[InternetShortcut]\r\nURL=${linkUrl}\r\n`);
   });
 
+  test('to a local file is not saved from a website', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('plain.html'));
+    const linkUrl = 'file://evil.example/share/x.exe';
+    await failWith(worker, page, 'link-bookmark', 'errorLocalLink', { linkUrl });
+  });
+
   test('without any text is named after its address', async ({ context, worker, site }) => {
     const page = await context.newPage();
     await page.goto(site.url('plain.html'));

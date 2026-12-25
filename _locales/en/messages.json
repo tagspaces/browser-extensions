@@ -251,6 +251,10 @@
         "message": "The image could not be loaded.",
         "description": "Reason why saving an image failed"
     },
+    "errorLocalLink": {
+        "message": "Links to local files can only be saved from a local page.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
     "errorPdfFailed": {
         "message": "The PDF could not be created.",
         "description": "Reason why saving a page as PDF failed"

@@ -256,6 +256,8 @@ function decoded(text: string): string {
 async function saveLinkBookmark(job: Job): Promise<Outcome> {
   const { source, title, tags } = job.request;
   const { targetUrl: url = '' } = source;
+  // A website could hide a program on some other computer behind a harmless text.
+  if (/^file:/i.test(url) && !/^file:/i.test(job.tab.url)) throw new ClipError('localLink');
   const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
   const geoTag = geoTagFromUrl(url);
   const name = {
