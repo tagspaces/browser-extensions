@@ -22,7 +22,16 @@ import type { CapturedPage, ClipRequest } from './types';
 /** Messages to the background. Every message has a target. */
 export type BackgroundMessage =
   // Answered with a JobResult. `page` is what to save, if the workspace does not have it.
-  | { target: 'background'; type: 'run'; request: ClipRequest; page?: CapturedPage }
+  // `replaces` is the `id` of an earlier one, which is given up if it still waits for
+  // its page.
+  | {
+      target: 'background';
+      type: 'run';
+      request: ClipRequest;
+      page?: CapturedPage;
+      id?: string;
+      replaces?: string;
+    }
   | { target: 'background'; type: 'open-workspace' }
   | { target: 'background'; type: 'clear-error' }
   // Not answered: that it arrives is enough.

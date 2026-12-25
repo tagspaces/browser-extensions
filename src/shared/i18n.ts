@@ -34,5 +34,7 @@ export function translatePage(root: Document): void {
   for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
     element.title = t(element.dataset.i18nTitle!);
   }
-  root.documentElement.dir = browser.i18n.getMessage('@@bidi_dir');
+  root.documentElement.dir = getMessage('@@bidi_dir');
+  // As a language tag: pt-BR for pt_BR
+  root.documentElement.lang = getMessage('@@ui_locale').replaceAll('_', '-');
 }

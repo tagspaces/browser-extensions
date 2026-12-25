@@ -35,8 +35,10 @@ import {
 import { connectWorkspace } from '../workspace/rpc';
 import {
   activeMode,
+  canPress,
   canSimplify,
   offerOf,
+  pageFor,
   toRequest,
   withMode,
   withPage,
@@ -107,8 +109,8 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
   };
 
   function render(): void {
-    setValue(title, state.title);
-    setValue(tags, state.tags);
+    setTitle(title, state.title);
+    setTags(tags, state.tags);
     find('clearTags').hidden = !state.tags;
 
     for (const [id, mode] of Object.entries(MODES)) {
@@ -126,7 +128,7 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
       button.hidden = offer === 'hidden';
       button.disabled = offer === 'no';
       // Not `disabled` while saving, which would take the focus away.
-      button.ariaDisabled = String(!!state.busy);
+      button.ariaDisabled = String(!canPress(state, action));
       button.classList.toggle('is-saving', state.busy === action);
     }
 
@@ -139,6 +141,25 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
 
   const readsTab = !state.page;
   let latest = 0;
+  /** Settles once no word is being composed, as in Japanese, which a change would end. */
+  let composed: Promise<void> | undefined;
+  for (const input of [title, tags])
+    input.addEventListener('compositionstart', () => {
+      composed = new Promise((resolve) =>
+        input.addEventListener('compositionend', () => resolve(), { once: true }),
+      );
+    });
+
+  /** Shows what was found out about the page, around what the user is typing. */
+  function fill(next: ClipperState): void {
+    const { activeElement } = root.ownerDocument;
+    // Another title would not fit to a change that has begun.
+    if (activeElement === title && isWithin(title)) next = { ...next, title: state.title };
+    // The next tag goes behind them.
+    if (activeElement === tags && !tags.value && next.tags)
+      next = { ...next, tags: `${next.tags}, ` };
+    update(next);
+  }
 
   async function read(): Promise<void> {
     const turn = ++latest;
@@ -149,8 +170,9 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
           .catch((error: unknown) => {
             throw new ClipError('tabChanged', error);
           });
+        await composed;
         if (turn !== latest) return;
-        update(withTab(state, { url, title }));
+        fill(withTab(state, { url, title }));
 
         const page = await readPage(state.source, { selection: true });
         const settings = await loadSettings();
@@ -158,9 +180,10 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
         // but not load its images.
         const missing =
           import.meta.env.BROWSER === 'firefox' ? await missingAccess(page.url) : null;
+        await composed;
         if (turn !== latest) return;
         const next = withPage(state, page, inspectPage(page), settings);
-        update({ ...next, notice: missing ?? undefined });
+        fill({ ...next, notice: missing ?? undefined });
         return;
       } catch (error) {
         if (turn !== latest) return;
@@ -175,15 +198,22 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
 
   // -------------------------------------------------------------------------- saving
 
+  let lastPress = '';
+
   async function save(action: ClipAction): Promise<void> {
-    if (state.busy) return;
+    if (!canPress(state, action)) return;
+    const id = crypto.randomUUID();
+    const replaces = state.busy && lastPress;
+    lastPress = id;
+    const [request, page] = [toRequest(state, action), pageFor(state, action)];
     // Sent before anything else: the popup can close at any moment.
-    const saving = send(toRequest(state, action), state.page);
+    const saving = send({ request, page, id, replaces });
     update(withPress(state, action));
     const result = await saving.catch((error: unknown): JobResult => {
       console.warn('The background did not answer', error);
       return { ok: false, error: 'saveFailed' };
     });
+    if (id !== lastPress) return;
     update(withResult(state, result));
     if (readsTab && !result.ok && result.error === 'tabChanged') void read();
   }
@@ -203,9 +233,17 @@ export function mountClipper(root: HTMLElement, state: ClipperState): void {
   find('openSettings').addEventListener('click', () => void browser.runtime.openOptionsPage());
   find('grantAccess').addEventListener('click', () => {
     // Has to be called right in the click.
-    void browser.permissions.request({ origins: siteAccess() }).then((granted) => {
-      if (granted && readsTab) void read();
-    });
+    browser.permissions.request({ origins: siteAccess() }).then(
+      (granted) => {
+        if (granted && readsTab) void read();
+      },
+      (error: unknown) => {
+        console.warn('Access could not be asked for', error);
+        // Taken away first, so that it is read out again.
+        update({ ...state, notice: undefined });
+        update({ ...state, notice: 'noAccess' });
+      },
+    );
   });
 
   render();
@@ -222,12 +260,17 @@ function siteAccess(): string[] {
 }
 
 /** Asks for a save. With a page that is not too large, this takes only one message. */
-async function send(request: ClipRequest, page?: CapturedPage): Promise<JobResult> {
-  if (page && lengthOf(page) > SENT_ALONG) {
-    const captured = { id: await workspace.putPage(page), kind: 'page' } as const;
-    [request, page] = [{ ...request, captured }, undefined];
+async function send(run: {
+  request: ClipRequest;
+  page?: CapturedPage;
+  id: string;
+  replaces?: string;
+}): Promise<JobResult> {
+  if (run.page && lengthOf(run.page) > SENT_ALONG) {
+    const captured = { id: await workspace.putPage(run.page), kind: 'page' } as const;
+    run = { ...run, request: { ...run.request, captured }, page: undefined };
   }
-  const result = await toBackground({ target: 'background', type: 'run', request, page });
+  const result = await toBackground({ target: 'background', type: 'run', ...run });
   if (!result) throw new Error('No answer');
   return result as JobResult;
 }
@@ -237,16 +280,38 @@ function lengthOf(page: CapturedPage): number {
   return texts.reduce((length, text) => length + (text?.length ?? 0), 0);
 }
 
-function setValue(input: HTMLInputElement, value: string): void {
+/** Whether the cursor is somewhere in the text, or a part of it is selected. */
+function isWithin({ selectionStart: from, selectionEnd: to, value }: HTMLInputElement): boolean {
+  if (from !== to) return from !== 0 || to !== value.length;
+  return from !== 0 && from !== value.length;
+}
+
+/** What was selected completely stays so, and the cursor stays at the start or the end. */
+function setTitle(input: HTMLInputElement, value: string): void {
   if (input.value === value) return;
-  // Setting the value moves the cursor to the end, away from where the user is typing.
-  const { selectionStart, selectionEnd } = input;
-  const before = input.value;
+  const { selectionStart: from, selectionEnd: to, value: before } = input;
+  const isFocused = input.ownerDocument.activeElement === input;
   input.value = value;
-  if (before && (selectionStart! < before.length || value.startsWith(before)))
-    input.setSelectionRange(selectionStart, selectionEnd);
+  if (isFocused && from === 0) input.setSelectionRange(0, to === before.length ? value.length : 0);
   // The start of a long title says more than its end.
-  else input.scrollLeft = 0;
+  input.scrollLeft = 0;
+}
+
+/** Changes only the part that is different, so that the cursor stays where it is. */
+function setTags(input: HTMLInputElement, value: string): void {
+  const { value: before } = input;
+  if (before === value) return;
+  const shorter = Math.min(before.length, value.length);
+  let start = 0;
+  while (start < shorter && before[start] === value[start]) start++;
+  let same = 0;
+  while (same < shorter - start && before.at(-1 - same) === value.at(-1 - same)) same++;
+  input.setRangeText(
+    value.slice(start, value.length - same),
+    start,
+    before.length - same,
+    before ? 'preserve' : 'end',
+  );
 }
 
 function showStatus(element: HTMLElement, { busy, error, saved }: ClipperState): void {
@@ -277,7 +342,8 @@ function createPreview(box: HTMLElement, frame: HTMLIFrameElement) {
     const text = notice ? REASONS[notice]() : problem;
     // Reading it again every time would be a nuisance with a screen reader.
     if (reason.textContent !== text) reason.textContent = text;
-    reason.parentElement!.hidden = !text;
+    // Not `hidden`: screen readers only read out what changes in a place they know.
+    reason.parentElement!.classList.toggle('is-empty', !text);
     frame.hidden = !page || !!problem;
     box.ariaBusy = String(!page && !notice);
   }
@@ -370,7 +436,7 @@ function buildLayout(root: HTMLElement): void {
       </button>
     </div>
     <div id="previewBox">
-      <div class="notice" hidden>
+      <div class="notice is-empty">
         <p id="previewMessage" role="status" dir="auto"></p>
         <button type="button" id="grantAccess" class="button" data-i18n="grantAccessLabel" hidden></button>
       </div>

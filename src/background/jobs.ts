@@ -23,6 +23,7 @@ import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '
 import type { Workspace } from '../workspace/workspace';
 import { getWriter, type Writer } from '../writer/writer';
 import { ACTIONS } from './actions';
+import { isSamePage } from './page-reader';
 
 /** What a job works with. Tests bring their own. */
 export interface JobParts {
@@ -31,18 +32,24 @@ export interface JobParts {
   writer: Writer;
 }
 
-/** Saves what is asked for, of the page sent along if there is one. Never rejects. */
+/**
+ * Saves what is asked for, of the page sent along if there is one. Never rejects.
+ * `signal` gives the job up, but only until it has its page.
+ */
 export async function runJob(
   request: ClipRequest,
   parts: JobParts = { workspace: getWorkspace(), closeWorkspaceIfIdle, writer: getWriter() },
   page?: CapturedPage,
+  signal?: AbortSignal,
 ): Promise<JobResult> {
   // What the workspace holds for this job
   const held = new Set<string>();
   if (request.captured) held.add(request.captured.id);
+  let kept: Promise<unknown> = Promise.resolve();
   const letSleep = keepAwake(() => {
     // It may have to wait for its turn longer than the workspace waits for it.
-    for (const id of held) void parts.workspace.keep(id).catch(() => {});
+    const calls = [...held].map((id) => parts.workspace.keep(id).catch(() => {}));
+    kept = Promise.all([kept, ...calls]);
   });
   try {
     if (page) {
@@ -50,13 +57,16 @@ export async function runJob(
       held.add(id);
       request = { ...request, captured: { id, kind: 'page' } };
     }
-    return await save(request, parts, held);
+    return await save(request, parts, held, signal);
   } catch (error) {
+    if (signal?.aborted) return { ok: false, error: 'cancelled' };
     // The result only has a code.
     console.warn(`Saving failed (${request.action})`, error);
     return { ok: false, error: error instanceof ClipError ? error.code : 'convertFailed' };
   } finally {
     await releaseAll(held, parts.workspace);
+    // From here on nothing is kept. A call still under way would open the workspace again.
+    await kept;
     // If it stays open, the next job closes it.
     await parts.closeWorkspaceIfIdle().catch(() => {});
     letSleep();
@@ -93,6 +103,7 @@ async function save(
   request: ClipRequest,
   { workspace, writer }: JobParts,
   held: Set<string>,
+  signal?: AbortSignal,
 ): Promise<JobResult> {
   const settings = await loadSettings();
   const captured =
@@ -102,6 +113,9 @@ async function save(
     if (captured) return undefined;
     throw error;
   });
+  // What was captured has its own address, and is checked where the tab is needed for it.
+  if (request.url !== undefined && !request.captured && !isSamePage(tab?.url, request.url))
+    throw new ClipError('tabChanged');
   const { action } = request;
   const run = ACTIONS[action];
   if (!run) throw new ClipError('convertFailed', new Error(`"${action}" cannot be saved yet`));
@@ -120,6 +134,7 @@ async function save(
     captured,
     tab: { url: tab?.url ?? '', title: tab?.title ?? '' },
     held,
+    signal,
     releaseHeld: () => releaseAll(held, workspace),
   });
   return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };

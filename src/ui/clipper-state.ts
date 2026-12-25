@@ -50,6 +50,8 @@ export interface ClipperState {
   markdown: boolean;
   /** The save that is running. */
   busy?: ClipAction;
+  /** That save has to wait for the page, which may never have loaded. */
+  waits?: boolean;
   /** The name of the file saved last. */
   saved?: string;
   /** Why the last save failed. */
@@ -112,6 +114,7 @@ export function withPage(
     ...fillIn(state, title, geoTag ? [geoTag, ...tags] : tags),
     url: page.url,
     page,
+    waits: undefined,
     notice: undefined,
     readable,
     hasSelection,
@@ -126,12 +129,18 @@ export function withMode(state: ClipperState, mode: ClipperMode): ClipperState {
   return { ...state, base: state.hasSelection ? 'selection' : 'simplified', markdown: false };
 }
 
+/** Whether a save can start: one after another, but none has to wait for a waiting one. */
+export function canPress({ busy, waits }: ClipperState, action: ClipAction): boolean {
+  return !busy || (!!waits && busy !== action);
+}
+
 export function withPress(state: ClipperState, action: ClipAction): ClipperState {
-  return { ...state, busy: action, saved: undefined, error: undefined };
+  const waits = !state.page && NEEDS_CONTENT.includes(action);
+  return { ...state, busy: action, waits, saved: undefined, error: undefined };
 }
 
 export function withResult(state: ClipperState, result: JobResult): ClipperState {
-  const ended = { ...state, busy: undefined };
+  const ended = { ...state, busy: undefined, waits: undefined };
   if (result.ok) return { ...ended, saved: result.fileName };
   return result.error === 'cancelled' ? ended : { ...ended, error: result.error };
 }
@@ -147,18 +156,28 @@ export function canSimplify({ readable, hasSelection }: ClipperState): boolean {
   return readable || hasSelection;
 }
 
+// The others get by with the address and the title.
+const NEEDS_CONTENT: ClipAction[] = ['html', 'markdown', 'complete'];
+
+/** What to send along with the request: the page, without its content if that is not needed. */
+export function pageFor({ page }: ClipperState, action: ClipAction): CapturedPage | undefined {
+  if (!page || NEEDS_CONTENT.includes(action)) return page;
+  return { ...page, html: '', selectionHtml: undefined };
+}
+
 /**
  * `html` saves what the preview shows, so also Markdown. The page itself is not in the
  * request. If it is not read yet, the background reads it and finds the title and tags.
  */
 export function toRequest(state: ClipperState, action: ClipAction): ClipRequest {
-  const { page, source, title, markdown, base } = state;
+  const { page, source, url, title, markdown, base } = state;
   const isContent = action === 'html' || action === 'markdown';
-  const unknown = !page && (isContent || action === 'complete');
+  const unknown = !page && NEEDS_CONTENT.includes(action);
   const content: ContentChoice = page || choseFull(state) ? base : 'auto';
   return {
     action: action === 'html' && markdown ? 'markdown' : action,
     source,
+    url,
     ...(isContent && { content }),
     ...(!(unknown && title === state.filledTitle) && { title }),
     ...(!(unknown && !editedTags(state)) && { tags: parseTags(state.tags) }),
@@ -195,30 +214,42 @@ function choseFull(state: ClipperState): boolean {
 }
 
 function editedTags({ tags, filledTags, refusedTags }: ClipperState): boolean {
-  return tags !== filledTags.join(', ') || refusedTags.length > 0;
+  return listOf(tags).join() !== filledTags.join() || refusedTags.length > 0;
 }
 
-/** Replaces the title and tags that were filled in before. What the user typed stays. */
-function fillIn(state: ClipperState, found: string, foundTags: string[]): ClipperState {
-  const title = found.replace(/\s+/g, ' ').trim();
-  const shown = state.tags
+/** The tags in a text as typed. */
+const listOf = (tags: string) =>
+  tags
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean);
-  const own = shown.filter((tag) => !state.filledTags.includes(tag));
-  const refusedTags = refusals(state, shown);
 
+/**
+ * Replaces the title and tags that were filled in before. What the user typed stays, to
+ * the letter: they may be in the middle of it.
+ */
+function fillIn(state: ClipperState, found: string, foundTags: string[]): ClipperState {
+  const title = found.replace(/\s+/g, ' ').trim();
+  const refusedTags = refusals(state, listOf(state.tags));
+  const wasFilled = (part: string) => state.filledTags.includes(part.trim());
+
+  const parts = state.tags.split(',');
   let filledTags: string[] = [];
   if (refusedTags !== 'all') {
-    const known = new Set([...own, ...refusedTags].map((tag) => tag.toLowerCase()));
+    const own = parts.filter((part) => !wasFilled(part));
+    const known = new Set([...own, ...refusedTags].map((tag) => tag.trim().toLowerCase()));
     filledTags = foundTags.filter((tag) => !known.has(tag.toLowerCase()));
   }
-  const isSame = own.length === shown.length && !filledTags.length;
+  const kept = parts.filter((part) => !wasFilled(part) || filledTags.includes(part.trim()));
+  let tags = kept.join(',');
+  // The space after the comma that went with the first one
+  if (kept[0] !== parts[0]) tags = tags.trimStart();
+  const added = filledTags.filter((tag) => !kept.some((part) => part.trim() === tag));
   return {
     ...state,
     title: state.title === state.filledTitle ? title : state.title,
     filledTitle: title,
-    tags: isSame ? state.tags : [...own, ...filledTags].join(', '),
+    tags: [...(tags ? [tags] : []), ...added].join(', '),
     filledTags,
     refusedTags,
   };

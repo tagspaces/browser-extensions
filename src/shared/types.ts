@@ -46,6 +46,8 @@ export interface CapturedPage extends PageSource {
 export interface ClipRequest {
   action: ClipAction;
   source: ClipSource;
+  /** The page the user saw. If the tab shows another one by now, nothing is saved. */
+  url?: string;
   /** Content already held by the workspace. */
   captured?: { id: string; kind: 'page' | 'file' };
   content?: ContentChoice;

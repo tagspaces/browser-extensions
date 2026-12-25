@@ -162,6 +162,11 @@
   padding: 6px 12px;
 }
 
+/* Always there, for screen readers */
+#previewBox .notice.is-empty {
+  padding: 0;
+}
+
 /* In place of the preview */
 #previewBox .notice:has(+ iframe[hidden]) {
   flex: 1;

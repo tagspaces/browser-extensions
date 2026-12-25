@@ -53,8 +53,8 @@ export async function expectPage(tabId: number, url: string) {
 
 /**
  * Reads the page in a tab, or in the frame given by `source`. With `selection`,
- * also what is selected there. Address and title are those of the whole tab, also
- * for a frame.
+ * also what is selected there, if that has text or media. Address and title are those
+ * of the whole tab, also for a frame.
  */
 export async function readPage(
   { tabId, frameId = 0 }: ClipSource,
@@ -95,13 +95,17 @@ function readDocument(withSelection: boolean) {
   // Firefox can have several ranges.
   for (let i = 0; i < (selection?.rangeCount ?? 0); i++)
     container.append(selection!.getRangeAt(i).cloneContents());
+  // It can also be just the break between two paragraphs, or a cursor.
+  const visible = container.cloneNode(true) as HTMLElement;
+  visible.querySelectorAll('script, style, noscript, template').forEach((el) => el.remove());
+  const hasSelection =
+    !!visible.textContent!.trim() || !!visible.querySelector('img, svg, video, audio');
   return {
     html: document.documentElement.outerHTML,
     url: location.href,
     baseUrl: document.baseURI,
     title: document.title,
     type: document.contentType,
-    // Only a cursor in the page leaves this empty.
-    selectionHtml: container.innerHTML || undefined,
+    selectionHtml: hasSelection ? container.innerHTML : undefined,
   };
 }

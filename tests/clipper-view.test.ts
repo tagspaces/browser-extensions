@@ -39,7 +39,7 @@ const message = () => {
 };
 
 let result: JobResult;
-let sent: { type: string; page?: CapturedPage }[];
+let sent: { type: string; id?: string; page?: CapturedPage }[];
 beforeEach(() => {
   fakeBrowser.reset();
   document.body.innerHTML = '<main></main>';
@@ -102,6 +102,19 @@ describe('site access', () => {
     expect(find('saveWholePageAsHtml').disabled).toBe(false);
   });
 
+  it('says so again if the browser refuses to ask', async () => {
+    allow(false).mockRejectedValue(new Error('Not allowed here'));
+    vi.mocked(readPage).mockRejectedValue(new ClipError('noAccess'));
+    mount();
+    await vi.waitFor(() => expect(message()).toBe('errorNoAccess'));
+    const shown = vi.fn();
+    new MutationObserver(shown).observe(find('previewMessage'), { childList: true });
+    find('grantAccess').click();
+    await vi.waitFor(() => expect(shown).toHaveBeenCalled());
+    expect(message()).toBe('errorNoAccess');
+    expect(find('grantAccess').hidden).toBe(false);
+  });
+
   it('is no button for local files, which need a switch elsewhere', async () => {
     vi.mocked(readPage).mockRejectedValue(new ClipError('fileAccess'));
     mount();
@@ -123,18 +136,73 @@ describe('reading', () => {
     expect(readPage).toHaveBeenCalledTimes(3);
   });
 
-  it('leaves alone what the user types meanwhile, and the cursor', async () => {
+  /** What the user does in a field while the page is read, and what is there after it. */
+  async function during(id: 'title' | 'tags', act: (input: HTMLInputElement) => void) {
     const reading = Promise.withResolvers<CapturedPage>();
     vi.mocked(readPage).mockReturnValue(reading.promise);
     await browser.storage.sync.set({ enableAutoTagging: true });
     mount();
-    const tags = find<HTMLInputElement>('tags');
-    tags.focus();
-    tags.value = 'mine';
-    tags.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(readPage).toHaveBeenCalled());
+    const input = find<HTMLInputElement>(id);
+    input.focus();
+    act(input);
+    input.dispatchEvent(new Event('input'));
     reading.resolve({ ...PAGE, html: '<meta name="keywords" content="web"><p>Text</p>' });
-    await vi.waitFor(() => expect(tags.value).toBe('mine, web'));
-    expect(tags.selectionStart).toBe(4);
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    // With | at both ends of what is selected, or once for a cursor
+    const { value, selectionStart, selectionEnd } = input;
+    const parts = [value.slice(0, selectionStart!), value.slice(selectionEnd!)];
+    const picked = value.slice(selectionStart!, selectionEnd!);
+    return parts.join(picked ? `|${picked}|` : '|');
+  }
+
+  it.each([
+    ['foo|', 'foo|, web'],
+    ['foo, |', 'foo, |, web'],
+    ['foo,|', 'foo,|, web'],
+    ['f|oo, b', 'f|oo, b, web'],
+    // There is nothing to go on from, so it goes on behind them.
+    ['|', 'web, |'],
+  ])('leaves tags alone that the user types meanwhile, and the cursor (%s)', async (typed, after) => {
+    const shown = await during('tags', (input) => {
+      input.value = typed.replace('|', '');
+      input.setSelectionRange(typed.indexOf('|'), typed.indexOf('|'));
+    });
+    expect(shown).toBe(after);
+  });
+
+  it.each([
+    ['all of it', 0, 9, '|Page title|'],
+    ['the end', 9, 9, 'Page title|'],
+    ['the start', 0, 0, '|Page title'],
+    // Being changed. Another title would not fit to that.
+    ['a place in it', 3, 3, 'Tab| title'],
+    ['a part of it', 0, 3, '|Tab| title'],
+  ])('leaves %s selected in the title', async (_what, from, to, after) => {
+    expect(await during('title', (input) => input.setSelectionRange(from, to))).toBe(after);
+  });
+
+  it('waits for a word that is still being composed, as in Japanese', async () => {
+    const reading = Promise.withResolvers<CapturedPage>();
+    vi.mocked(readPage).mockReturnValue(reading.promise);
+    mount();
+    const title = find<HTMLInputElement>('title');
+    title.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    reading.resolve(PAGE);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(title.value).toBe('Tab title');
+    title.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    await vi.waitFor(() => expect(title.value).toBe('Page title'));
+  });
+
+  it('has a place for the reason from the start, so that it is read out', async () => {
+    vi.mocked(readPage).mockRejectedValue(new ClipError('restrictedPage'));
+    mount();
+    const status = find('previewMessage');
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent).toBe('');
+    expect(status.closest('[hidden]')).toBeNull();
+    await vi.waitFor(() => expect(status.textContent).toBe('errorRestrictedPage'));
   });
 
   it('does not replace a page the clipper was given', async () => {
@@ -156,9 +224,31 @@ describe('a press', () => {
     find('saveAsBookmark').click();
     // The popup may be gone after this.
     expect(sent).toMatchObject([
-      { type: 'run', page: PAGE, request: { action: 'bookmark', title: 'Page title', tags: [] } },
+      { type: 'run', page: { ...PAGE, html: '' }, request: { action: 'bookmark', title: 'Page title', tags: [] } },
     ]);
     await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
+  });
+
+  it('can be replaced while it waits for the page', async () => {
+    vi.mocked(readPage).mockReturnValue(new Promise(() => {}));
+    const first = Promise.withResolvers<JobResult>();
+    mount();
+    sent = [];
+    vi.mocked(browser.runtime.sendMessage).mockImplementationOnce((async (each: (typeof sent)[0]) => {
+      sent.push(each);
+      return first.promise;
+    }) as never);
+    find('saveWholePageAsHtml').click();
+    find('saveWholePageAsHtml').click();
+    expect(sent).toHaveLength(1);
+    expect(find('saveAsBookmark').ariaDisabled).toBe('false');
+    find('saveAsBookmark').click();
+    expect(sent).toMatchObject([{ id: sent[0]!.id }, { type: 'run', replaces: sent[0]!.id }]);
+    await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
+    // Its answer is of no interest any more.
+    first.resolve({ ok: false, error: 'saveFailed' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(find('status').textContent).toBe('savedLabel a.html');
   });
 
   it('that nobody answers is an error, and the next one works', async () => {

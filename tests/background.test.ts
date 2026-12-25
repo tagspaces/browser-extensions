@@ -81,5 +81,26 @@ it('hands the page in the message on to the job', async () => {
   vi.doUnmock('../src/background/jobs');
   const page = { html: '<p>x</p>', url: 'https://e.com/', title: 'T' };
   expect(await send({ ...RUN, page })).toEqual({ ok: true, fileName: 'Name.html' });
-  expect(runJob).toHaveBeenCalledWith(RUN.request, undefined, page);
+  expect(runJob).toHaveBeenCalledWith(RUN.request, undefined, page, expect.any(AbortSignal));
+});
+
+it('tells a job that another one replaces it', async () => {
+  const jobs: { signal: AbortSignal; end(): void }[] = [];
+  const runJob = vi.fn(
+    (_request: unknown, _parts: unknown, _page: unknown, signal: AbortSignal) =>
+      new Promise((resolve) => jobs.push({ signal, end: () => resolve({ ok: true, fileName: 'a' }) })),
+  );
+  vi.doMock('../src/background/jobs', () => ({ runJob }));
+  const { send } = await startInSafari();
+  vi.doUnmock('../src/background/jobs');
+  const answers = [
+    send({ ...RUN, id: 'one' }),
+    send({ ...RUN, id: 'other' }),
+    send({ ...RUN, id: 'two', replaces: 'one' }),
+    send({ ...RUN, id: 'three', replaces: 'unknown' }),
+  ];
+  await vi.waitFor(() => expect(jobs).toHaveLength(4));
+  expect(jobs.map(({ signal }) => signal.aborted)).toEqual([true, false, false, false]);
+  for (const { end } of jobs) end();
+  expect(await Promise.all(answers)).toHaveLength(4);
 });

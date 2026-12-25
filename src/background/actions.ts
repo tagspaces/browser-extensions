@@ -39,6 +39,8 @@ export interface Job {
   tab: { url: string; title: string };
   /** What the workspace keeps for this job. Freed at its end at the latest. */
   held: Set<string>;
+  /** Another job takes the place of this one, unless it has its page by then. */
+  signal?: AbortSignal;
   /** Frees all of that. Never rejects. */
   releaseHeld(): Promise<void>;
 }
@@ -153,15 +155,22 @@ async function saveShownFile(job: Job): Promise<Outcome> {
 }
 
 /** The page captured before, or else what the tab shows now. */
-async function readShown(
-  { request, captured, held, workspace }: Job,
-  selection: boolean,
-): Promise<Shown & { id: string }> {
+async function readShown(job: Job, selection: boolean): Promise<Shown & { id: string }> {
+  const { request, captured, held, workspace } = job;
   if (captured) return { ...captured, id: request.captured!.id };
-  const page = await readPage(request.source, { selection });
+  const page = await unlessReplaced(job, () => readPage(request.source, { selection }));
   const id = await workspace.putPage(page);
   held.add(id);
   return { ...page, id };
+}
+
+/** Reading a page that is still loading can take for ever. */
+async function unlessReplaced<T>({ signal }: Job, read: () => Promise<T>): Promise<T> {
+  signal?.throwIfAborted();
+  const replaced = new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  return Promise.race([read(), replaced]);
 }
 
 /** For what can be saved without reading the page. */
@@ -172,6 +181,7 @@ async function readIfPossible(job: Job): Promise<Shown> {
   try {
     return await readShown(job, false);
   } catch {
+    job.signal?.throwIfAborted();
     return job.tab;
   }
 }

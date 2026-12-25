@@ -16,7 +16,7 @@
  *
  */
 
-import type { Page, Worker } from '@playwright/test';
+import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import images from './images.json' with { type: 'json' };
@@ -52,6 +52,31 @@ const failOnce = (worker: Worker, problem: string) =>
       throw new Error(message);
     }) as typeof download;
   }, problem);
+
+/**
+ * Opens the article, which cannot be read before `finish`, as its last script comes late.
+ * Until then its title is "Web".
+ */
+async function openLoading(
+  context: BrowserContext,
+  site: { url(path: string): string; html(name: string): Promise<string> },
+) {
+  const late = Promise.withResolvers<void>();
+  await context.route('**/late.js', async (route) => {
+    await late.promise;
+    const body = `document.title = '${TITLE}'`;
+    await route.fulfill({ contentType: 'text/javascript', body }).catch(() => {});
+  });
+  const body = (await site.html('article.html'))
+    .replace(/<title>.*?<\/title>/, '<title>Web</title>')
+    .replace('</body>', '<script src="/late.js"></script><p>The end</p></body>');
+  await context.route('**/loading.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body }),
+  );
+  const page = await context.newPage();
+  await page.goto(site.url('loading.html'), { waitUntil: 'commit' });
+  return { page, finish: () => late.resolve() };
+}
 
 test.describe('the screen', () => {
   test('has the article, its title and all actions', async ({ context, worker, site }) => {
@@ -107,9 +132,12 @@ test.describe('the screen', () => {
       .toBe(TITLE);
     const size = await inPopup(() => {
       const { scrollWidth, scrollHeight } = document.documentElement;
-      return { scrollWidth, scrollHeight };
+      const { width } = document.getElementById('clipper')!.getBoundingClientRect();
+      return { width, tooWide: scrollWidth > innerWidth, scrollHeight };
     });
-    expect(size.scrollWidth).toBe(540);
+    // The popup can be a bit wider: the screen is small here, and some systems have
+    // scroll bars that take room.
+    expect(size).toMatchObject({ width: 540, tooWide: false });
     // Chrome makes no popup higher.
     expect(size.scrollHeight).toBeLessThanOrEqual(600);
     const popups = () =>
@@ -260,21 +288,7 @@ test.describe('a popup that closes with the press', () => {
   });
 
   test('also before it has read the page', async ({ context, worker, site }) => {
-    // A script that comes late keeps the page from being read.
-    const late = Promise.withResolvers<void>();
-    await context.route('**/late.js', async (route) => {
-      await late.promise;
-      await route.fulfill({ contentType: 'text/javascript', body: '' });
-    });
-    const body = (await site.html('article.html')).replace(
-      '</body>',
-      '<script src="/late.js"></script><p>The end</p></body>',
-    );
-    await context.route('**/loading.html', (route) =>
-      route.fulfill({ contentType: 'text/html', body }),
-    );
-    const page = await context.newPage();
-    await page.goto(site.url('loading.html'), { waitUntil: 'commit' });
+    const { page, finish } = await openLoading(context, site);
     await autoTag(worker);
     const inPopup = await openRealPopup(context, worker, page);
     await expect.poll(() => inPopup(() => !!document.getElementById('title'))).toBe(true);
@@ -282,12 +296,31 @@ test.describe('a popup that closes with the press', () => {
       document.getElementById('saveWholePageAsHtml')!.click();
       window.close();
     });
-    late.resolve();
+    finish();
     await expect
       .poll(() => names(worker))
       .toEqual([`${TITLE} [clipping web-archive tagging].html`]);
     const [file] = await savedFiles(worker);
     expect(file!.content.toString()).toContain('Choosing a format');
+  });
+
+  test('saves a bookmark, however large the page is', async ({ context, worker, site }) => {
+    const body = `<title>Large</title>${`<p>${'x'.repeat(990)}</p>\n`.repeat(9000)}`;
+    await context.route('**/large.html', (route) =>
+      route.fulfill({ contentType: 'text/html', body }),
+    );
+    const page = await context.newPage();
+    await page.goto(site.url('large.html'));
+    const inPopup = await openRealPopup(context, worker, page);
+    await expect
+      .poll(() => inPopup(() => !!document.querySelector('#fullPreview:enabled')), { timeout: 20_000 })
+      .toBe(true);
+    await inPopup(() => {
+      document.getElementById('saveAsBookmark')!.click();
+      window.close();
+    });
+    await expect.poll(() => names(worker)).toEqual(['Large.url']);
+    await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
   });
 
   test('saves a page too large for one message once it was handed over', async ({
@@ -320,6 +353,64 @@ test.describe('a popup that closes with the press', () => {
     const [file] = await savedFiles(worker);
     expect(file!.content.toString()).toContain('<p>The end</p>');
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+  });
+});
+
+test.describe('while the page is read', () => {
+  const FOUND = 'clipping, web-archive, tagging';
+
+  for (const [before, after, name] of [
+    ['foo, ', `foo, bar, ${FOUND}`, 'foo bar clipping web-archive tagging'],
+    ['foo,', `foo,bar, ${FOUND}`, 'foo bar clipping web-archive tagging'],
+    ['foo', `foobar, ${FOUND}`, 'foobar clipping web-archive tagging'],
+    ['', `${FOUND}, bar`, 'clipping web-archive tagging bar'],
+  ] as const)
+    test(`tags can be typed ("${before}", then "bar")`, async ({ context, worker, site }) => {
+      await autoTag(worker);
+      const { page, finish } = await openLoading(context, site);
+      const popup = await openPopup(context, worker, page);
+      await popup.locator('#tags').click();
+      await popup.keyboard.type(before);
+      finish();
+      await expect(popup.locator('#fullPreview')).toBeEnabled();
+      await popup.keyboard.type('bar');
+      await expect(popup.locator('#tags')).toHaveValue(after);
+      expect(await save(popup, '#saveWholePageAsHtml')).toBe(`${TITLE} [${name}].html`);
+    });
+
+  test('the title can be typed over, or changed', async ({ context, worker, site }) => {
+    const { page, finish } = await openLoading(context, site);
+    const popups = [];
+    for (const keys of [['Tab', 'Shift+Tab'], ['Home', 'ArrowRight'], ['End']]) {
+      const popup = await openPopup(context, worker, page);
+      await expect(popup.locator('#title')).toHaveValue('Web');
+      for (const key of keys) await popup.keyboard.press(key);
+      popups.push(popup);
+    }
+    finish();
+    const values = [];
+    for (const popup of popups) {
+      await expect(popup.locator('#fullPreview')).toBeEnabled();
+      await popup.keyboard.type('Mine');
+      values.push(await popup.locator('#title').inputValue());
+    }
+    expect(values).toEqual(['Mine', 'WMineeb', `${TITLE}Mine`]);
+  });
+
+  test('another action can be chosen, which works at once', async ({ context, worker, site }) => {
+    const { page, finish } = await openLoading(context, site);
+    const popup = await openPopup(context, worker, page);
+    await popup.locator('#title').fill('Mine');
+    await popup.locator('#saveWholePageAsHtml').dblclick();
+    await expect(status(popup)).toHaveText(en.savingLabel.message);
+    await expect(popup.locator('#saveAsBookmark')).toHaveCSS('opacity', '1');
+    expect(await save(popup, '#saveAsBookmark')).toBe('Mine.url');
+    finish();
+    await expect(popup.locator('#fullPreview')).toBeEnabled();
+    // What was given up does not come after all.
+    await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+    expect(await names(worker)).toEqual(['Mine.url']);
+    expect(await save(popup, '#saveWholePageAsHtml')).toBe('Mine.html');
   });
 });
 
@@ -441,6 +532,36 @@ test.describe('a page', () => {
       await expect(popup.locator(`#${button}`)).toBeDisabled();
     expect(await save(popup, '#saveAsBookmark')).toMatch(/\.url$/);
     await expect(popup.locator('#previewMessage')).toHaveText(en.errorRestrictedPage.message);
+  });
+
+  test('that came after the protected one is not saved in its place', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto('chrome://version');
+    const popup = await openPopup(context, worker, page);
+    await expect(popup.locator('#previewMessage')).toHaveText(en.errorRestrictedPage.message);
+    await page.goto(site.url('article.html'));
+    await popup.locator('#saveAsBookmark').click();
+    await expect(status(popup)).toHaveText(en.errorTabChanged.message);
+    expect(await names(worker)).toEqual([]);
+    await expect(popup.locator('#title')).toHaveValue(TITLE);
+    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.url`);
+    const [file] = await savedFiles(worker);
+    expect(file!.content.toString()).toContain(`URL=${page.url()}\r\n`);
+  });
+
+  test('with only a paragraph break selected is saved as if nothing was', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    await page.evaluate(() => {
+      const [first, second] = document.querySelectorAll('article p, main p, p');
+      getSelection()!.setBaseAndExtent(first!, first!.childNodes.length, second!, 0);
+    });
+    const popup = await openPopup(context, worker, page);
+    await expect(popup.locator('[aria-pressed=true]')).toHaveText('simplified');
+    await expect(preview(popup)).toContainText('Pages on the web change');
+    await save(popup, '#saveWholePageAsHtml');
+    const [file] = await savedFiles(worker);
+    expect(file!.content.toString()).toContain('Pages on the web change');
   });
 
   test('that is empty says so', async ({ context, worker, site }) => {

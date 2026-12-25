@@ -72,8 +72,9 @@ describe('t', () => {
 });
 
 describe('translatePage', () => {
-  it('fills texts, tooltips and the text direction', () => {
-    useMessages({ hello: '<b>Hello</b>', tip: 'A tip', '@@bidi_dir': 'rtl' });
+  it('fills texts, tooltips, the text direction and the language', () => {
+    const browserHas = { '@@bidi_dir': 'rtl', '@@ui_locale': 'pt_BR' };
+    useMessages({ hello: '<b>Hello</b>', tip: 'A tip', ...browserHas });
     const page = document.implementation.createHTMLDocument();
     page.body.innerHTML = '<p data-i18n="hello">x</p><button data-i18n-title="tip">Go</button>';
 
@@ -84,5 +85,6 @@ describe('translatePage', () => {
     expect(page.querySelector('button')!.title).toBe('A tip');
     expect(page.querySelector('button')!.textContent).toBe('Go');
     expect(page.documentElement.dir).toBe('rtl');
+    expect(page.documentElement.lang).toBe('pt-BR');
   });
 });

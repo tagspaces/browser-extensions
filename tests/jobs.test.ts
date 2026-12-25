@@ -208,6 +208,20 @@ describe('page', () => {
     for (const { content } of parts.saved) expect(content).toContain('<p>Only <b>this</b></p>');
   });
 
+  it('is not a selection without anything to see in it', async () => {
+    const parts = fakeParts();
+    const saveAround = async (picked: string) => {
+      openPage(PICK.replace('<p>Only <b>this</b></p>', picked));
+      select();
+      await runJob(request({ content: 'auto' }), parts);
+      return parts.saved.at(-1)!.content!.includes('Around');
+    };
+    for (const nothing of ['<p></p><p>\n&nbsp;</p>', '<br>', '<script>1</script><style>p {}</style>'])
+      expect(await saveAround(nothing)).toBe(true);
+    for (const something of ['x', '<p><img src="a.png"></p>', '<svg></svg>', '<video></video>'])
+      expect(await saveAround(something)).toBe(false);
+  });
+
   it('is read from the frame that was clicked, but keeps the address of the tab', async () => {
     const parts = fakeParts();
     const { run } = openPage('<html><body><a href="b.html">b</a></body></html>');
@@ -752,6 +766,30 @@ describe('a tab that goes on to another page', () => {
     expect(parts.saved[1]!.content).toContain('URL=https://e.com/canonical\r\n');
   });
 
+  it.each(['bookmark', 'screenshot', 'fullScreenshot', 'download', 'html', 'complete'] as const)(
+    'is not saved in place of the one the user saw (%s)',
+    async (action) => {
+      const parts = fakeParts();
+      openPage(ARTICLE);
+      capture(() => {});
+      vi.mocked(captureFullPage).mockClear();
+      const name = { title: 'About Version', tags: [] };
+      const seen = request({ action, ...name, url: 'chrome://version/' });
+      expect(await runJob(seen, parts)).toEqual(CHANGED);
+      expect(parts.saved).toEqual([]);
+      expect(captureFullPage).not.toHaveBeenCalled();
+      expect(parts.idleWhenClosing).toEqual([true]);
+    },
+  );
+
+  it('may only be at another place in the page the user saw', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE, { url: 'https://e.com/a#two' });
+    const seen = request({ action: 'bookmark', url: 'https://e.com/a#one' });
+    expect((await runJob(seen, parts)).ok).toBe(true);
+    expect(parts.saved[0]!.content).toContain('URL=https://e.com/a#two\r\n');
+  });
+
   it('is not waited for if a bookmark has a title and tags', async () => {
     const parts = fakeParts();
     const page = openPage(ARTICLE);
@@ -830,6 +868,55 @@ describe('a tab that goes on to another page', () => {
     capture(() => (page.state.url = second));
     expect((await runJob(request({ action: 'complete' }), parts)).ok).toBe(same);
   });
+});
+
+describe('a job that is replaced', () => {
+  const CANCELLED = { ok: false, error: 'cancelled' };
+
+  it.each(['html', 'complete', 'bookmark'] as const)(
+    'ends at once if it waits for the page (%s)',
+    async (action) => {
+      const parts = fakeParts();
+      const page = openPage(ARTICLE);
+      const loading = Promise.withResolvers<never>();
+      page.run.mockImplementation((() => loading.promise) as never);
+      const { signal, abort } = abortable();
+      const job = runJob(request({ action }), parts, undefined, signal);
+      await vi.waitFor(() => expect(page.run).toHaveBeenCalled());
+      abort();
+      expect(await job).toEqual(CANCELLED);
+      loading.reject(new Error('Nobody is interested any more'));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(parts.saved).toEqual([]);
+      expect(parts.idleWhenClosing).toEqual([true]);
+      expect(warn).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not begin if that happens before', async () => {
+    const parts = fakeParts();
+    const { run } = openPage(ARTICLE);
+    const { signal, abort } = abortable();
+    const job = runJob(request({}), parts, undefined, signal);
+    abort();
+    expect(await job).toEqual(CANCELLED);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('is finished once it has the page', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const { signal, abort } = abortable();
+    const convert = parts.workspace.convert;
+    parts.workspace.convert = (...args) => (abort(), convert(...args));
+    expect((await runJob(request({}), parts, undefined, signal)).ok).toBe(true);
+    expect(parts.saved).toHaveLength(1);
+  });
+
+  function abortable() {
+    const controller = new AbortController();
+    return { signal: controller.signal, abort: () => controller.abort() };
+  }
 });
 
 describe('file shown in the tab', () => {
@@ -940,6 +1027,33 @@ it('keeps its page however long the job waits, and only then', async () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it('does not open the workspace again by asking it to keep a page', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  vi.spyOn(browser.runtime, 'getPlatformInfo').mockImplementation((async () => ({})) as never);
+  let finish!: (outcome: 'saved') => void;
+  const parts = fakeParts(() => new Promise((resolve) => (finish = resolve)));
+  openPage(ARTICLE);
+  const asked = Promise.withResolvers<void>();
+  const keep = vi.spyOn(parts.workspace, 'keep').mockReturnValue(asked.promise);
+  const convert = parts.workspace.convert;
+  parts.workspace.convert = (...args) => {
+    vi.advanceTimersByTime(20_000);
+    return convert(...args);
+  };
+  const job = runJob(request({}), parts);
+  await vi.waitFor(() => expect(parts.saved).toHaveLength(1));
+  finish('saved');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(keep).toHaveBeenCalledTimes(1);
+  // It would come after this and find the hidden page closed.
+  expect(parts.closeWorkspaceIfIdle).not.toHaveBeenCalled();
+  asked.reject(new Error('The workspace did not answer'));
+  expect((await job).ok).toBe(true);
+  expect(parts.idleWhenClosing).toEqual([true]);
+  vi.advanceTimersByTime(60_000);
+  expect(keep).toHaveBeenCalledTimes(1);
+});
+
 describe('a page sent along', () => {
   const page: CapturedPage = {
     html: '<html><body><p>From the popup</p></body></html>',
@@ -955,6 +1069,31 @@ describe('a page sent along', () => {
     expect(parts.saved[0]!.content).toContain('<p>From the popup</p>');
     expect(run).not.toHaveBeenCalled();
     expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it.each([
+    ['bookmark', /^Mine \[a1\]\.url$/],
+    ['screenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
+    ['fullScreenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
+    ['download', /^Mine \[a1\]\.html$/],
+  ] as const)('needs no content for this: %s', async (action, name) => {
+    await saveSetting('enableAutoTagging', true);
+    const parts = fakeParts();
+    const { run } = openPage(ARTICLE);
+    vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation(
+      (async () => 'data:image/png;base64,UE5H') as never,
+    );
+    vi.mocked(captureFullPage).mockImplementation(async () => 'stitch');
+    vi.spyOn(parts.workspace, 'finishStitch').mockImplementation(() =>
+      parts.workspace.putFile({ base64: 'UE5H', mime: 'image/png', extension: 'png' }),
+    );
+    const inspect = vi.spyOn(parts.workspace, 'inspect');
+    const convert = vi.spyOn(parts.workspace, 'convert');
+    const named = request({ action, title: 'Mine', tags: ['a1'] });
+    const result = await runJob(named, parts, { ...page, html: '' });
+    expect(result).toEqual({ ok: true, fileName: expect.stringMatching(name) });
+    for (const reader of [run, inspect, convert]) expect(reader).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('shows that the tab went on', async () => {

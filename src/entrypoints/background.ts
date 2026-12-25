@@ -33,14 +33,25 @@ export default defineBackground(() => {
       void browser.runtime.setUninstallURL('https://www.tagspaces.org/uninstallsurvey/');
   });
 
+  /** Ends jobs that wait for their page, by the ID of their message. */
+  const running = new Map<string, AbortController>();
+
   // Messages reach every part of the extension: whoever is not meant must not answer.
   browser.runtime.onMessage.addListener((received: unknown, sender, respond) => {
     const message = received as BackgroundMessage | null;
     if (message?.target !== 'background' || !isOwnMessage(sender)) return;
     switch (message.type) {
-      case 'run':
-        void runJob(message.request, undefined, message.page).then(respond);
+      case 'run': {
+        const { request, page, id = crypto.randomUUID(), replaces = '' } = message;
+        running.get(replaces)?.abort();
+        const controller = new AbortController();
+        running.set(id, controller);
+        void runJob(request, undefined, page, controller.signal).then((result) => {
+          running.delete(id);
+          respond(result);
+        });
         return true;
+      }
       case 'open-workspace':
         // Any call opens it. If that fails, the caller's own call will report it.
         void workspace.isIdle().then(

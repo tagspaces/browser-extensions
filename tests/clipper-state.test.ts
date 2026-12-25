@@ -21,9 +21,11 @@ import type { PageInspection } from '@tagspaces/clip-core';
 import type { CapturedPage, ClipAction, ClipErrorCode } from '../src/shared/types';
 import {
   activeMode,
+  canPress,
   canDownload,
   initialState,
   offerOf,
+  pageFor,
   toRequest,
   withMode,
   withPage,
@@ -104,10 +106,26 @@ describe('tags', () => {
   it('come after those the user has typed already, without repeating them', () => {
     const typed = (tags: string) => withPage({ ...start(), tags }, captured(), found(), ON).tags;
     expect(typed('mine, 猫')).toBe('mine, 猫, clipping, web-archive');
-    expect(typed('mine, ')).toBe('mine, clipping, web-archive');
     expect(typed('Clipping')).toBe('Clipping, web-archive');
     expect(withPage({ ...start(), tags: 'mine ,x' }, captured(), found(), OFF).tags).toBe('mine ,x');
   });
+
+  it.each(['foo, ', 'foo,', 'foo , b', ' foo', 'foo,, ', ' '])(
+    'leave what the user is typing exactly as it is (%j)',
+    (tags) => {
+      const read = withPage({ ...start(), tags }, captured(), found(), ON);
+      expect(read.tags).toBe(`${tags}, clipping, web-archive`);
+      // Also around a place that was there from the start
+      const map = { ...start(MAP_URL), tags: `${PLACE}, ${tags}` };
+      const place = found({ geoTag: PLACE });
+      expect(withPage(map, captured({ url: MAP_URL }), place, ON).tags).toBe(
+        `${PLACE}, ${tags}, clipping, web-archive`,
+      );
+      expect(toRequest(read, 'html').tags).toEqual(
+        [...(tags.includes('foo') ? ['foo'] : []), 'clipping', 'web-archive'],
+      );
+    },
+  );
 
   const NEXT = { url: 'https://e.com/b', title: 'Next' };
   /** The user edits the tags, and the tab goes on to a page with other ones. */
@@ -120,6 +138,9 @@ describe('tags', () => {
   it('of the page before are replaced, and those of the user stay', () => {
     expect(reread((tags) => tags)).toBe('mine, clipping, news');
     expect(reread((tags) => `${tags}, later`)).toBe('mine, later, clipping, news');
+    expect(reread((tags) => `${tags}, `)).toBe('mine, , clipping, news');
+    const read = withPage(start(), captured(), found(), ON);
+    expect(withTab({ ...read, tags: `${read.tags}, la` }, NEXT).tags).toBe('la');
   });
 
   it('do not come back once the user removed them', () => {
@@ -180,6 +201,7 @@ describe('request', () => {
     expect(toRequest({ ...read, title: 'Mine', tags: 'a1,b , 猫' }, 'html')).toEqual({
       action: 'html',
       source: SOURCE,
+      url: 'https://e.com/a',
       content: 'simplified',
       title: 'Mine',
       tags: ['a1', '猫'],
@@ -187,6 +209,7 @@ describe('request', () => {
     expect(toRequest(read, 'bookmark')).toEqual({
       action: 'bookmark',
       source: SOURCE,
+      url: 'https://e.com/a',
       title: 'Article title',
       tags: [],
     });
@@ -195,8 +218,9 @@ describe('request', () => {
   });
 
   it('leaves to the background what is not known before the page is read', () => {
-    expect(toRequest(start(), 'html')).toEqual({ action: 'html', source: SOURCE, content: 'auto' });
-    expect(toRequest(start(), 'complete')).toEqual({ action: 'complete', source: SOURCE });
+    const known = { source: SOURCE, url: 'https://e.com/a' };
+    expect(toRequest(start(), 'html')).toEqual({ ...known, action: 'html', content: 'auto' });
+    expect(toRequest(start(), 'complete')).toEqual({ ...known, action: 'complete' });
     const edited = { ...start(), title: 'Mine', tags: 'a1' };
     expect(toRequest(edited, 'html')).toMatchObject({ title: 'Mine', tags: ['a1'] });
     // Cleared by the user
@@ -211,6 +235,22 @@ describe('request', () => {
     const moved = withTab(full, { url: 'https://e.com/b', title: '' });
     expect(moved.page).toBeUndefined();
     expect(toRequest(moved, 'html').content).toBe('full');
+  });
+});
+
+describe('the page sent along', () => {
+  it('has its content only if that is needed', () => {
+    const page = captured({ selectionHtml: '<b>x</b>', baseUrl: 'https://e.com/' });
+    const read = withPage(start(), page, found(), OFF);
+    for (const action of ['html', 'complete'] as const) expect(pageFor(read, action)).toEqual(page);
+    for (const action of ['bookmark', 'screenshot', 'fullScreenshot', 'download'] as const) {
+      const sent = pageFor(read, action);
+      expect(sent).toMatchObject({ url: page.url, title: page.title, html: '' });
+      expect(sent!.selectionHtml).toBeUndefined();
+      // Else the background would look for them in there.
+      expect(toRequest(read, action)).toMatchObject({ title: 'Article title', tags: [] });
+    }
+    expect(pageFor(start(), 'bookmark')).toBeUndefined();
   });
 });
 
@@ -256,6 +296,23 @@ describe('a save', () => {
   it('that is cancelled is no error', () => {
     const cancelled = withResult(withPress(start(), 'html'), { ok: false, error: 'cancelled' });
     expect(cancelled).toEqual(start());
+  });
+});
+
+describe('a press while another save runs', () => {
+  it('counts only if that one still waits for the page, and is another', () => {
+    const waiting = withPress(start(), 'html');
+    expect(canPress(start(), 'html')).toBe(true);
+    expect(canPress(waiting, 'bookmark')).toBe(true);
+    // A double click
+    expect(canPress(waiting, 'html')).toBe(false);
+    expect(canPress(withPress(waiting, 'bookmark'), 'screenshot')).toBe(false);
+    expect(canPress(withPress(waiting, 'complete'), 'screenshot')).toBe(true);
+    // From here on it does not take long.
+    expect(canPress(withPage(waiting, captured(), found(), OFF), 'bookmark')).toBe(false);
+    const read = withPage(start(), captured(), found(), OFF);
+    expect(canPress(withPress(read, 'html'), 'bookmark')).toBe(false);
+    expect(canPress(withResult(waiting, { ok: true, fileName: 'a' }), 'html')).toBe(true);
   });
 });
 
