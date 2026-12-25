@@ -103,6 +103,15 @@ describe('site access', () => {
     expect(find('saveWholePageAsHtml').disabled).toBe(false);
   });
 
+  it('does not hide that the page itself is empty', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    allow(false);
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: '<p> </p>' });
+    mount();
+    await vi.waitFor(() => expect(message()).toBe('noContentExtracted'));
+    expect(find('grantAccess').hidden).toBe(false);
+  });
+
   it('says so again if the browser refuses to ask', async () => {
     allow(false).mockRejectedValue(new Error('Not allowed here'));
     vi.mocked(readPage).mockRejectedValue(new ClipError('noAccess'));

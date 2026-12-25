@@ -39,7 +39,8 @@ export interface ConvertOptions {
   embedImages: boolean;
   frontMatter: boolean;
   screenshot?: string;
-  browserName: string;
+  /** The program and the browser, as it is written into the file. */
+  createdWith: string;
 }
 
 /**
@@ -217,7 +218,7 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           fitImages: true,
           frontMatter: options.frontMatter,
           tags: options.tags,
-          createdWith: `TagSpaces Web Clipper (${options.browserName})`,
+          createdWith: options.createdWith,
           clippedAt: now().toISOString(),
           screenshot: options.screenshot,
         };

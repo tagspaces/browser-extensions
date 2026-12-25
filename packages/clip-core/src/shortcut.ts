@@ -42,7 +42,9 @@ export function toHtmlBookmark(bookmark: {
   const { url, screenshot, createdWith, clippedAt } = bookmark;
   const title = escapeHtml(bookmark.title.trim() || url);
   const address = escapeHtml(url);
-  const link = (html: string) => (isLinked(url) ? `<a href="${address}">${html}</a>` : html);
+  const target = linkTarget(url);
+  const link = (html: string) =>
+    target ? `<a href="${escapeHtml(target)}">${html}</a>` : html;
   // Twice in the file, as only a script could show the picture that is in the attribute.
   const picture = screenshot && escapeHtml(screenshot);
   const metadata = [
@@ -69,11 +71,13 @@ ${picture ? `${link(`<img src="${picture}" alt="${title}">`)}\n` : ''}</body>
 `;
 }
 
-function isLinked(url: string): boolean {
+/** What was checked is also what is linked, not the text it was read from. */
+function linkTarget(url: string): string | undefined {
   try {
-    return LINKED_PROTOCOLS.includes(new URL(url).protocol);
+    const { protocol, href } = new URL(url);
+    return LINKED_PROTOCOLS.includes(protocol) ? href : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 

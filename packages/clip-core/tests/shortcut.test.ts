@@ -45,6 +45,11 @@ describe('toHtmlBookmark', () => {
     });
   const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 
+  it('links to the address as it was checked, not as it was written', () => {
+    const doc = parse(bookmark({ url: ' HTTPS://e.com/a b\t' }));
+    expect(doc.querySelector('h1 a')!.getAttribute('href')).toBe('https://e.com/a%20b');
+  });
+
   it('has the title as a link, the address as text and the picture as a link', () => {
     const html = bookmark({ screenshot: PICTURE });
     expect(html).toMatch(/^<!DOCTYPE html>\n/);
@@ -85,7 +90,8 @@ describe('toHtmlBookmark', () => {
   it.each(['http://e.com/', 'HTTPS://e.com/', 'file:///a/b.html', 'ftp://e.com/a'])(
     'links to %s',
     (url) => {
-      expect(parse(bookmark({ url })).querySelector('h1 > a')!.getAttribute('href')).toBe(url);
+      const link = parse(bookmark({ url })).querySelector('h1 > a')!;
+      expect(link.getAttribute('href')).toBe(new URL(url).href);
     },
   );
 
@@ -118,7 +124,8 @@ describe('toHtmlBookmark', () => {
     expect(doc.body.getAttribute('data-sourceurl')).toBe(url);
     expect(doc.querySelectorAll('img')).toHaveLength(1);
     expect(doc.querySelector('script, [onerror], [onclick], meta[http-equiv]')).toBeNull();
-    for (const link of doc.querySelectorAll('a')) expect(link.getAttribute('href')).toBe(url);
+    const target = new URL(url).href;
+    for (const link of doc.querySelectorAll('a')) expect(link.getAttribute('href')).toBe(target);
   });
 
   it('does not let a title pass for the picture, which TagSpaces finds by this text', () => {

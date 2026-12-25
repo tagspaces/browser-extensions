@@ -80,7 +80,7 @@ const options = (more: Partial<ConvertOptions> = {}): ConvertOptions => ({
   tags: [],
   embedImages: true,
   frontMatter: false,
-  browserName: 'Chrome',
+  createdWith: 'TagSpaces Web Clipper (Chrome)',
   ...more,
 });
 const text = (url: string) => blobs.get(url)!.text();

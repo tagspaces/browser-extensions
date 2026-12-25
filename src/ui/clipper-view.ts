@@ -351,7 +351,12 @@ function createPreview(box: HTMLElement, frame: HTMLIFrameElement) {
   function showMessage({ page, notice }: ClipperState): void {
     // Firefox can show a page without access to its site, but then lacks the images.
     const onlyImages = page && notice === 'noAccess';
-    const text = onlyImages ? t('noticeImagesNoAccess') : notice ? REASONS[notice]() : problem;
+    // Nothing to show at all is worse than that.
+    const text = onlyImages
+      ? problem || t('noticeImagesNoAccess')
+      : notice
+        ? REASONS[notice]()
+        : problem;
     // Reading it again every time would be a nuisance with a screen reader.
     if (reason.textContent !== text) reason.textContent = text;
     // Not `hidden`: screen readers only read out what changes in a place they know.

@@ -88,7 +88,7 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
     embedImages: settings.enableImageDataUrl,
     frontMatter: settings.enableFrontMatter,
     screenshot,
-    browserName: browserName(),
+    createdWith: createdWith(),
   });
   return writeFile(job, file, name);
 }
@@ -110,9 +110,8 @@ async function makeBookmark(
     workspace.putFile({ base64: await toBase64(new Blob([content])), mime: '', extension });
   // Firefox refuses every file name that ends in .url.
   if (import.meta.env.BROWSER !== 'firefox') return put(toUrlShortcut(bookmark), 'url');
-  const createdWith = `TagSpaces Web Clipper (${browserName()})`;
   const clippedAt = new Date().toISOString();
-  return put(toHtmlBookmark({ ...bookmark, createdWith, clippedAt }), 'html');
+  return put(toHtmlBookmark({ ...bookmark, createdWith: createdWith(), clippedAt }), 'html');
 }
 
 /** An MHTML file, or in Firefox a PDF. */
@@ -261,7 +260,11 @@ async function takePicture(
   return picture;
 }
 
-/** As it is written into saved pages. */
+/** The program and the browser, as saved pages and bookmarks name them. */
+function createdWith(): string {
+  return `TagSpaces Web Clipper (${browserName()})`;
+}
+
 function browserName(): string {
   if (import.meta.env.BROWSER === 'firefox') return 'Firefox';
   if (import.meta.env.BROWSER === 'safari') return 'Safari';

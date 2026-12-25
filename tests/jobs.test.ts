@@ -367,7 +367,7 @@ describe('bookmark', () => {
     expect(new Date(scrappedon!).toISOString()).toBe(scrappedon);
     expect(screenshot).toBe(SHOT);
     expect(full!.querySelector('h1 > a')!.textContent).toBe('How to keep web pages');
-    expect(full!.querySelector('h1 > a')!.getAttribute('href')).toBe('https://e.com/猫');
+    expect(full!.querySelector('h1 > a')!.getAttribute('href')).toBe('https://e.com/%E7%8C%AB');
     expect(full!.querySelector('a > img')!.getAttribute('src')).toBe(SHOT);
     expect(plain!.querySelector('h1 > a')).not.toBeNull();
     expect(parts.saved[2]!.content).not.toContain('data:image');
