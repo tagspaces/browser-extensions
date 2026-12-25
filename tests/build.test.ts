@@ -57,8 +57,22 @@ describe.each(['chrome', 'firefox', 'safari'])('%s build', (target) => {
     expect(manifest(target).host_permissions).toEqual(HOSTS[target]));
 });
 
-it('Chrome background has no conversion libraries', () =>
-  expect(readFileSync('build/chrome/background.js', 'utf8')).not.toContain('DOMPurify'));
+// Text of each library that minifying keeps. Finding it in the hidden page proves that.
+it.each([
+  ['DOMPurify', 'uponSanitizeElement'],
+  ['Readability', 'readability-page-1'],
+  ['Turndown', 'blankReplacement'],
+])('Chrome has %s in the hidden page, not in the background', (_library, text) => {
+  const page = readFileSync('build/chrome/offscreen.html', 'utf8');
+  const scripts = Array.from(page.matchAll(/(?:src|href)="(\/[^"]+\.js)"/g), ([, path]) =>
+    readFileSync(`build/chrome${path}`, 'utf8'),
+  );
+  expect(scripts.join('\n')).toContain(text);
+
+  const background = readFileSync('build/chrome/background.js', 'utf8');
+  expect(background).toContain('offscreen.html'); // it does use the workspace
+  expect(background).not.toContain(text);
+});
 
 it('keeps the Firefox ID and minimum versions', () => {
   expect(manifest('firefox').browser_specific_settings.gecko).toMatchObject({

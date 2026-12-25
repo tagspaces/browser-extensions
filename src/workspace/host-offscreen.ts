@@ -16,5 +16,41 @@
  *
  */
 
+
 // Runs the conversion workspace in a hidden offscreen page (Chrome).
-export {};
+import { browser } from 'wxt/browser';
+import { connectWorkspace, requestClose } from './rpc';
+import type { Workspace } from './workspace';
+
+let opening: Promise<void> | undefined;
+
+// Chrome allows one hidden page, so calls made while it opens wait for the same one.
+function ensureOpen(): Promise<void> {
+  opening ??= open().finally(() => (opening = undefined));
+  return opening;
+}
+
+async function open(): Promise<void> {
+  const contexts = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+  if (contexts.length) return;
+  await browser.offscreen.createDocument({
+    url: 'offscreen.html',
+    reasons: ['DOM_PARSER', 'BLOBS'],
+    justification: 'Converts web pages to files, which needs a DOM.',
+  });
+}
+
+const workspace = connectWorkspace(ensureOpen);
+
+/** Every call opens the hidden page if necessary. */
+export function getWorkspace(): Workspace {
+  return workspace;
+}
+
+/**
+ * The hidden page closes itself. `offscreen.closeDocument` would not do: it could
+ * hit a page that has been opened again in the meantime.
+ */
+export async function closeWorkspaceIfIdle(): Promise<void> {
+  await requestClose();
+}

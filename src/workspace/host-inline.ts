@@ -16,5 +16,21 @@
  *
  */
 
+
 // Runs the conversion workspace inside the background page (Firefox, Safari).
-export {};
+import { serveWorkspace } from './rpc';
+import { createWorkspace, type Workspace } from './workspace';
+
+let workspace: Workspace | undefined;
+
+/** The first call also starts answering the popup, so make it when the background starts. */
+export function getWorkspace(): Workspace {
+  if (!workspace) {
+    workspace = createWorkspace({ fetch, now: () => new Date() });
+    serveWorkspace(workspace);
+  }
+  return workspace;
+}
+
+/** Nothing to do: there is no page of its own. */
+export async function closeWorkspaceIfIdle(): Promise<void> {}

@@ -16,6 +16,25 @@
  *
  */
 
-import { defineBackground } from 'wxt/utils/define-background';
 
-export default defineBackground(() => {});
+import { getWorkspace } from '#workspace-host';
+import { browser } from 'wxt/browser';
+import { defineBackground } from 'wxt/utils/define-background';
+import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
+
+export default defineBackground(() => {
+  const workspace = getWorkspace();
+
+  browser.runtime.onMessage.addListener((received: unknown, sender, respond) => {
+    const message = received as BackgroundMessage | null;
+    if (message?.target !== 'background' || !isOwnMessage(sender)) return;
+    if (message.type === 'open-workspace') {
+      // Any call opens it. If that fails, the caller's own call will report it.
+      void workspace.isIdle().then(
+        () => respond(),
+        () => respond(),
+      );
+      return true;
+    }
+  });
+});
