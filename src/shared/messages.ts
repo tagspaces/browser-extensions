@@ -17,14 +17,16 @@
  */
 
 import { browser } from 'wxt/browser';
-import type { ClipRequest } from './types';
+import type { CapturedPage, ClipRequest } from './types';
 
 /** Messages to the background. Every message has a target. */
 export type BackgroundMessage =
-  // answered with a JobResult
-  | { target: 'background'; type: 'run'; request: ClipRequest }
+  // Answered with a JobResult. `page` is what to save, if the workspace does not have it.
+  | { target: 'background'; type: 'run'; request: ClipRequest; page?: CapturedPage }
   | { target: 'background'; type: 'open-workspace' }
-  | { target: 'background'; type: 'clear-error' };
+  | { target: 'background'; type: 'clear-error' }
+  // Not answered: that it arrives is enough.
+  | { target: 'background'; type: 'stay-awake' };
 
 /**
  * Whether a page of this extension or its background sent the message. Scripts

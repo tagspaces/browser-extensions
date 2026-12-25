@@ -73,3 +73,13 @@ it('sets the address of the uninstall survey when installed, not when updated', 
   await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never);
   expect(setUninstallURL).toHaveBeenCalledWith('https://www.tagspaces.org/uninstallsurvey/');
 });
+
+it('hands the page in the message on to the job', async () => {
+  const runJob = vi.fn(async () => ({ ok: true, fileName: 'Name.html' }));
+  vi.doMock('../src/background/jobs', () => ({ runJob }));
+  const { send } = await startInSafari();
+  vi.doUnmock('../src/background/jobs');
+  const page = { html: '<p>x</p>', url: 'https://e.com/', title: 'T' };
+  expect(await send({ ...RUN, page })).toEqual({ ok: true, fileName: 'Name.html' });
+  expect(runJob).toHaveBeenCalledWith(RUN.request, undefined, page);
+});

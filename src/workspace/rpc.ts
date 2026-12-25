@@ -45,6 +45,7 @@ type Outcome = { value?: unknown; error?: { message: string; code?: ClipErrorCod
 // A record, so that a method missing here is a type error.
 const METHODS: Record<keyof Workspace, true> = {
   putPage: true,
+  keep: true,
   getPage: true,
   inspect: true,
   convert: true,

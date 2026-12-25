@@ -47,7 +47,10 @@ export interface ConvertOptions {
  * argument and result is plain JSON, as calls may come from another page.
  */
 export interface Workspace {
+  /** Holds a page, but gives it up if nothing is done with it for 5 minutes. */
   putPage(page: CapturedPage): Promise<string>;
+  /** Puts off when a page is given up. Unknown IDs are ignored. */
+  keep(id: string): Promise<void>;
   getPage(id: string): Promise<CapturedPage>;
   inspect(id: string): Promise<PageInspection>;
   convert(id: string, options: ConvertOptions): Promise<ReadyFile>;
@@ -118,9 +121,11 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
 
 // For one image, from the request to the end of its content.
 const IMAGE_TIMEOUT = 30_000;
-// The background may have been stopped in the middle of a capture. Between two parts
-// it can only wait for a page that does not answer, which takes half a minute.
-const STITCH_TIMEOUT = 5 * 60_000;
+// How long pages and stitches stay without being used. The popup may have closed before
+// it said what to do with its page, or the background may have been stopped in the middle
+// of a capture. Between two parts of a picture it can only wait for a page that does not
+// answer, which takes half a minute. A job keeps its page itself.
+const UNUSED_TIMEOUT = 5 * 60_000;
 
 export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Workspace {
   const { fetch, now } = deps;
@@ -158,29 +163,32 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
 
   const addPicture = ({ blob, extension, mime }: Encoded) => addFile(blob, extension, mime);
 
-  function discardStitch(id: string): void {
+  /** Frees a page or a stitch. */
+  function discard(id: string): void {
     clearTimeout(expiries.get(id));
     expiries.delete(id);
+    pages.delete(id);
     stitches.get(id)?.discard();
     stitches.delete(id);
   }
 
-  /** Gives the stitch up if nothing is done with it for a while. */
-  function expireStitch(id: string): void {
+  /** Gives a page or a stitch up if nothing is done with it for a while from now on. */
+  function expire(id: string): void {
     clearTimeout(expiries.get(id));
     // It may have been released meanwhile.
-    if (stitches.has(id)) expiries.set(id, setTimeout(() => discardStitch(id), STITCH_TIMEOUT));
+    if (pages.has(id) || stitches.has(id))
+      expiries.set(id, setTimeout(() => discard(id), UNUSED_TIMEOUT));
   }
 
-  /** Works on a stitch, which does not expire meanwhile. */
-  const withStitch = <T>(id: string, work: (held: Stitch) => Promise<T>) =>
+  /** Works on a page or a stitch, which does not expire meanwhile. */
+  const using = <H, T>(id: string, find: (id: string) => H, work: (held: H) => Promise<T>) =>
     busy(async () => {
-      const held = stitch(id);
+      const held = find(id);
       clearTimeout(expiries.get(id));
       try {
         return await work(held);
       } finally {
-        expireStitch(id);
+        expire(id);
       }
     });
 
@@ -194,13 +202,14 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     async putPage(captured) {
       const id = crypto.randomUUID();
       pages.set(id, captured);
+      expire(id);
       return id;
     },
-    getPage: async (id) => page(id),
-    inspect: async (id) => inspectPage(page(id)),
+    keep: async (id) => expire(id),
+    getPage: (id) => using(id, page, async (held) => held),
+    inspect: (id) => using(id, page, async (held) => inspectPage(held)),
     convert: (id, options) =>
-      busy(async () => {
-        const source = page(id);
+      using(id, page, async (source) => {
         const clip: ClipOptions = {
           fetchImage: embeddableImage,
           content: options.content,
@@ -246,19 +255,18 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     async beginStitch(size) {
       const id = crypto.randomUUID();
       stitches.set(id, createStitch(size));
-      expireStitch(id);
+      expire(id);
       return id;
     },
-    addTile: (id, dataUrl, y) => withStitch(id, (held) => held.add(dataUrl, y)),
+    addTile: (id, dataUrl, y) => using(id, stitch, (held) => held.add(dataUrl, y)),
     finishStitch: (id, format, quality) =>
-      withStitch(id, async (held) => {
+      using(id, stitch, async (held) => {
         const ready = addPicture(await held.encode(format, quality));
-        discardStitch(id);
+        discard(id);
         return ready;
       }),
     async release(id) {
-      pages.delete(id);
-      discardStitch(id);
+      discard(id);
       const held = files.get(id);
       if (!held) return;
       URL.revokeObjectURL(held.ready.url);

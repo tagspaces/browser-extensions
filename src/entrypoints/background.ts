@@ -39,7 +39,7 @@ export default defineBackground(() => {
     if (message?.target !== 'background' || !isOwnMessage(sender)) return;
     switch (message.type) {
       case 'run':
-        void runJob(message.request).then(respond);
+        void runJob(message.request, undefined, message.page).then(respond);
         return true;
       case 'open-workspace':
         // Any call opens it. If that fails, the caller's own call will report it.

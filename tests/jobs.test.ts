@@ -916,3 +916,62 @@ it('keeps the background alive while a job runs, and only then', async () => {
   vi.advanceTimersByTime(60_000);
   expect(ping).toHaveBeenCalledTimes(pings);
 });
+
+it('keeps its page however long the job waits, and only then', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+  vi.spyOn(browser.runtime, 'getPlatformInfo').mockImplementation((async () => ({})) as never);
+  const picture = Promise.withResolvers<string>();
+  vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation((() => picture.promise) as never);
+  const parts = fakeParts();
+  openPage(ARTICLE);
+  const page = { html: ARTICLE, url: 'https://e.com/a/page.html', title: 'Read before' };
+  const captured = { id: await parts.workspace.putPage(page), kind: 'page' } as const;
+  // As if the capture had to wait for its turn
+  vi.mocked(browser.tabs.get).mockImplementationOnce((async () => {
+    await new Promise((resolve) => setTimeout(resolve, 900_000));
+    return { id: 7, windowId: 3, active: true, incognito: false, url: page.url };
+  }) as never);
+  const job = runJob(request({ captured }), parts);
+  await vi.advanceTimersByTimeAsync(900_000);
+  picture.resolve(SHOT);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect((await job).ok).toBe(true);
+  expect(parts.idleWhenClosing).toEqual([true]);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+describe('a page sent along', () => {
+  const page: CapturedPage = {
+    html: '<html><body><p>From the popup</p></body></html>',
+    url: 'https://e.com/a/page.html',
+    title: 'Read before',
+  };
+
+  it('is saved like one the workspace holds, and freed', async () => {
+    const parts = fakeParts();
+    const { run } = openPage(ARTICLE);
+    const result = await runJob(request({}), parts, page);
+    expect(result).toEqual({ ok: true, fileName: 'Read before.html' });
+    expect(parts.saved[0]!.content).toContain('<p>From the popup</p>');
+    expect(run).not.toHaveBeenCalled();
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('shows that the tab went on', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE, { url: 'https://e.com/next' });
+    const result = await runJob(request({ action: 'complete' }), parts, page);
+    expect(result).toEqual({ ok: false, error: 'tabChanged' });
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('gives an error if the workspace cannot take it', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    parts.workspace.putPage = async () => {
+      throw new Error('The workspace did not answer');
+    };
+    expect(await runJob(request({}), parts, page)).toEqual({ ok: false, error: 'convertFailed' });
+    expect(parts.closeWorkspaceIfIdle).toHaveBeenCalledTimes(1);
+  });
+});

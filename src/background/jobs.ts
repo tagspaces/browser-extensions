@@ -19,7 +19,7 @@
 import { closeWorkspaceIfIdle, getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { loadSettings } from '../shared/settings';
-import { ClipError, type ClipRequest, type JobResult } from '../shared/types';
+import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../shared/types';
 import type { Workspace } from '../workspace/workspace';
 import { getWriter, type Writer } from '../writer/writer';
 import { ACTIONS } from './actions';
@@ -31,16 +31,25 @@ export interface JobParts {
   writer: Writer;
 }
 
-/** Saves what is asked for. Never rejects. */
+/** Saves what is asked for, of the page sent along if there is one. Never rejects. */
 export async function runJob(
   request: ClipRequest,
   parts: JobParts = { workspace: getWorkspace(), closeWorkspaceIfIdle, writer: getWriter() },
+  page?: CapturedPage,
 ): Promise<JobResult> {
-  const letSleep = keepAwake();
   // What the workspace holds for this job
   const held = new Set<string>();
   if (request.captured) held.add(request.captured.id);
+  const letSleep = keepAwake(() => {
+    // It may have to wait for its turn longer than the workspace waits for it.
+    for (const id of held) void parts.workspace.keep(id).catch(() => {});
+  });
   try {
+    if (page) {
+      const id = await parts.workspace.putPage(page);
+      held.add(id);
+      request = { ...request, captured: { id, kind: 'page' } };
+    }
     return await save(request, parts, held);
   } catch (error) {
     // The result only has a code.
@@ -68,9 +77,15 @@ async function releaseAll(held: Set<string>, workspace: Workspace): Promise<void
 // browser. So does Firefox, and pages, files and their addresses are lost with it.
 const CALL_EVERY = 20_000;
 
-/** Keeps the background running until the returned function is called. */
-function keepAwake(): () => void {
-  const timer = setInterval(() => void browser.runtime.getPlatformInfo(), CALL_EVERY);
+/**
+ * Keeps the background running until the returned function is called, and does
+ * `also` from time to time.
+ */
+function keepAwake(also: () => void): () => void {
+  const timer = setInterval(() => {
+    void browser.runtime.getPlatformInfo();
+    also();
+  }, CALL_EVERY);
   return () => clearInterval(timer);
 }
 

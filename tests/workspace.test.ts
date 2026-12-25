@@ -289,3 +289,55 @@ describe('release', () => {
     expect(await workspace.isIdle()).toBe(true);
   });
 });
+
+describe('a page that nobody uses', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('is gone after 5 minutes, and the workspace is idle then', async () => {
+    const { workspace } = start();
+    const id = await workspace.putPage(page('<p>x</p>'));
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await workspace.isIdle()).toBe(true);
+    await expect(workspace.getPage(id)).rejects.toThrow(id);
+  });
+
+  it.each(['getPage', 'inspect', 'keep'] as const)('stays longer after %s', async (use) => {
+    const { workspace } = start();
+    const id = await workspace.putPage(page('<p>x</p>'));
+    await vi.advanceTimersByTimeAsync(299_000);
+    await workspace[use](id);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await workspace.isIdle()).toBe(true);
+  });
+
+  it('stays while it is converted, however long that takes', async () => {
+    const answer = Promise.withResolvers<Response>();
+    const { workspace } = start(() => answer.promise);
+    const id = await workspace.putPage(page('<img src="i.png">'));
+    const converted = workspace.convert(id, options());
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect((await workspace.getPage(id)).html).toBe('<img src="i.png">');
+    answer.resolve(image());
+    // jsdom reads files with timers.
+    await vi.advanceTimersByTimeAsync(1_000);
+    await workspace.release((await converted).id);
+    await workspace.release(id);
+    expect(await workspace.isIdle()).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('does not take files with it, nor does keeping bring anything back', async () => {
+    const { workspace } = start();
+    const file = await workspace.putFile({ base64: 'QUI=', mime: 'image/png', extension: 'png' });
+    await vi.advanceTimersByTimeAsync(400_000);
+    await workspace.keep(file.id);
+    await workspace.keep('unknown');
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await workspace.describeFile(file.id)).toEqual(file);
+  });
+});
