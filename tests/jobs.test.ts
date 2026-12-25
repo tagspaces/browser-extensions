@@ -989,6 +989,14 @@ describe('result', () => {
     expect(parts.idleWhenClosing).toEqual([true]);
   });
 
+  it('is tabChanged if the tab was closed before anything was read', async () => {
+    const parts = fakeParts();
+    vi.spyOn(browser.tabs, 'get').mockRejectedValue(new Error('No tab with id: 7.'));
+    for (const action of ['html', 'bookmark'] as const)
+      expect(await runJob(request({ action }), parts)).toEqual({ ok: false, error: 'tabChanged' });
+    expect(parts.saved).toEqual([]);
+  });
+
   it('is saveFailed if the file cannot be written', async () => {
     const parts = fakeParts(async () => {
       throw new ClipError('saveFailed');

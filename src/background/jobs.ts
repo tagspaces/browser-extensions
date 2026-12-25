@@ -111,7 +111,7 @@ async function save(
   const tab = await browser.tabs.get(request.source.tabId).catch((error: unknown) => {
     // Not needed for a page that was read before.
     if (captured) return undefined;
-    throw error;
+    throw new ClipError('tabChanged', error);
   });
   // What was captured has its own address, and is checked where the tab is needed for it.
   if (request.url !== undefined && !request.captured && !isSamePage(tab?.url, request.url))
