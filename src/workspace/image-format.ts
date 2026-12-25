@@ -38,9 +38,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/x-png': 'png',
 };
 
-// What servers send if they don't know. The last one is the default of Amazon S3.
-const UNKNOWN = ['', 'application/octet-stream', 'binary/octet-stream'];
-
 // The first bytes, one character each
 const BEGINNINGS: [RegExp, string][] = [
   [/^\x89PNG\r\n/, 'image/png'],
@@ -62,15 +59,14 @@ const BEGINNINGS: [RegExp, string][] = [
 const BEGINNING_LENGTH = 4096;
 
 /**
- * The format of an image by the type it came with, or by its first bytes if that says
- * nothing. Undefined for anything that is no image.
+ * The format of an image by its first bytes, or by the type it came with if they say
+ * nothing: servers are often wrong. Undefined for anything that is no image.
  */
 export async function imageFormat(
   content: Blob,
 ): Promise<{ mime: string; extension: string } | undefined> {
-  let mime: string | undefined = content.type.split(';')[0]!.trim().toLowerCase();
-  if (UNKNOWN.includes(mime)) mime = await recognize(content);
-  if (!mime || !Object.hasOwn(EXTENSIONS, mime)) return undefined;
+  const mime = (await recognize(content)) ?? content.type.split(';')[0]!.trim().toLowerCase();
+  if (!Object.hasOwn(EXTENSIONS, mime)) return undefined;
   return { mime, extension: EXTENSIONS[mime]! };
 }
 

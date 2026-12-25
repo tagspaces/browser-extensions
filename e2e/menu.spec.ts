@@ -285,6 +285,8 @@ test.describe('an image', () => {
           return answer(response, 'image/webp', WEBP);
         case '/raw.bin':
           return answer(response, 'application/octet-stream', PNG);
+        case '/photo.v2.png':
+          return answer(response, 'text/html', PNG);
         case '/untyped':
           return answer(response, undefined, PNG);
         case '/private/M%C3%BCnchen%20%E7%8C%AB.png':
@@ -316,6 +318,7 @@ test.describe('an image', () => {
     ['that needs a login', '/private/M%C3%BCnchen%20%E7%8C%AB.png', 'München 猫.png', PNG],
     ['whose type the server does not know', '/raw.bin', 'raw.png', PNG],
     ['without a type', '/untyped', 'untyped.png', PNG],
+    ['that is said to be a web page', '/photo.v2.png', 'photo.v2.png', PNG],
   ] as const)
     test(`is saved ${what}`, async ({ context, worker }) => {
       const page = await open(context);

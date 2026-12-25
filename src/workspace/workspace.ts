@@ -180,9 +180,10 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     const signal = AbortSignal.any([limit, AbortSignal.timeout(IMAGE_TIMEOUT)]);
     const response = await fetch(url, { signal });
     const content = await response.blob();
-    if (content.type.startsWith('image/')) return toDataUrl(content);
     const format = await imageFormat(content);
-    return format ? toDataUrl(new Blob([content], { type: format.mime })) : null;
+    if (format) return toDataUrl(new Blob([content], { type: format.mime }));
+    // A format that is not known here. The page showed it, so the browser may know it.
+    return content.type.startsWith('image/') ? toDataUrl(content) : null;
   };
 
   return {

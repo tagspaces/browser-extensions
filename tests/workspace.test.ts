@@ -234,14 +234,22 @@ describe('convert', () => {
     });
   });
 
-  it.each(['', 'application/octet-stream'])('embeds an image that comes as "%s"', async (type) => {
+  it.each(['', 'application/octet-stream', 'text/plain', 'text/html', 'image/webp'])('embeds an image that comes as "%s"', async (type) => {
     const { workspace } = start(async (url) =>
-      String(url).endsWith('page') ? image(type, 200, '<!DOCTYPE html><p>Log in</p>') : image(type, 200, PNG_START),
+      String(url).endsWith('page')
+        ? image(type.replace('image/webp', ''), 200, '<!DOCTYPE html><p>Log in</p>')
+        : image(type, 200, PNG_START),
     );
     const id = await workspace.putPage(page('<img src="a"><img src="page">'));
     const html = await text((await workspace.convert(id, options())).url);
     expect(html).toContain('src="data:image/png;base64,');
     expect(html).toContain('src="https://e.com/a/page"');
+  });
+
+  it('embeds an image in a format that is not known, as the page showed it', async () => {
+    const { workspace } = start(async () => image('image/x-new', 200, '...'));
+    const id = await workspace.putPage(page('<img src="a">'));
+    expect(await text((await workspace.convert(id, options())).url)).toContain('src="data:image/x-new;base64,');
   });
 
   it('keeps two jobs apart', async () => {
@@ -312,11 +320,11 @@ describe('files', () => {
 
 describe('fetchImage', () => {
   it('saves an image under its real type, using the login of the site', async () => {
-    const { workspace, fetch } = start(async () => image('image/webp'));
+    const { workspace, fetch } = start(async () => image('image/webp', 200, 'RIFF....WEBPVP8 '));
     const file = await workspace.fetchImage('https://e.com/photo.png');
     expect(file.extension).toBe('webp');
     expect(blobs.get(file.url)!.type).toBe('image/webp');
-    expect((await workspace.getFile(file.id)).base64).toBe(PNG_BASE64);
+    expect((await workspace.getFile(file.id)).base64).toBe(btoa('RIFF....WEBPVP8 '));
     expect(urls(fetch)).toEqual(['https://e.com/photo.png']);
     expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'include' });
   });
@@ -327,8 +335,8 @@ describe('fetchImage', () => {
     ['image/svg+xml; charset=utf-8', 'svg'],
     ['image/vnd.microsoft.icon', 'ico'],
     ['IMAGE/PNG', 'png'],
-  ])('%s becomes .%s', async (type, extension) => {
-    const { workspace } = start(async () => image(type));
+  ])('%s becomes .%s if the content does not tell', async (type, extension) => {
+    const { workspace } = start(async () => image(type, 200, '...'));
     expect((await workspace.fetchImage('https://e.com/i')).extension).toBe(extension);
   });
 
@@ -343,8 +351,8 @@ describe('fetchImage', () => {
     ['ico', 'image/x-icon', '\0\0\x01\0\x01\0'],
     ['svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
     ['svg', 'image/svg+xml', '\ufeff<?xml version="1.0"?>\n<!-- Made by <svg> -->\n<!DOCTYPE svg PUBLIC "x" "y">\n<svg>'],
-  ])('recognizes .%s if the server gives no type', async (extension, mime, content) => {
-    for (const type of ['', 'application/octet-stream', 'binary/octet-stream']) {
+  ])('recognizes .%s, whatever the server says', async (extension, mime, content) => {
+    for (const type of ['', 'application/octet-stream', 'text/plain', 'text/html', 'image/tiff']) {
       const { workspace } = start(async () => image(type, 200, content));
       const file = await workspace.fetchImage('https://e.com/i');
       expect(file.extension).toBe(extension);
@@ -358,9 +366,11 @@ describe('fetchImage', () => {
     ['another film format', '\0\0\0\x1cftypisom\0\0\0\0mp41avc1'],
     ['a text', 'BMW is a car'],
     ['nothing', ''],
-  ])('does not take %s without a type for an image', async (_name, content) => {
-    const { workspace } = start(async () => image('', 200, content));
-    await expect(workspace.fetchImage('https://e.com/i.png')).rejects.toThrow('imageFailed');
+  ])('does not take %s for an image', async (_name, content) => {
+    for (const type of ['', 'text/html; charset=utf-8']) {
+      const { workspace } = start(async () => image(type, 200, content));
+      await expect(workspace.fetchImage('https://e.com/i.png')).rejects.toThrow('imageFailed');
+    }
   });
 
   it('is quick with a file that is made to be slow', async () => {
@@ -372,8 +382,8 @@ describe('fetchImage', () => {
 
   it.each<[string, Fetch]>([
     ['status 403', async () => image('image/png', 403)],
-    ['a web page', async () => image('text/html')],
-    ['a type that is no image format', async () => image('image/../exe')],
+    ['a web page', async () => image('text/html', 200, '<!DOCTYPE html>')],
+    ['a type that is no image format', async () => image('image/../exe', 200, 'MZ')],
     ['no connection', async () => Promise.reject(new TypeError('Failed to fetch'))],
     ['headers that never come', hanging('headers')],
     ['a body that never comes', hanging('body')],
