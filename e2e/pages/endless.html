@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Endless page</title>
+    <style>
+      body { margin: 0; }
+      section { height: 800px; }
+    </style>
+  </head>
+  <body>
+    <section style="background: rgb(40, 100, 200)">One</section>
+    <section style="background: rgb(80, 100, 200)">Two</section>
+    <section style="background: rgb(120, 100, 200)">Three</section>
+    <script>
+      // As endless articles do. With ?by=entry the second part gets a history entry.
+      const by = new URLSearchParams(location.search).get('by');
+      let shown = 0;
+      addEventListener('scroll', () => {
+        const part = Math.floor(scrollY / 700);
+        if (part === shown) return;
+        shown = part;
+        if (by === 'entry') history.pushState(null, '', `?page=${part}`);
+        else history.replaceState(null, '', by === 'route' ? `#/s${part}` : `?page=${part}`);
+      });
+    </script>
+  </body>
+</html>

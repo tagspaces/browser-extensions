@@ -40,12 +40,24 @@ let endPort: (() => void)[];
 
 /** Runs in the page before each script there. */
 let beforeScript: () => void;
+/** The page's own address, and how many pages its tab has been to. */
+let address: string;
+let entries: number;
 
 const run = (func: (...args: unknown[]) => unknown, args: unknown[]) => {
   const page = { runtime: { onConnect: { addListener, removeListener: () => {} } } };
   // From its text, as the browser does it.
-  return new Function('chrome', 'args', `return (${func.toString()})(...args)`)(page, args);
+  return new Function(
+    'chrome', 'location', 'history', 'args', `return (${func.toString()})(...args)`,
+  )(page, { href: address }, { length: entries }, args);
 };
+/** The page changes its own address, as endless articles do. */
+const rewrite = (url: string) => void (address = tabs[7]!.url = url);
+/** The tab goes to another page, which knows nothing of the capture. */
+function goOn() {
+  rewrite('https://e.com/next');
+  delete (globalThis as { tagSpacesCapture?: object }).tagSpacesCapture;
+}
 let connected: ((port: object) => void)[];
 const addListener = (listener: (port: object) => void) => void connected.push(listener);
 
@@ -63,8 +75,8 @@ const workspace = () => {
     release: vi.fn(async (id: string) => void held.delete(id)),
   };
 };
-const fullPage = (parts = workspace(), source = SOURCE) =>
-  screenshots.captureFullPage(source, parts as unknown as Workspace);
+const fullPage = (parts = workspace(), url = 'https://e.com/a') =>
+  screenshots.captureFullPage(SOURCE, parts as unknown as Workspace, url);
 
 const codeOf = (work: Promise<unknown>) =>
   work.then(
@@ -97,6 +109,8 @@ beforeEach(async () => {
   endPort = [];
   changed = new Map();
   beforeScript = () => {};
+  address = 'https://e.com/a';
+  entries = 3;
   tabs = {
     7: { windowId: 3, active: true, url: 'https://e.com/a' },
     8: { windowId: 4, active: true, url: 'https://e.com/b' },
@@ -314,8 +328,62 @@ describe('the whole page', () => {
     vi.stubGlobal('scrollTo', (to: { top: number }) => scroll(to.top === 340 ? to : { left: 0, top: y++ }));
     const parts = workspace();
     expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
-    expect(captureTab().mock.calls.length).toBeLessThanOrEqual(250);
+    expect(captureTab().mock.calls.length).toBeLessThanOrEqual(251);
     expect(parts.held.size).toBe(0);
+  });
+
+  it('counts its screens as they are taken', async () => {
+    Object.assign(layout, { dpr: 1.1, view: 200, height: 200 + 249 * 199 });
+    const parts = workspace();
+    parts.beginStitch.mockRejectedValue(new Error('Asked for'));
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+    layout.height++;
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('tooLarge');
+  });
+
+  it('is measured right if the browser does not say what scrolls', async () => {
+    // Without a doctype, and with overflow-x on both html and body
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, value: null });
+    vi.stubGlobal('visualViewport', { width: 985, height: 500, scale: 1 });
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1700 });
+    const parts = workspace();
+    await hurry(fullPage(parts));
+    expect(parts.beginStitch.mock.calls).toEqual([[{ width: 985, height: 1700, dpr: 1 }]]);
+    expect(parts.addTile).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['auto', '', '', false],
+    ['scroll', '', '', false],
+    ['hidden', '', '', false],
+    ['clip', '', '', true],
+    // This is what scrolls the window.
+    ['', 'auto', '', true],
+    // But not if html has its own.
+    ['', 'auto', 'hidden', false],
+  ])('leaves sticky elements alone that stick to something inside the page (%s, body %s, html %s)', async (main, body, html, moved) => {
+    document.body.innerHTML = `<main style="overflow-y: ${main}"><div><b id="cell" style="position: sticky"></b></div></main>`;
+    document.body.style.overflowY = body;
+    document.documentElement.style.overflowY = html;
+    const parts = workspace();
+    await hurry(fullPage(parts));
+    document.body.style.overflowY = document.documentElement.style.overflowY = '';
+    expect(parts.addTile.mock.calls[1]![1]).toBe(`picture 500 without ${moved ? 'cell' : ''}`);
+  });
+
+  it('does not jump to the next section of a page with scroll snapping', async () => {
+    const real = globalThis.getComputedStyle;
+    const root = document.documentElement;
+    vi.stubGlobal('getComputedStyle', (element: Element) =>
+      element === root ? { scrollSnapType: 'y mandatory', position: 'static' } : real(element),
+    );
+    root.id = 'root';
+    const work = fullPage();
+    await until('tile 500');
+    expect(changed.get('root')).toEqual({ scrollSnapType: ['none', 'none'] });
+    await hurry(work);
+    root.removeAttribute('id');
+    pageIsRestored();
   });
 
   it('that would take minutes is refused before capturing anything', async () => {
@@ -361,6 +429,139 @@ function hurryLater<T>(work: () => Promise<T>): () => Promise<T> {
   let result: Promise<T> | undefined;
   return () => (result ??= work());
 }
+
+describe('a page that changes its own address', () => {
+  it.each(['?page=', '#/s'])('is captured (%s)', async (part) => {
+    beforeScript = () => rewrite(`https://e.com/a${part}${Math.floor(layout.y / 500)}`);
+    rewrite(`https://e.com/a${part}0`);
+    layout.y = 0;
+    expect(await hurry(codeOf(fullPage(workspace(), address)))).toBe('done');
+    expect(log.filter((entry) => entry.startsWith('tile'))).toHaveLength(4);
+  });
+
+  it('is captured if the browser takes a moment to notice', async () => {
+    beforeScript = () => {
+      // Just after the picture was taken
+      if (!log.at(-1)?.startsWith('capture') || address !== 'https://e.com/a') return;
+      address = 'https://e.com/a?page=2';
+      setTimeout(() => (tabs[7]!.url = address), 60);
+    };
+    expect(await hurry(codeOf(fullPage()))).toBe('done');
+  });
+
+  it('is another page if the tab says so', async () => {
+    const work = codeOf(fullPage());
+    await until('tile 500');
+    tabs[7]!.url = 'https://e.com/next';
+    expect(await hurry(work)).toBe('tabChanged');
+  });
+
+  it('is another page if that can be undone with Back', async () => {
+    const parts = workspace();
+    const work = codeOf(fullPage(parts));
+    await until('tile 500');
+    entries++;
+    rewrite('https://e.com/b');
+    expect(await hurry(work)).toBe('tabChanged');
+    expect(parts.held.size).toBe(0);
+    pageIsRestored();
+  });
+
+  it('keeps the reason for another failure', async () => {
+    const parts = workspace();
+    parts.addTile.mockImplementation(async () => {
+      rewrite('https://e.com/a?page=9');
+      throw new Error('It holds nothing with that ID');
+    });
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+  });
+
+  it('has to be the one asked for', async () => {
+    expect(await hurry(codeOf(fullPage(workspace(), 'https://e.com/before')))).toBe('tabChanged');
+    // The tab went on just before the script came.
+    beforeScript = () => rewrite('https://e.com/next');
+    expect(await hurry(codeOf(fullPage()))).toBe('tabChanged');
+    expect(captureTab()).not.toHaveBeenCalled();
+    pageIsRestored();
+  });
+});
+
+describe('a user who scrolls meanwhile', () => {
+  const times = (moves: number, to: number, when: 'before' | 'while') => {
+    const real = captureTab().getMockImplementation()!;
+    const move = () => {
+      if (layout.y !== 500 || moves-- <= 0) return;
+      layout.y = to;
+    };
+    if (when === 'while')
+      captureTab().mockImplementation(async (windowId) => {
+        const picture = await real(windowId);
+        move();
+        return picture;
+      });
+    else setInterval(move, 100);
+  };
+  const tiles = () => log.filter((entry) => entry.startsWith('tile'));
+  const timers = () => vi.advanceTimersByTimeAsync(20_000);
+
+  it.each([
+    [0, 'before'], [0, 'while'], [1200, 'before'], [1200, 'while'], [200, 'while'],
+  ] as const)('to %i (%s the capture) loses nothing', async (to, when) => {
+    times(2, to, when);
+    const parts = workspace();
+    const work = codeOf(fullPage(parts));
+    await timers();
+    expect(await work).toBe('done');
+    expect(tiles()).toEqual(['tile 0', 'tile 500', 'tile 1000', 'tile 1200']);
+    expect(parts.addTile.mock.calls[1]![1]).toContain('picture 500');
+    pageIsRestored();
+  });
+
+  it('now and then does not end it', async () => {
+    const real = captureTab().getMockImplementation()!;
+    let captures = 0;
+    captureTab().mockImplementation(async (windowId) => {
+      const picture = await real(windowId);
+      // Each screen only succeeds the third time.
+      if (++captures % 3) layout.y = 200;
+      return picture;
+    });
+    expect(await hurry(codeOf(fullPage()))).toBe('done');
+    expect(tiles()).toEqual(['tile 0', 'tile 500', 'tile 1000', 'tile 1200']);
+    expect(captures).toBe(12);
+  });
+
+  it('sideways loses nothing either', async () => {
+    let moves = 1;
+    beforeScript = () => {
+      if (layout.y === 500 && log.at(-1)?.startsWith('capture') && moves-- > 0) layout.x = 80;
+    };
+    expect(await hurry(codeOf(fullPage()))).toBe('done');
+    expect(tiles()).toEqual(['tile 0', 'tile 500', 'tile 1000', 'tile 1200']);
+    expect(captureTab()).toHaveBeenCalledTimes(5);
+    pageIsRestored();
+  });
+
+  it.each(['before', 'while'] as const)('all the time ends it (%s the capture)', async (when) => {
+    times(99, 1200, when);
+    const parts = workspace();
+    const work = codeOf(fullPage(parts));
+    await timers();
+    expect(await work).toBe('captureFailed');
+    expect(tiles()).toEqual(['tile 0']);
+    expect(captureTab()).toHaveBeenCalledTimes(when === 'while' ? 4 : 1);
+    expect(parts.held.size).toBe(0);
+    pageIsRestored();
+  });
+
+  it('is not what happens on a page that never stops where it should', async () => {
+    // Rows would be missing.
+    vi.stubGlobal('scrollTo', ({ top }: { top: number }) => (layout.y = top && top !== 340 ? top + 100 : top));
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+    expect(parts.addTile).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('the page is restored, and nothing is left in the workspace', () => {
   type Case = [string, () => void, string];
@@ -408,7 +609,7 @@ describe('the page is restored, and nothing is left in the workspace', () => {
 
 describe('a page that goes away', () => {
   it.each([
-    ['another page', () => (tabs[7]!.url = 'https://e.com/next')],
+    ['another page', goOn],
     ['none, as the tab is closed', () => delete tabs[7]],
   ])('gives tabChanged and no other error: %s', async (_, change) => {
     const warn = vi.spyOn(console, 'warn');
@@ -426,7 +627,7 @@ describe('a page that goes away', () => {
     const parts = workspace();
     const real = captureTab().getMockImplementation()!;
     captureTab().mockImplementation(async (windowId) => {
-      if (layout.y === 1200) tabs[7]!.url = 'https://e.com/next';
+      if (layout.y === 1200) goOn();
       return real(windowId);
     });
     expect(await hurry(codeOf(fullPage(parts)))).toBe('tabChanged');

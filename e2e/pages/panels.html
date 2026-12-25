@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page with panels</title>
+    <style>
+      body { margin: 0; background: white; }
+      main, div { overflow: auto; height: 1000px; }
+      header { position: sticky; top: 0; height: 60px; background: rgb(0, 150, 0); }
+      article { height: 3000px; }
+      p { position: relative; display: flex; justify-content: flex-end; margin: 0; width: 3000px; height: 1000px; }
+      b { position: sticky; right: 0; width: 100px; background: rgb(200, 0, 0); }
+    </style>
+  </head>
+  <body>
+    <!-- Both elements are in sight only because they stick to the edge of their panel. -->
+    <main><header>Header</header><article>Text</article></main>
+    <div><p><b>Column</b></p></div>
+    <script>
+      document.querySelector('main').scrollTop = 500;
+    </script>
+  </body>
+</html>

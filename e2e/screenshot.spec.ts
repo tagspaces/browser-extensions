@@ -193,6 +193,101 @@ test.describe('the whole page', () => {
     expect(bands).toEqual([[RED, 60], [WHITE, 940], [GREEN, 60], [WHITE, 1000]]);
   });
 
+  const THIRDS = [['rgb(40,100,200)', 800], ['rgb(80,100,200)', 800], ['rgb(120,100,200)', 800]];
+
+  for (const [by, last] of [['page', '?page=2'], ['route', '#/s2']] as const)
+    test(`may change its own address while it is scrolled (${last})`, async ({
+      context,
+      worker,
+      extensionPage,
+      site,
+    }) => {
+      const page = await context.newPage();
+      await page.goto(site.url(`endless.html?by=${by}`));
+      const source = await sourceOf(worker, page);
+      const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
+      await page.waitForURL((url) => url.href.endsWith(last));
+      expect((await job).ok).toBe(true);
+      const [file] = await savedFiles(worker);
+      expect((await look(extensionPage, file!.content)).bands).toEqual(THIRDS);
+    });
+
+  test('is another one if the page adds a history entry', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('endless.html?by=entry'));
+    const source = await sourceOf(worker, page);
+    const result = await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    expect(result).toEqual({ ok: false, error: 'tabChanged' });
+    expect(await savedFiles(worker)).toEqual([]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+  });
+
+  test('is complete if the browser does not say what scrolls', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('no-doctype.html'));
+    expect(await page.evaluate(() => document.scrollingElement)).toBeNull();
+    const source = await sourceOf(worker, page);
+    await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    const [file] = await savedFiles(worker);
+    const { width, bands } = await look(extensionPage, file!.content);
+    expect(width).toBe(1280);
+    expect(bands).toEqual(THIRDS);
+  });
+
+  test('has what sticks to the edge of a panel', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('panels.html'));
+    const source = await sourceOf(worker, page);
+    await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    const [file] = await savedFiles(worker);
+    const { bands } = await look(extensionPage, file!.content);
+    expect(bands).toEqual([[GREEN, 60], [WHITE, 940], [RED, 1000]]);
+  });
+
+  test('is dimmed by a dialog only on its first screen', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('dialog.html'));
+    const source = await sourceOf(worker, page);
+    await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    const [file] = await savedFiles(worker);
+    const { bands } = await look(extensionPage, file!.content);
+    expect(bands).toEqual([[RED, 720], [WHITE, 1280]]);
+    expect(await page.evaluate(() => document.activeElement!.tagName)).toBe('INPUT');
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+
+  for (const [key, to] of [['Home', 0], ['End', 99_999]] as const)
+    test(`is complete if the user presses ${key} meanwhile`, async ({
+      context,
+      worker,
+      extensionPage,
+      site,
+    }) => {
+      const page = await context.newPage();
+      await page.goto(site.url('tall.html'));
+      const source = await sourceOf(worker, page);
+      const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
+      await page.waitForFunction(() => scrollY >= 720);
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), to);
+      expect((await job).ok).toBe(true);
+      const [file] = await savedFiles(worker);
+      const { bands } = await look(extensionPage, file!.content);
+      expect(bands).toEqual(Array.from({ length: 12 }, (_, band) => [`rgb(${(band + 1) * 20},100,200)`, 200]));
+    });
+
+  test('is given up if the user goes on scrolling', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('tall.html'));
+    const source = await sourceOf(worker, page);
+    const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
+    await page.waitForFunction(() => scrollY >= 720);
+    const wheel = await page.evaluate(() => setInterval(() => scrollBy({ top: 9, behavior: 'instant' }), 50));
+    expect(await job).toEqual({ ok: false, error: 'captureFailed' });
+    await page.evaluate((id) => clearInterval(id), wheel);
+    expect(await savedFiles(worker)).toEqual([]);
+  });
+
   // Chrome cuts a WebP off there, without an error.
   test('is a JPEG if it is too long for WebP', async ({ context, worker, extensionPage, site }) => {
     await set(worker, { screenshotFormat: 'webp' });

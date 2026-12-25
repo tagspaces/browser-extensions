@@ -133,10 +133,12 @@ async function saveFullScreenshot(job: Job): Promise<Outcome> {
   const { source } = job.request;
   const page = await readIfPossible(job);
   const name = await chooseScreenshotName(job, page);
-  await expectPage(source.tabId, page.url);
-  const id = await captureFullPage(source, workspace);
+  // Only the name was needed. If the background is stopped during the capture, nobody
+  // would free the page.
+  await job.releaseHeld();
+  // It checks the page itself, as the address may change while it is scrolled.
+  const id = await captureFullPage(source, workspace, page.url);
   job.held.add(id);
-  await expectPage(source.tabId, page.url);
   const { screenshotFormat, screenshotQuality } = settings;
   return writeFile(job, await workspace.finishStitch(id, screenshotFormat, screenshotQuality), name);
 }

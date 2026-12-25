@@ -73,6 +73,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -208,6 +209,56 @@ describe('a picture of the whole page', () => {
     expect(await done.workspace.isIdle()).toBe(false);
     await done.workspace.release(done.file.id);
     expect(await done.workspace.isIdle()).toBe(true);
+  });
+
+  it('is given up 5 minutes after the last part', async () => {
+    vi.useFakeTimers();
+    const workspace = start();
+    const id = await workspace.beginStitch({ width: 1000, height: 1000, dpr: 1 });
+    await vi.advanceTimersByTimeAsync(299_000);
+    await workspace.addTile(id, PNG, 0);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await workspace.isIdle()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await workspace.isIdle()).toBe(true);
+    expect(canvases[0]!.width).toBe(0);
+
+    // Never while it is encoded, however long that takes
+    const slow = await workspace.beginStitch({ width: 1000, height: 500, dpr: 1 });
+    await workspace.addTile(slow, PNG, 0);
+    const canvas = canvases.at(-1)!;
+    const encode = canvas.convertToBlob.bind(canvas);
+    canvas.convertToBlob = async (options) => {
+      await new Promise((resolve) => setTimeout(resolve, 400_000));
+      expect(canvas.width).toBe(1000);
+      return encode(options);
+    };
+    const finished = workspace.finishStitch(slow, 'png', 90);
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect((await finished).extension).toBe('png');
+    // Nothing goes on for one that is finished or released.
+    expect(vi.getTimerCount()).toBe(0);
+    await workspace.release(await workspace.beginStitch({ width: 1000, height: 500, dpr: 1 }));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('is given up as well if no part came at all', async () => {
+    vi.useFakeTimers();
+    const workspace = start();
+    await workspace.beginStitch({ width: 1000, height: 500, dpr: 1 });
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(await workspace.isIdle()).toBe(true);
+  });
+
+  it('is given up as well if it could not be finished', async () => {
+    vi.useFakeTimers();
+    encodable = [];
+    const workspace = start();
+    const id = await workspace.beginStitch({ width: 1000, height: 500, dpr: 1 });
+    await workspace.addTile(id, PNG, 0);
+    expect(await codeOf(workspace.finishStitch(id, 'png', 90))).toBe('tooLarge');
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(await workspace.isIdle()).toBe(true);
   });
 
   it('is too large if it cannot be encoded, and then still has to be released', async () => {

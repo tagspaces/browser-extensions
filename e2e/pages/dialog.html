@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page with a dialog</title>
+    <style>
+      body { margin: 0; height: 2000px; background: white; }
+      dialog::backdrop { background: rgb(200, 0, 0); }
+    </style>
+  </head>
+  <body>
+    <dialog><input aria-label="Name" /></dialog>
+    <script>
+      document.querySelector('dialog').showModal();
+    </script>
+  </body>
+</html>

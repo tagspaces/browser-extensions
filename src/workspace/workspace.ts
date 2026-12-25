@@ -64,7 +64,10 @@ export interface Workspace {
     format: Settings['screenshotFormat'],
     quality: number,
   ): Promise<ReadyFile>;
-  /** Starts joining pictures. The size is that of the page, in CSS pixels. */
+  /**
+   * Starts joining pictures. The size is that of the page, in CSS pixels. If nothing
+   * more comes for 5 minutes, it is given up.
+   */
   beginStitch(size: { width: number; height: number; dpr: number }): Promise<string>;
   /** Adds the picture of the screen at `y`. They have to come from top to bottom. */
   addTile(id: string, dataUrl: string, y: number): Promise<void>;
@@ -115,12 +118,16 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
 
 // For one image, from the request to the end of its content.
 const IMAGE_TIMEOUT = 30_000;
+// The background may have been stopped in the middle of a capture. Between two parts
+// it can only wait for a page that does not answer, which takes half a minute.
+const STITCH_TIMEOUT = 5 * 60_000;
 
 export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Workspace {
   const { fetch, now } = deps;
   const pages = new Map<string, CapturedPage>();
   const files = new Map<string, { ready: ReadyFile; blob: Blob }>();
   const stitches = new Map<string, Stitch>();
+  const expiries = new Map<string, ReturnType<typeof setTimeout>>();
   let running = 0;
 
   const page = (id: string) => pages.get(id) ?? unknownContent(id);
@@ -152,9 +159,30 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
   const addPicture = ({ blob, extension, mime }: Encoded) => addFile(blob, extension, mime);
 
   function discardStitch(id: string): void {
+    clearTimeout(expiries.get(id));
+    expiries.delete(id);
     stitches.get(id)?.discard();
     stitches.delete(id);
   }
+
+  /** Gives the stitch up if nothing is done with it for a while. */
+  function expireStitch(id: string): void {
+    clearTimeout(expiries.get(id));
+    // It may have been released meanwhile.
+    if (stitches.has(id)) expiries.set(id, setTimeout(() => discardStitch(id), STITCH_TIMEOUT));
+  }
+
+  /** Works on a stitch, which does not expire meanwhile. */
+  const withStitch = <T>(id: string, work: (held: Stitch) => Promise<T>) =>
+    busy(async () => {
+      const held = stitch(id);
+      clearTimeout(expiries.get(id));
+      try {
+        return await work(held);
+      } finally {
+        expireStitch(id);
+      }
+    });
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
   const embeddableImage = async (url: string) => {
@@ -218,12 +246,13 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     async beginStitch(size) {
       const id = crypto.randomUUID();
       stitches.set(id, createStitch(size));
+      expireStitch(id);
       return id;
     },
-    addTile: (id, dataUrl, y) => busy(() => stitch(id).add(dataUrl, y)),
+    addTile: (id, dataUrl, y) => withStitch(id, (held) => held.add(dataUrl, y)),
     finishStitch: (id, format, quality) =>
-      busy(async () => {
-        const ready = addPicture(await stitch(id).encode(format, quality));
+      withStitch(id, async (held) => {
+        const ready = addPicture(await held.encode(format, quality));
         discardStitch(id);
         return ready;
       }),

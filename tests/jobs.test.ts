@@ -526,9 +526,8 @@ describe('screenshot', () => {
     vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation((async () => PNG) as never);
 
   /** A full-page capture whose joined picture is the text "Joined". */
-  function fullPage(parts: ReturnType<typeof fakeParts>, during = () => {}) {
+  function fullPage(parts: ReturnType<typeof fakeParts>) {
     vi.mocked(captureFullPage).mockImplementation(async () => {
-      during();
       // Held like a stitch, which would need a canvas
       return parts.workspace.putPage({ html: '', url: '', title: 'Stitch' });
     });
@@ -603,25 +602,41 @@ describe('screenshot', () => {
     expect(result).toMatchObject({ ok: true, fileName: expect.stringMatching(/^About Version \[screenshot version \d{8}\]\.png$/) });
   });
 
-  it.each(['screenshot', 'fullScreenshot'] as const)('is of the page read before, or of none (%s)', async (action) => {
+  it('is of the page read before, or of none', async () => {
+    const action = 'screenshot';
     const parts = fakeParts();
     const page = openPage(PLAIN);
     const taken = capture();
-    const full = fullPage(parts);
     const before = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
     const captured = async () => ({ id: await parts.workspace.putPage(before), kind: 'page' }) as const;
-    vi.mocked(captureFullPage).mockClear();
     expect(await runJob(request({ action, captured: await captured() }), parts)).toEqual(CHANGED);
     expect(taken).not.toHaveBeenCalled();
-    expect(captureFullPage).not.toHaveBeenCalled();
     // The tab goes on while it is taken.
     const goOn = () => void (page.state.url = 'https://e.com/next');
     page.state.url = before.url;
     taken.mockImplementation((async () => (goOn(), PNG)) as never);
-    fullPage(parts, goOn);
     expect(await runJob(request({ action, captured: await captured() }), parts)).toEqual(CHANGED);
-    expect(full).not.toHaveBeenCalled();
     expect(parts.saved).toEqual([]);
+    expect(parts.idleWhenClosing).toEqual([true, true]);
+  });
+
+  it('of the whole page asks for the one read before, which may have another address then', async () => {
+    const parts = fakeParts();
+    const page = openPage(PLAIN);
+    fullPage(parts);
+    const before = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
+    const job = async () =>
+      request({
+        action: 'fullScreenshot',
+        captured: { id: await parts.workspace.putPage(before), kind: 'page' },
+      });
+    vi.mocked(captureFullPage).mockClear();
+    page.state.url = 'https://e.com/before?page=2';
+    expect((await runJob(await job(), parts)).ok).toBe(true);
+    expect(vi.mocked(captureFullPage).mock.calls[0]![2]).toBe(before.url);
+    vi.mocked(captureFullPage).mockRejectedValue(new ClipError('tabChanged'));
+    expect(await runJob(await job(), parts)).toEqual(CHANGED);
+    expect(parts.saved).toHaveLength(1);
     expect(parts.idleWhenClosing).toEqual([true, true]);
   });
 
@@ -640,6 +655,18 @@ describe('screenshot', () => {
     const job = request({ action: 'screenshot', title: 'Mine', tags: [] });
     expect(await runJob(job, parts)).toEqual(CHANGED);
     expect(taken).toHaveBeenCalledTimes(1);
+  });
+
+  it('of the whole page keeps nothing else meanwhile, as the background may be stopped', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const idle: boolean[] = [];
+    vi.mocked(captureFullPage).mockImplementation(async () => {
+      idle.push(await parts.workspace.isIdle());
+      throw new ClipError('captureFailed');
+    });
+    await runJob(request({ action: 'fullScreenshot' }), parts);
+    expect(idle).toEqual([true]);
   });
 
   it('leaves nothing behind if joining fails', async () => {
