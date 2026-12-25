@@ -408,6 +408,24 @@ test.describe('while the page is read', () => {
     expect(values).toEqual(['Mine', 'WMineeb', `${TITLE}Mine`]);
   });
 
+  test('it can change its address, and is saved all the same', async ({ context, worker, site }) => {
+    const { page, finish } = await openLoading(context, site);
+    const popup = await openPopup(context, worker, page);
+    await expect(popup.locator('#title')).toHaveValue('Web');
+    await page.evaluate(() => history.replaceState(null, '', '/next/address'));
+    // The browser tells the popup.
+    await expect
+      .poll(() => worker.evaluate(async () => (await chrome.tabs.query({})).map(({ url }) => url)))
+      .toContain(page.url());
+    await popup.waitForTimeout(100);
+    await popup.locator('#saveWholePageAsHtml').click();
+    await expect(status(popup)).toHaveText(en.savingLabel.message);
+    finish();
+    await expect(status(popup)).toHaveText(`${en.savedLabel.message} ${TITLE}.html`);
+    const [file] = await savedFiles(worker);
+    expect(file!.content.toString()).toContain(`data-sourceurl="${page.url()}"`);
+  });
+
   test('another action can be chosen, which works at once', async ({ context, worker, site }) => {
     const { page, finish } = await openLoading(context, site);
     const popup = await openPopup(context, worker, page);

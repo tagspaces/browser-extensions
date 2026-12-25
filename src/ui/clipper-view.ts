@@ -202,6 +202,14 @@ export function mountClipper(
     }
   }
 
+  /** A page can change its address before it is read, and a press is about that address. */
+  async function follow(tab: { url?: string; title?: string }): Promise<void> {
+    await composed;
+    // Once reading has ended, the user has seen what it found. Another page is refused then.
+    if (state.page || state.notice) return;
+    fill(withTab(state, { url: tab.url ?? '', title: tab.title ?? '' }));
+  }
+
   // -------------------------------------------------------------------------- saving
 
   let lastPress = '';
@@ -261,7 +269,11 @@ export function mountClipper(
   title.scrollLeft = 0;
   // Nobody may be there to answer it.
   toBackground({ target: 'background', type: 'clear-error' }).catch(() => {});
-  if (readsTab) void read();
+  if (!readsTab) return;
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (tabId === state.source.tabId && change.url !== undefined) void follow(tab);
+  });
+  void read();
 }
 
 /** What the extension has asked for from the start, and the user can take away. */

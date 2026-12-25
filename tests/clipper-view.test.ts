@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { readPage } from '../src/background/page-reader';
-import { ClipError, type CapturedPage, type JobResult } from '../src/shared/types';
+import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../src/shared/types';
 import { initialState, withPage } from '../src/ui/clipper-state';
 import { mountClipper } from '../src/ui/clipper-view';
 
@@ -144,6 +144,58 @@ describe('reading', () => {
     mount();
     await vi.waitFor(() => expect(message()).toBe('errorTabChanged'));
     expect(readPage).toHaveBeenCalledTimes(3);
+  });
+
+  describe('while the tab changes its address', () => {
+    const NEXT = 'https://e.com/next';
+    const change = (url: string | undefined, { tabId = 7, title = 'Next title' } = {}) =>
+      fakeBrowser.tabs.onUpdated.trigger(tabId, { url } as never, { id: tabId, url, title } as never);
+    const pressed = () => {
+      sent = [];
+      find('saveWholePageAsHtml').click();
+      return (sent[0] as unknown as { request: ClipRequest }).request.url;
+    };
+
+    it('follows it, so that a press is about the page that is there now', async () => {
+      vi.mocked(readPage).mockReturnValue(new Promise(() => {}));
+      mount();
+      await vi.waitFor(() => expect(readPage).toHaveBeenCalled());
+      await change(NEXT, { tabId: 8 });
+      await change(undefined);
+      expect(find<HTMLInputElement>('title').value).toBe('Tab title');
+      await change(NEXT);
+      expect(find<HTMLInputElement>('title').value).toBe('Next title');
+      expect(pressed()).toBe(NEXT);
+      // The browser reads the page once it is there. No need to ask again.
+      expect(readPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not once it has read the page', async () => {
+      mount();
+      await vi.waitFor(() => expect(find<HTMLInputElement>('title').value).toBe('Page title'));
+      await change(NEXT);
+      expect(find<HTMLInputElement>('title').value).toBe('Page title');
+      expect(pressed()).toBe(PAGE.url);
+    });
+
+    it('does not once it knows that the page cannot be read', async () => {
+      vi.mocked(readPage).mockRejectedValueOnce(new ClipError('restrictedPage'));
+      mount();
+      await vi.waitFor(() => expect(message()).toBe('errorRestrictedPage'));
+      await change(NEXT);
+      expect(message()).toBe('errorRestrictedPage');
+      sent = [];
+      find('saveAsBookmark').click();
+      expect(sent).toMatchObject([{ request: { url: PAGE.url } }]);
+    });
+
+    it('does nothing with a page it was given', async () => {
+      const found = { readable: false, title: 'Given', tags: [] };
+      mount(withPage(start(), PAGE, found, { enableAutoTagging: false }));
+      await change(NEXT);
+      expect(find<HTMLInputElement>('title').value).toBe('Given');
+      expect(readPage).not.toHaveBeenCalled();
+    });
   });
 
   /** What the user does in a field while the page is read, and what is there after it. */
