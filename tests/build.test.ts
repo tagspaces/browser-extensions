@@ -1,0 +1,69 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Run `npm run build && npm run build:safari` first.
+const manifest = (target: string) =>
+  JSON.parse(readFileSync(`build/${target}/manifest.json`, 'utf8'));
+
+const PERMISSIONS: Record<string, string[]> = {
+  chrome: [
+    'activeTab',
+    'contextMenus',
+    'downloads',
+    'offscreen',
+    'pageCapture',
+    'scripting',
+    'storage',
+    'tabs',
+  ],
+  firefox: ['activeTab', 'contextMenus', 'downloads', 'scripting', 'storage', 'tabs'],
+  safari: ['activeTab', 'contextMenus', 'scripting', 'storage', 'tabs'],
+};
+const WEB = ['http://*/', 'https://*/'];
+const HOSTS: Record<string, string[]> = {
+  chrome: WEB,
+  firefox: [...WEB, '<all_urls>'],
+  safari: WEB,
+};
+
+describe.each(['chrome', 'firefox', 'safari'])('%s build', (target) => {
+  it('opens settings in a tab', () =>
+    expect(manifest(target).options_ui).toEqual({ page: 'options.html', open_in_tab: true }));
+  it('has the translated toolbar title', () =>
+    expect(manifest(target).action.default_title).toBe('__MSG_appLauncher__'));
+  it('ships all 35 languages', () =>
+    expect(readdirSync(`build/${target}/_locales`)).toHaveLength(35));
+  it('has exactly the agreed permissions', () =>
+    expect([...manifest(target).permissions].sort()).toEqual(PERMISSIONS[target]));
+  it('has exactly the agreed site access', () =>
+    expect(manifest(target).host_permissions).toEqual(HOSTS[target]));
+});
+
+it('Chrome background has no conversion libraries', () =>
+  expect(readFileSync('build/chrome/background.js', 'utf8')).not.toContain('DOMPurify'));
+
+it('keeps the Firefox ID and minimum versions', () => {
+  expect(manifest('firefox').browser_specific_settings.gecko).toMatchObject({
+    id: 'jid1-FBaMKxTifTSahQ@jetpack',
+    strict_min_version: '128.0',
+  });
+  expect(manifest('chrome').minimum_chrome_version).toBe('116');
+});

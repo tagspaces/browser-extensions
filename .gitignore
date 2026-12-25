@@ -6,3 +6,5 @@ yarn-error.log
 chrome_migrated_build
 tx
 docs/
+.wxt/
+.output/

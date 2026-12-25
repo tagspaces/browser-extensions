@@ -1,0 +1,16 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true
+  },
+  "include": [
+    ".wxt/wxt.d.ts",
+    "src",
+    "tests",
+    "e2e",
+    "packages/*/src",
+    "packages/*/tests",
+    "vitest.config.ts",
+    "wxt.config.ts"
+  ]
+}
