@@ -45,6 +45,7 @@ export interface ClipOptions {
   stripStyles?: boolean;
   /** Keep images inside the page width and limit SVGs without a max width to 100px. */
   fitImages?: boolean;
+  /** Start Markdown with the address, time and tags. Off by default. */
   frontMatter?: boolean;
   tags?: string[];
   createdWith: string;

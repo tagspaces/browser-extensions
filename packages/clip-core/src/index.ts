@@ -24,4 +24,5 @@ export { toUrlShortcut } from './shortcut';
 export { largestImageUrl } from './images';
 export { inspectPage } from './inspect';
 export { toHtml } from './to-html';
+export { toMarkdown } from './to-markdown';
 export type { ClipOptions, ContentChoice, PageInspection, PageSource } from './types';
