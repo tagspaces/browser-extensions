@@ -20,8 +20,8 @@ const MAX_BYTES = 240;
 // A long title is cut down to this before any tag is dropped.
 const MIN_TITLE_BYTES = 40;
 const MIN_TAG_LENGTH = 2;
-// Windows reserves these names, also when something follows after a dot.
-const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i;
+// Windows and Chrome reserve these names, also when something follows after a dot.
+const RESERVED_NAME = /^(con|prn|aux|nul|clock\$|com[1-9]|lpt[1-9])(?=\.|$)/i;
 
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).length;
@@ -40,10 +40,10 @@ export function buildFileName(parts: {
 }): string {
   const tags = parts.tags.map((tag) => cleanCharacters(tag).trim()).filter(Boolean);
   const suffix = () => `${tags.length ? ` [${tags.join(' ')}]` : ''}.${parts.extension}`;
-  const title = truncate(
-    cleanTitle(parts.title),
-    Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix())),
-  );
+  const room = Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix()));
+  // Marked again after shortening, which can cut a title down to a reserved name.
+  // The first mark is counted in the length, so the result still fits.
+  const title = markReserved(truncate(markReserved(cleanTitle(parts.title)), room));
   while (tags.length && byteLength(title + suffix()) > MAX_BYTES) tags.pop();
   return title + suffix();
 }
@@ -52,13 +52,17 @@ export function buildFileName(parts: {
 function cleanCharacters(text: string): string {
   return text
     .replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ')
-    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}]/gu, '')
     .replace(/[/\\?%*:|"<>]/g, '-');
 }
 
 function cleanTitle(title: string): string {
   const name = trimEnd(cleanCharacters(dropExtension(title)).replace(/^[\s.~]+/, ''));
-  return name ? name.replace(RESERVED_NAME, '$1_') : 'untitled';
+  return name || 'untitled';
+}
+
+function markReserved(name: string): string {
+  return name.replace(RESERVED_NAME, '$1_');
 }
 
 // Titles such as "report.pdf" would otherwise end up with two extensions.

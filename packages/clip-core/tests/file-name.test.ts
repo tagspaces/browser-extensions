@@ -66,9 +66,28 @@ describe('buildFileName', () => {
     );
   });
 
+  it.each(['\uFFFF', '\uFDD0', '\u{1FFFE}', '\uD800', '\uDC00'])(
+    'removes %j, which Chrome rejects, from title and tags',
+    (character) => {
+      expect(html(`lone${character}x`, [`ta${character}g`])).toBe('lonex [tag].html');
+    },
+  );
+
+  it('marks a title that only becomes reserved by shortening it', () => {
+    expect(html(`CON${' '.repeat(300)}x`)).toBe('CON_.html');
+  });
+
+  it('stays within 240 bytes when marking a long reserved title', () => {
+    const name = html(`CON.${'a'.repeat(300)}`);
+    expect(bytes(name)).toBe(240);
+    expect(name.startsWith('CON_.aaa')).toBe(true);
+  });
+
   it('marks names reserved by Windows', () => {
     expect(html('CON')).toBe('CON_.html');
     expect(html('lpt1')).toBe('lpt1_.html');
+    expect(html('clock$')).toBe('clock$_.html');
+    expect(html('CLOCK$')).toBe('CLOCK$_.html');
     expect(html('nul.backup copy')).toBe('nul_.backup copy.html');
     expect(html('Console')).toBe('Console.html');
   });
