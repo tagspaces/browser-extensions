@@ -19,6 +19,7 @@
 
 import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip-core';
+import { toBase64, toDataUrl } from '../shared/base64';
 import { ClipError, type CapturedPage } from '../shared/types';
 
 /** A file held by the workspace. `url` works until the file is released. */
@@ -161,9 +162,7 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     getFile: (id) =>
       busy(async () => {
         const { ready, blob } = file(id);
-        const dataUrl = await toDataUrl(blob);
-        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-        return { base64, mime: blob.type, extension: ready.extension };
+        return { base64: await toBase64(blob), mime: blob.type, extension: ready.extension };
       }),
     describeFile: async (id) => file(id).ready,
     fetchImage: (url) =>
@@ -204,13 +203,4 @@ function fromBase64(base64: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function toDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }

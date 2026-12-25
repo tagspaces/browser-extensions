@@ -1,0 +1,106 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { test as base, chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import images from './images.json' with { type: 'json' };
+import { recordDownloads } from './helpers';
+
+const EXTENSION = path.resolve('build/chrome-e2e');
+const PAGES = path.resolve('e2e/pages');
+
+interface Site {
+  /** The address of a file in e2e/pages. */
+  url(page: string): string;
+  /** Its content as the server sends it. */
+  html(page: string): Promise<string>;
+}
+
+interface Fixtures {
+  /** The folder for the browser's profile. By default a temporary one. */
+  profile: string;
+  /** A browser with the extension. Downloads go to a temporary folder. */
+  context: BrowserContext;
+  /** The extension's background. It records downloads for `savedFiles`. */
+  worker: Worker;
+  /** An open page of the extension, for `sendJob`. */
+  extensionPage: Page;
+}
+
+export const test = base.extend<Fixtures, { site: Site }>({
+  site: [
+    // Playwright requires the braces.
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      let host = '';
+      // The sample pages have PORT where the port belongs.
+      const html = async (page: string) =>
+        (await readFile(path.join(PAGES, page), 'utf8')).replaceAll('127.0.0.1:PORT', host);
+      const server = createServer((request, response) => {
+        const { pathname } = new URL(request.url!, 'http://127.0.0.1');
+        const image = (images as Record<string, string>)[pathname];
+        const send = (status: number, type: string, content: string | Buffer) =>
+          response.writeHead(status, { 'Content-Type': type }).end(content);
+        if (image) send(200, 'image/png', Buffer.from(image, 'base64'));
+        else
+          html(path.basename(pathname)).then(
+            (content) => send(200, 'text/html; charset=utf-8', content),
+            () => send(404, 'text/html', '<h1>Not found</h1>'),
+          );
+      });
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
+      await use({ url: (page) => `http://${host}/${page}`, html });
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    },
+    { scope: 'worker' },
+  ],
+
+  // Playwright deletes the profile it makes for an empty path.
+  profile: ['', { option: true }],
+
+  context: async ({ profile }, use) => {
+    if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
+    const context = await chromium.launchPersistentContext(profile, {
+      channel: 'chromium',
+      headless: true,
+      args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
+    });
+    await use(context);
+    await context.close();
+  },
+
+  worker: async ({ context }, use) => {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    await recordDownloads(worker);
+    await use(worker);
+  },
+
+  extensionPage: async ({ context, worker }, use) => {
+    const page = await context.newPage();
+    await page.goto(new URL('/options.html', worker.url()).href);
+    await use(page);
+  },
+});
+
+export const expect = test.expect;

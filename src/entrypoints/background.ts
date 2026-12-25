@@ -16,25 +16,38 @@
  *
  */
 
-
 import { getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { runJob } from '../background/jobs';
 import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
+import { getWriter } from '../writer/writer';
 
 export default defineBackground(() => {
+  // Both have to listen from the start.
   const workspace = getWorkspace();
+  getWriter();
 
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install')
+      void browser.runtime.setUninstallURL('https://www.tagspaces.org/uninstallsurvey/');
+  });
+
+  // Messages reach every part of the extension: whoever is not meant must not answer.
   browser.runtime.onMessage.addListener((received: unknown, sender, respond) => {
     const message = received as BackgroundMessage | null;
     if (message?.target !== 'background' || !isOwnMessage(sender)) return;
-    if (message.type === 'open-workspace') {
-      // Any call opens it. If that fails, the caller's own call will report it.
-      void workspace.isIdle().then(
-        () => respond(),
-        () => respond(),
-      );
-      return true;
+    switch (message.type) {
+      case 'run':
+        void runJob(message.request).then(respond);
+        return true;
+      case 'open-workspace':
+        // Any call opens it. If that fails, the caller's own call will report it.
+        void workspace.isIdle().then(
+          () => respond(),
+          () => respond(),
+        );
+        return true;
     }
   });
 });

@@ -319,6 +319,7 @@ describe('the hosts', () => {
   });
 
   it('answer the popup from the background in Firefox and Safari', async () => {
+    vi.spyOn(browser.downloads.onChanged, 'addListener').mockImplementation(() => {});
     bus.open(() => background.main());
     const popup = connectWorkspace(() =>
       browser.runtime.sendMessage({ target: 'background', type: 'open-workspace' }),

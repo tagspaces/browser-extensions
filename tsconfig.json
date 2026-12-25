@@ -10,6 +10,7 @@
     "e2e",
     "packages/*/src",
     "packages/*/tests",
+    "playwright.config.ts",
     "vitest.config.ts",
     "wxt.config.ts"
   ]
