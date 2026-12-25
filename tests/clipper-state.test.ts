@@ -1,0 +1,283 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PageInspection } from '@tagspaces/clip-core';
+import type { CapturedPage, ClipAction, ClipErrorCode } from '../src/shared/types';
+import {
+  activeMode,
+  canDownload,
+  initialState,
+  offerOf,
+  toRequest,
+  withMode,
+  withPage,
+  withPress,
+  withResult,
+  withTab,
+  type ClipperState,
+} from '../src/ui/clipper-state';
+
+const SOURCE = { tabId: 7, windowId: 3 };
+const ON = { enableAutoTagging: true };
+const OFF = { enableAutoTagging: false };
+const MAP_URL = 'https://www.openstreetmap.org/#map=15/48.1401285/11.5732137';
+const PLACE = '8FWH4HRF+37';
+
+const captured = (more: Partial<CapturedPage> = {}): CapturedPage => ({
+  html: '<p>Text</p>',
+  url: 'https://e.com/a',
+  title: 'Page title',
+  ...more,
+});
+const found = (more: Partial<PageInspection> = {}): PageInspection => ({
+  readable: true,
+  title: 'Article title',
+  tags: ['clipping', 'web-archive'],
+  ...more,
+});
+const start = (url = 'https://e.com/a') =>
+  initialState({ source: SOURCE, url, tabTitle: 'Tab title' });
+const selected = () =>
+  withPage(start(), captured({ selectionHtml: '<b>x</b>' }), found({ readable: false }), OFF);
+
+afterEach(() => void vi.unstubAllEnvs());
+
+describe('title', () => {
+  it("is the tab's until the page is read, then the article's", () => {
+    expect(start().title).toBe('Tab title');
+    expect(withPage(start(), captured(), found(), OFF).title).toBe('Article title');
+  });
+
+  it('is not overwritten once the user edited it, also if it is empty now', () => {
+    for (const title of ['Mine', ''])
+      expect(withPage({ ...start(), title }, captured(), found(), OFF).title).toBe(title);
+  });
+
+  it('is one line', () => {
+    const state = withPage(start(), captured(), found({ title: ' Two\n  lines ' }), OFF);
+    expect(state.title).toBe('Two lines');
+  });
+
+  it('follows the tab to its next page, unless the user edited it', () => {
+    const next = { url: 'https://e.com/b', title: 'Next' };
+    const read = withPage(start(), captured(), found(), OFF);
+    expect(withTab(read, next).title).toBe('Next');
+    const again = withPage(withTab(read, next), captured(), found({ title: 'Next article' }), OFF);
+    expect(again.title).toBe('Next article');
+    const edited = withTab({ ...read, title: 'Mine' }, next);
+    expect(withPage(edited, captured(), found({ title: 'Next article' }), OFF).title).toBe('Mine');
+  });
+});
+
+describe('tags', () => {
+  it('are taken from the page only if that is switched on', () => {
+    expect(withPage(start(), captured(), found(), OFF).tags).toBe('');
+    expect(withPage(start(), captured(), found(), ON).tags).toBe('clipping, web-archive');
+  });
+
+  it('have the place of a map first, even before the page is read', () => {
+    const state = start(MAP_URL);
+    expect(state.tags).toBe(PLACE);
+    const map = captured({ url: MAP_URL });
+    expect(withPage(state, map, found({ geoTag: PLACE }), OFF).tags).toBe(PLACE);
+    expect(withPage(state, map, found({ geoTag: PLACE }), ON).tags).toBe(
+      `${PLACE}, clipping, web-archive`,
+    );
+  });
+
+  it('come after those the user has typed already, without repeating them', () => {
+    const typed = (tags: string) => withPage({ ...start(), tags }, captured(), found(), ON).tags;
+    expect(typed('mine, 猫')).toBe('mine, 猫, clipping, web-archive');
+    expect(typed('mine, ')).toBe('mine, clipping, web-archive');
+    expect(typed('Clipping')).toBe('Clipping, web-archive');
+    expect(withPage({ ...start(), tags: 'mine ,x' }, captured(), found(), OFF).tags).toBe('mine ,x');
+  });
+
+  const NEXT = { url: 'https://e.com/b', title: 'Next' };
+  /** The user edits the tags, and the tab goes on to a page with other ones. */
+  const reread = (edit: (tags: string) => string, tags = ['clipping', 'news']) => {
+    const read = withPage({ ...start(), tags: 'mine' }, captured(), found(), ON);
+    const moved = withTab({ ...read, tags: edit(read.tags) }, NEXT);
+    return withPage(moved, captured({ url: NEXT.url }), found({ tags }), ON).tags;
+  };
+
+  it('of the page before are replaced, and those of the user stay', () => {
+    expect(reread((tags) => tags)).toBe('mine, clipping, news');
+    expect(reread((tags) => `${tags}, later`)).toBe('mine, later, clipping, news');
+  });
+
+  it('do not come back once the user removed them', () => {
+    expect(reread(() => 'mine, web-archive')).toBe('mine, news');
+    expect(reread(() => 'mine')).toBe('mine');
+    expect(reread(() => '')).toBe('');
+  });
+});
+
+describe('mode', () => {
+  const pressed = (state: ClipperState) => [activeMode(state), state.base, state.markdown];
+
+  it('starts with the article, or else the full page', () => {
+    expect(pressed(withPage(start(), captured(), found(), OFF))).toEqual([
+      'simplified',
+      'simplified',
+      false,
+    ]);
+    const plain = withPage(start(), captured(), found({ readable: false }), OFF);
+    expect(pressed(plain)).toEqual(['full', 'full', false]);
+    // There is nothing simplified to show.
+    expect(withMode(plain, 'simplified')).toEqual(plain);
+  });
+
+  it('starts with the selection, in place of the article', () => {
+    const state = selected();
+    expect(pressed(state)).toEqual(['simplified', 'selection', false]);
+    const full = withMode(state, 'full');
+    expect(pressed(full)).toEqual(['full', 'full', false]);
+    expect(pressed(withMode(full, 'simplified'))).toEqual(['simplified', 'selection', false]);
+  });
+
+  it('is converted to Markdown as it was before', () => {
+    const state = selected();
+    const markdown = withMode(state, 'markdown');
+    expect(pressed(markdown)).toEqual(['markdown', 'selection', true]);
+    const full = withMode(withMode(state, 'full'), 'markdown');
+    expect(pressed(full)).toEqual(['markdown', 'full', true]);
+    expect(toRequest(full, 'html')).toMatchObject({ action: 'markdown', content: 'full' });
+    expect(pressed(withMode(full, 'full'))).toEqual(['full', 'full', false]);
+  });
+
+  it('stays as chosen when the page is read again', () => {
+    const read = withPage(start(), captured(), found(), OFF);
+    const again = (state: ClipperState, inspection = found()) =>
+      withPage(withTab(state, { url: 'https://e.com/b', title: '' }), captured(), inspection, OFF);
+    expect(again(withMode(read, 'full')).base).toBe('full');
+    expect(again(withMode(read, 'markdown'))).toMatchObject({ base: 'simplified', markdown: true });
+    // Nobody chose the full page here. There was nothing else.
+    const plain = withPage(start(), captured(), found({ readable: false }), OFF);
+    expect(again(plain).base).toBe('simplified');
+  });
+});
+
+describe('request', () => {
+  it('has the title, the tags and the part that is shown', () => {
+    const read = withPage(start(), captured(), found(), OFF);
+    expect(toRequest({ ...read, title: 'Mine', tags: 'a1,b , 猫' }, 'html')).toEqual({
+      action: 'html',
+      source: SOURCE,
+      content: 'simplified',
+      title: 'Mine',
+      tags: ['a1', '猫'],
+    });
+    expect(toRequest(read, 'bookmark')).toEqual({
+      action: 'bookmark',
+      source: SOURCE,
+      title: 'Article title',
+      tags: [],
+    });
+    expect(toRequest(selected(), 'html').content).toBe('selection');
+    expect(toRequest(withMode(read, 'markdown'), 'complete').action).toBe('complete');
+  });
+
+  it('leaves to the background what is not known before the page is read', () => {
+    expect(toRequest(start(), 'html')).toEqual({ action: 'html', source: SOURCE, content: 'auto' });
+    expect(toRequest(start(), 'complete')).toEqual({ action: 'complete', source: SOURCE });
+    const edited = { ...start(), title: 'Mine', tags: 'a1' };
+    expect(toRequest(edited, 'html')).toMatchObject({ title: 'Mine', tags: ['a1'] });
+    // Cleared by the user
+    expect(toRequest({ ...start(MAP_URL), tags: '' }, 'html').tags).toEqual([]);
+    // These need nothing from the page, and would wait for it otherwise.
+    for (const action of ['bookmark', 'screenshot', 'fullScreenshot', 'download'] as const)
+      expect(toRequest(start(), action)).toMatchObject({ title: 'Tab title', tags: [] });
+  });
+
+  it('keeps the full page if that was chosen on the page before', () => {
+    const full = withMode(withPage(start(), captured(), found(), OFF), 'full');
+    const moved = withTab(full, { url: 'https://e.com/b', title: '' });
+    expect(moved.page).toBeUndefined();
+    expect(toRequest(moved, 'html').content).toBe('full');
+  });
+});
+
+describe('what is offered', () => {
+  const ALL: ClipAction[] = ['html', 'complete', 'screenshot', 'fullScreenshot', 'bookmark', 'download'];
+  const offers = (state: ClipperState) => ALL.map((action) => offerOf(state, action));
+  const PICTURE = 'https://e.com/a.png';
+
+  it('is everything on a normal page, and downloading only for files', () => {
+    expect(offers(start())).toEqual(['yes', 'yes', 'yes', 'yes', 'yes', 'hidden']);
+    expect(offers(start(PICTURE))).toEqual(['yes', 'yes', 'yes', 'yes', 'yes', 'yes']);
+  });
+
+  it.each<ClipErrorCode>(['restrictedPage', 'noAccess', 'fileAccess'])(
+    'is only what does not need the page if reading gave %s',
+    (notice) => {
+      const state = { ...start(PICTURE), notice };
+      expect(offers(state)).toEqual(['no', 'no', 'yes', 'no', 'yes', 'yes']);
+    },
+  );
+
+  it('is everything after a failure that may pass', () => {
+    const state: ClipperState = { ...start(), notice: 'tabChanged' };
+    expect(offers(state).slice(0, 5)).toEqual(['yes', 'yes', 'yes', 'yes', 'yes']);
+  });
+
+  it('is less in Safari', () => {
+    vi.stubEnv('BROWSER', 'safari');
+    expect(offers(start(PICTURE))).toEqual(['yes', 'hidden', 'yes', 'yes', 'yes', 'hidden']);
+  });
+});
+
+describe('a save', () => {
+  it('takes away the message of the one before', () => {
+    const failed = withResult(withPress(start(), 'html'), { ok: false, error: 'saveFailed' });
+    expect(failed).toMatchObject({ busy: undefined, error: 'saveFailed' });
+    expect(withPress(failed, 'bookmark')).toMatchObject({ busy: 'bookmark', error: undefined });
+    const saved = withResult(withPress(failed, 'html'), { ok: true, fileName: 'a.html' });
+    expect(saved).toMatchObject({ busy: undefined, error: undefined, saved: 'a.html' });
+    expect(withPress(saved, 'html').saved).toBeUndefined();
+  });
+
+  it('that is cancelled is no error', () => {
+    const cancelled = withResult(withPress(start(), 'html'), { ok: false, error: 'cancelled' });
+    expect(cancelled).toEqual(start());
+  });
+});
+
+describe('canDownload', () => {
+  const types = 'png jpg jpeg svg webp gif bmp ico pdf ogg ogv mp4 mp3'.split(' ');
+
+  it.each(types)('accepts %s, whatever the case and the query', (type) => {
+    expect(canDownload(`https://e.com/a.${type}`)).toBe(true);
+    expect(canDownload(`https://e.com/a.${type.toUpperCase()}?size=1.5&x=/b.html#page=2`)).toBe(true);
+  });
+
+  it.each([
+    'https://e.com/',
+    'https://e.com/a.html',
+    'https://e.com/a.tiff',
+    'https://e.com/png',
+    'https://e.com/a.png/',
+    'https://e.com/a?file=b.png',
+    'https://e.com/a#b.png',
+    'https://e.png',
+    '',
+  ])('refuses %s', (url) => {
+    expect(canDownload(url)).toBe(false);
+  });
+});

@@ -150,5 +150,93 @@
     "optionsMenuItems": {
         "message": "Items shown in the menu",
         "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "previewLabel": {
+        "message": "Preview",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "simplified",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "full",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "selection",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Open extension settings",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Clear all tags",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Close",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Saving…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Saved",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "No content could be read from this page.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "The extension has no access to this website.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "errorFileAccess": {
+        "message": "To clip local files, turn on \"Allow access to file URLs\" in the extension's details page.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "The browser does not allow extensions to read this page.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "The page changed or was closed in the meantime. Please try again.",
+        "description": "Reason why saving failed"
+    },
+    "errorCaptureFailed": {
+        "message": "The page could not be captured.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "The page could not be converted.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "The image could not be loaded.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorPdfFailed": {
+        "message": "The PDF could not be created.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "The file could not be saved.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "The page is too large to save this way.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Allow access",
+        "description": "Button that asks the browser to give the extension access to websites"
     }
 }

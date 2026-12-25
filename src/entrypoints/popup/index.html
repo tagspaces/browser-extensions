@@ -3,6 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <title>TagSpaces Web Clipper</title>
+    <link rel="stylesheet" href="../../ui/base.css" />
+    <link rel="stylesheet" href="../../ui/clipper.css" />
+    <style>
+      /* A popup is as large as its content, but no higher than this. */
+      #clipper {
+        width: 540px;
+        max-height: 600px;
+      }
+    </style>
   </head>
-  <body></body>
+  <body>
+    <main id="clipper"></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
 </html>

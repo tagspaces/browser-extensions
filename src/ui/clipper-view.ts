@@ -1,0 +1,419 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+// The screen of the clipper: one state, and one function that shows it.
+import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
+import { browser } from 'wxt/browser';
+import { missingAccess } from '../background/access';
+import { readPage } from '../background/page-reader';
+import { t, translatePage } from '../shared/i18n';
+import type { BackgroundMessage } from '../shared/messages';
+import { loadSettings } from '../shared/settings';
+import {
+  ClipError,
+  type CapturedPage,
+  type ClipAction,
+  type ClipErrorCode,
+  type ClipRequest,
+  type JobResult,
+} from '../shared/types';
+import { connectWorkspace } from '../workspace/rpc';
+import {
+  activeMode,
+  canSimplify,
+  offerOf,
+  toRequest,
+  withMode,
+  withPage,
+  withPress,
+  withResult,
+  withTab,
+  type ClipperMode,
+  type ClipperState,
+} from './clipper-state';
+
+/** The buttons that save, by their ID. */
+const ACTIONS: Record<string, ClipAction> = {
+  saveWholePageAsHtml: 'html',
+  saveAsMhtml: 'complete',
+  saveScreenshot: 'screenshot',
+  saveFullScreenshot: 'fullScreenshot',
+  saveAsBookmark: 'bookmark',
+  downloadFile: 'download',
+};
+
+const MODES: Record<string, ClipperMode> = {
+  simplifiedPreview: 'simplified',
+  fullPreview: 'full',
+  markdownPreview: 'markdown',
+};
+
+const REASONS: Record<ClipErrorCode, () => string> = {
+  noAccess: () => t('errorNoAccess'),
+  fileAccess: () => t('errorFileAccess'),
+  restrictedPage: () => t('errorRestrictedPage'),
+  tabChanged: () => t('errorTabChanged'),
+  captureFailed: () => t('errorCaptureFailed'),
+  convertFailed: () => t('errorConvertFailed'),
+  imageFailed: () => t('errorImageFailed'),
+  pdfFailed: () => t('errorPdfFailed'),
+  saveFailed: () => t('errorSaveFailed'),
+  tooLarge: () => t('errorTooLarge'),
+};
+
+// A tab on its way to another page is read again.
+const READ_ATTEMPTS = 3;
+// Up to this many characters, a page goes along with the request to save it. Chrome
+// limits a message to 64 MiB, and a character takes up to 3 bytes, or 6 if it is escaped.
+const SENT_ALONG = 8_000_000;
+
+const toBackground = (message: BackgroundMessage): Promise<unknown> =>
+  browser.runtime.sendMessage(message);
+
+const workspace = connectWorkspace(async () => {
+  await toBackground({ target: 'background', type: 'open-workspace' });
+});
+
+/**
+ * Shows the clipper in `root`. Without a page in the state, it reads the one in the tab,
+ * and again when a save found that the tab went on. A page it is given stays.
+ */
+export function mountClipper(root: HTMLElement, state: ClipperState): void {
+  buildLayout(root);
+  translatePage(root.ownerDocument);
+  const find = <E extends HTMLElement>(id: string) => root.querySelector<E>(`#${id}`)!;
+  const title = find<HTMLInputElement>('title');
+  const tags = find<HTMLInputElement>('tags');
+  const showPreview = createPreview(find('previewBox'), find<HTMLIFrameElement>('preview'));
+
+  const update = (next: ClipperState) => {
+    state = next;
+    render();
+  };
+
+  function render(): void {
+    setValue(title, state.title);
+    setValue(tags, state.tags);
+    find('clearTags').hidden = !state.tags;
+
+    for (const [id, mode] of Object.entries(MODES)) {
+      const button = find<HTMLButtonElement>(id);
+      button.disabled = !state.page || (mode === 'simplified' && !canSimplify(state));
+      button.ariaPressed = String(!!state.page && activeMode(state) === mode);
+    }
+    find('simplifiedPreview').textContent = state.hasSelection
+      ? t('modeSelection')
+      : t('modeSimplified');
+
+    for (const [id, action] of Object.entries(ACTIONS)) {
+      const button = find<HTMLButtonElement>(id);
+      const offer = offerOf(state, action);
+      button.hidden = offer === 'hidden';
+      button.disabled = offer === 'no';
+      // Not `disabled` while saving, which would take the focus away.
+      button.ariaDisabled = String(!!state.busy);
+      button.classList.toggle('is-saving', state.busy === action);
+    }
+
+    find('grantAccess').hidden = state.notice !== 'noAccess';
+    showStatus(find('status'), state);
+    showPreview(state);
+  }
+
+  // ------------------------------------------------------------------------- reading
+
+  const readsTab = !state.page;
+  let latest = 0;
+
+  async function read(): Promise<void> {
+    const turn = ++latest;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { url = '', title = '' } = await browser.tabs
+          .get(state.source.tabId)
+          .catch((error: unknown) => {
+            throw new ClipError('tabChanged', error);
+          });
+        if (turn !== latest) return;
+        update(withTab(state, { url, title }));
+
+        const page = await readPage(state.source, { selection: true });
+        const settings = await loadSettings();
+        // Firefox still lets the extension read the page after a click on its button,
+        // but not load its images.
+        const missing =
+          import.meta.env.BROWSER === 'firefox' ? await missingAccess(page.url) : null;
+        if (turn !== latest) return;
+        const next = withPage(state, page, inspectPage(page), settings);
+        update({ ...next, notice: missing ?? undefined });
+        return;
+      } catch (error) {
+        if (turn !== latest) return;
+        const notice = error instanceof ClipError ? error.code : 'convertFailed';
+        if (notice === 'tabChanged' && attempt < READ_ATTEMPTS) continue;
+        console.warn('The page could not be read', error);
+        update({ ...state, notice });
+        return;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------- saving
+
+  async function save(action: ClipAction): Promise<void> {
+    if (state.busy) return;
+    // Sent before anything else: the popup can close at any moment.
+    const saving = send(toRequest(state, action), state.page);
+    update(withPress(state, action));
+    const result = await saving.catch((error: unknown): JobResult => {
+      console.warn('The background did not answer', error);
+      return { ok: false, error: 'saveFailed' };
+    });
+    update(withResult(state, result));
+    if (readsTab && !result.ok && result.error === 'tabChanged') void read();
+  }
+
+  // ------------------------------------------------------------------------- actions
+
+  title.addEventListener('input', () => update({ ...state, title: title.value }));
+  tags.addEventListener('input', () => update({ ...state, tags: tags.value }));
+  find('clearTags').addEventListener('click', () => {
+    update({ ...state, tags: '' });
+    tags.focus();
+  });
+  for (const [id, mode] of Object.entries(MODES))
+    find(id).addEventListener('click', () => update(withMode(state, mode)));
+  for (const [id, action] of Object.entries(ACTIONS))
+    find(id).addEventListener('click', () => void save(action));
+  find('openSettings').addEventListener('click', () => void browser.runtime.openOptionsPage());
+  find('grantAccess').addEventListener('click', () => {
+    // Has to be called right in the click.
+    void browser.permissions.request({ origins: siteAccess() }).then((granted) => {
+      if (granted && readsTab) void read();
+    });
+  });
+
+  render();
+  title.focus();
+  title.scrollLeft = 0;
+  // Nobody may be there to answer it.
+  toBackground({ target: 'background', type: 'clear-error' }).catch(() => {});
+  if (readsTab) void read();
+}
+
+/** What the extension has asked for from the start, and the user can take away. */
+function siteAccess(): string[] {
+  return import.meta.env.BROWSER === 'firefox' ? ['<all_urls>'] : ['http://*/*', 'https://*/*'];
+}
+
+/** Asks for a save. With a page that is not too large, this takes only one message. */
+async function send(request: ClipRequest, page?: CapturedPage): Promise<JobResult> {
+  if (page && lengthOf(page) > SENT_ALONG) {
+    const captured = { id: await workspace.putPage(page), kind: 'page' } as const;
+    [request, page] = [{ ...request, captured }, undefined];
+  }
+  const result = await toBackground({ target: 'background', type: 'run', request, page });
+  if (!result) throw new Error('No answer');
+  return result as JobResult;
+}
+
+function lengthOf(page: CapturedPage): number {
+  const texts = Object.values(page) as (string | undefined)[];
+  return texts.reduce((length, text) => length + (text?.length ?? 0), 0);
+}
+
+function setValue(input: HTMLInputElement, value: string): void {
+  if (input.value === value) return;
+  // Setting the value moves the cursor to the end, away from where the user is typing.
+  const { selectionStart, selectionEnd } = input;
+  const before = input.value;
+  input.value = value;
+  if (before && (selectionStart! < before.length || value.startsWith(before)))
+    input.setSelectionRange(selectionStart, selectionEnd);
+  // The start of a long title says more than its end.
+  else input.scrollLeft = 0;
+}
+
+function showStatus(element: HTMLElement, { busy, error, saved }: ClipperState): void {
+  element.classList.toggle('is-error', !busy && !!error);
+  element.title = saved ?? '';
+  if (busy) element.textContent = t('savingLabel');
+  else if (error) element.textContent = REASONS[error]();
+  else if (saved) {
+    // Isolated, as the name can be in another direction than the rest.
+    const label = document.createElement('strong');
+    label.textContent = t('savedLabel');
+    const name = document.createElement('bdi');
+    name.textContent = saved;
+    element.replaceChildren(label, ' ', name);
+  } else element.textContent = '';
+}
+
+// ------------------------------------------------------------------------- the preview
+
+/** Returns the function that shows the page of a state, and why there is nothing to show. */
+function createPreview(box: HTMLElement, frame: HTMLIFrameElement) {
+  const reason = box.querySelector<HTMLElement>('#previewMessage')!;
+  let shown: Pick<ClipperState, 'page' | 'base' | 'markdown'> | undefined;
+  /** Of the page shown last: that it is empty, or can't be converted. */
+  let problem = '';
+
+  function showMessage({ page, notice }: ClipperState): void {
+    const text = notice ? REASONS[notice]() : problem;
+    // Reading it again every time would be a nuisance with a screen reader.
+    if (reason.textContent !== text) reason.textContent = text;
+    reason.parentElement!.hidden = !text;
+    frame.hidden = !page || !!problem;
+    box.ariaBusy = String(!page && !notice);
+  }
+
+  return (state: ClipperState): void => {
+    const { page, base, markdown } = state;
+    if (shown?.page === page && shown?.base === base && shown?.markdown === markdown) {
+      showMessage(state);
+      return;
+    }
+    const current = (shown = { page, base, markdown });
+    problem = '';
+    showMessage(state);
+    if (!page) {
+      frame.srcdoc = '';
+      return;
+    }
+    void previewOf(page, base, markdown).then(
+      (html) => {
+        if (shown !== current) return;
+        frame.srcdoc = html ?? '';
+        problem = html ? '' : t('noContentExtracted');
+        showMessage(state);
+      },
+      (error: unknown) => {
+        console.warn('The preview failed', error);
+        if (shown !== current) return;
+        problem = REASONS.convertFailed();
+        showMessage(state);
+      },
+    );
+  };
+}
+
+/** The sanitized content as an HTML document, or null if there is none. */
+async function previewOf(
+  page: CapturedPage,
+  content: ClipperState['base'],
+  markdown: boolean,
+): Promise<string | null> {
+  const options = {
+    content,
+    fetchImage: async () => null,
+    embedImages: false,
+    fitImages: true,
+    createdWith: '',
+    clippedAt: '',
+  };
+  if (markdown) {
+    const doc = document.implementation.createHTMLDocument();
+    const text = await toMarkdown(page, options);
+    if (!text.trim()) return null;
+    const block = doc.createElement('pre');
+    block.style.cssText = 'white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;';
+    block.textContent = text;
+    doc.body.append(block);
+    return doc.documentElement.outerHTML;
+  }
+  const html = await toHtml(page, options);
+  // Only to look at it. Nothing runs or loads in a document that is not shown.
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('style').forEach((style) => style.remove());
+  if (!doc.body.textContent!.trim() && !doc.querySelector('img, svg, video, audio')) return null;
+  // Its links would open in the preview, or keep the keyboard in there.
+  return html.replace('<body', '<body inert');
+}
+
+// Fixed text only. Everything that comes from a page is set as text later.
+function buildLayout(root: HTMLElement): void {
+  root.classList.add('clipper');
+  root.innerHTML = `
+    <header>
+      <a class="logo" href="https://www.tagspaces.org/?utm_source=webclipper" target="_blank">
+        <img src="/images/web-clipper-logo.svg" alt="TagSpaces Web Clipper" />
+      </a>
+      <button type="button" id="closePopup" class="icon-button" data-i18n-title="closeTitle">
+        <i class="icon icon-close"></i>
+      </button>
+    </header>
+
+    <div class="step-row">
+      <h2 class="step"><span class="badge">1</span> <span id="previewLabel" data-i18n="previewLabel"></span></h2>
+      <div id="contentModeSwitch" role="group" aria-labelledby="previewLabel">
+        <button type="button" id="simplifiedPreview" data-i18n="modeSimplified"></button>
+        <button type="button" id="fullPreview" data-i18n="modeFull"></button>
+        <button type="button" id="markdownPreview" data-i18n="modeMarkdown"></button>
+      </div>
+      <button type="button" id="openSettings" class="icon-button" data-i18n-title="openSettingsTitle">
+        <i class="icon icon-settings"></i>
+      </button>
+    </div>
+    <div id="previewBox">
+      <div class="notice" hidden>
+        <p id="previewMessage" role="status" dir="auto"></p>
+        <button type="button" id="grantAccess" class="button" data-i18n="grantAccessLabel" hidden></button>
+      </div>
+      <iframe id="preview" sandbox="allow-same-origin" data-i18n-title="previewLabel" hidden></iframe>
+      <span class="spinner"></span>
+    </div>
+
+    <label class="step" for="title"><span class="badge">2</span> <span data-i18n="editTitleLabel"></span></label>
+    <input type="text" id="title" name="title" autocomplete="off" spellcheck="false" dir="auto" />
+
+    <label class="step" for="tags"><span class="badge">3</span> <span data-i18n="addTagLabel"></span></label>
+    <div class="tags-row">
+      <input type="text" id="tags" name="tags" autocomplete="off" spellcheck="false" dir="auto" aria-describedby="tagsHelp" />
+      <button type="button" id="clearTags" class="icon-button" data-i18n-title="clearTagsTitle" hidden>
+        <i class="icon icon-close"></i>
+      </button>
+    </div>
+    <p id="tagsHelp" data-i18n="addTagHelp"></p>
+
+    <h2 class="step"><span class="badge">4</span> <span id="actionsLabel" data-i18n="saveFileLabel"></span></h2>
+    <div id="savingActionsArea" role="group" aria-labelledby="actionsLabel">
+      <button type="button" id="saveWholePageAsHtml" class="button" data-i18n-title="savePageAsHtmlTitle">
+        <i class="icon icon-text"></i><i class="spinner"></i><span data-i18n="savePageAsHtmlLabel"></span>
+      </button>
+      <button type="button" id="saveAsMhtml" class="button" data-i18n-title="saveAsMhtmlTitle">
+        <i class="icon icon-richtext"></i><i class="spinner"></i><span data-i18n="saveAsMhtmlLabel"></span>
+      </button>
+      <button type="button" id="saveScreenshot" class="button" data-i18n-title="saveScreenshotTitle">
+        <i class="icon icon-camera"></i><i class="spinner"></i><span data-i18n="saveScreenshotLabel"></span>
+      </button>
+      <button type="button" id="saveFullScreenshot" class="button" data-i18n-title="saveFullScreenshotTitle">
+        <i class="icon icon-camera"></i><i class="spinner"></i><span data-i18n="saveFullScreenshotLabel"></span>
+      </button>
+      <button type="button" id="saveAsBookmark" class="button" data-i18n-title="saveBookmarkTitle">
+        <i class="icon icon-bookmark"></i><i class="spinner"></i><span data-i18n="saveBookmarkLabel"></span>
+      </button>
+      <button type="button" id="downloadFile" class="button" data-i18n-title="downloadTitle">
+        <i class="icon icon-download"></i><i class="spinner"></i><span data-i18n="downloadLabel"></span>
+      </button>
+    </div>
+    <p id="status" role="status" dir="auto"></p>
+
+    <p class="step footer"><span class="badge">5</span> <span><span data-i18n="desktopTagSpacesLabel"></span>
+      <a href="https://www.tagspaces.org/?utm_source=webclipper" target="_blank">tagspaces.org</a>.</span></p>
+  `;
+}

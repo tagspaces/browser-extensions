@@ -17,7 +17,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import type { Page, Worker } from '@playwright/test';
+import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import type { CapturedPage, ClipRequest, ClipSource, JobResult } from '../src/shared/types';
 
@@ -97,6 +97,53 @@ export async function sourceOf(worker: Worker, page: Page): Promise<ClipSource> 
   }, page.url());
   if (tabs.length !== 1) throw new Error(`${tabs.length} tabs show ${page.url()}`);
   return { tabId: tabs[0]!.id!, windowId: tabs[0]!.windowId };
+}
+
+/**
+ * Opens the popup for the tab of a page. It is in a window of its own, so that the tab
+ * stays on screen, and is told which tab that is.
+ */
+export async function openPopup(context: BrowserContext, worker: Worker, page: Page): Promise<Page> {
+  const { tabId } = await sourceOf(worker, page);
+  const opened = context.waitForEvent('page');
+  await worker.evaluate(() =>
+    chrome.windows.create({ url: 'about:blank', type: 'popup', width: 560, height: 700 }),
+  );
+  const popup = await opened;
+  await popup.addInitScript((id) => {
+    // Also runs in the preview.
+    if (!chrome.tabs) return;
+    chrome.tabs.query = (async () => [await chrome.tabs.get(id)]) as typeof chrome.tabs.query;
+  }, tabId);
+  await popup.goto(new URL('/popup.html', worker.url()).href);
+  return popup;
+}
+
+/**
+ * Opens the popup at the toolbar button, for the active tab. Playwright does not show it
+ * as a page. Returns the function that runs code in there.
+ */
+export async function openRealPopup(context: BrowserContext, worker: Worker, page: Page) {
+  await page.bringToFront();
+  const session = await context.newCDPSession(page);
+  await worker.evaluate(() => chrome.action.openPopup());
+  const { targetInfos } = await session.send('Target.getTargets');
+  const { targetId } = targetInfos.find(({ url }) => url.endsWith('/popup.html'))!;
+  const { sessionId } = await session.send('Target.attachToTarget', { targetId });
+  let calls = 0;
+  return <T>(code: () => T | Promise<T>): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const id = ++calls;
+      session.on('Target.receivedMessageFromTarget', ({ message }) => {
+        const answer = JSON.parse(message);
+        if (answer.id !== id) return;
+        if (answer.result?.exceptionDetails) reject(new Error(message));
+        else resolve(answer.result?.result.value);
+      });
+      const params = { expression: `(${code})()`, awaitPromise: true, returnByValue: true };
+      const message = JSON.stringify({ id, method: 'Runtime.evaluate', params });
+      session.send('Target.sendMessageToTarget', { sessionId, message }).catch(reject);
+    });
 }
 
 /** Whether the hidden page is open, and what the extension keeps in session storage. */
