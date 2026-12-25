@@ -55,7 +55,12 @@ export async function savedFiles(
     const started = downloadCalls.filter(({ id }) => id !== undefined);
     return Promise.all(
       started.map(async ({ id, options: { filename, saveAs } }) => {
-        const [item] = await chrome.downloads.search({ id });
+        let [item] = await chrome.downloads.search({ id });
+        // Before that, there is no file under this name.
+        while (item!.state === 'in_progress') {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          [item] = await chrome.downloads.search({ id });
+        }
         return { name: filename, saveAs, path: item!.filename };
       }),
     );
