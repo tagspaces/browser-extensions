@@ -1,0 +1,103 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { describe, expect, it } from 'vitest';
+import { buildFileName, parseTags } from '../src/file-name';
+
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+const html = (title: string, tags: string[] = []) =>
+  buildFileName({ title, tags, extension: 'html' });
+
+describe('parseTags', () => {
+  it('splits on commas, trims and drops tags under 2 characters', () => {
+    expect(parseTags('one,two, x ,three')).toEqual(['one', 'two', 'three']);
+    expect(parseTags(' a, valid, x')).toEqual(['valid']);
+    expect(parseTags('')).toEqual([]);
+  });
+});
+
+describe('buildFileName', () => {
+  it('adds the tags in brackets before the extension', () => {
+    expect(buildFileName({ title: 'My article', tags: ['a1', 'b2'], extension: 'md' })).toBe(
+      'My article [a1 b2].md',
+    );
+    expect(html('My Article')).toBe('My Article.html');
+  });
+
+  it('drops a short extension already in the title', () => {
+    expect(html('report.pdf')).toBe('report.html');
+    expect(html('Version 2.0 released')).toBe('Version 2.0 released.html');
+  });
+
+  it('replaces characters that are invalid in file names', () => {
+    expect(html('a/b:c?')).toBe('a-b-c-.html');
+    expect(html('Article: A/B?C*D|E"F<G>H\\I%J')).toBe('Article- A-B-C-D-E-F-G-H-I-J.html');
+    expect(html('Title', ['c/d', 'e:f'])).toBe('Title [c-d e-f].html');
+  });
+
+  it('cleans names that Chrome rejects', () => {
+    expect(html('Line\nbreak\there')).toBe('Line break here.html');
+    expect(html('Windows\r\nbreak')).toBe('Windows break.html');
+    expect(html('Family \u{1F468}\u200D\u{1F469}')).toBe('Family \u{1F468}\u{1F469}.html');
+    expect(html('..hidden')).toBe('hidden.html');
+    expect(html('~draft')).toBe('draft.html');
+    expect(html('  Padded Title . ')).toBe('Padded Title.html');
+    expect(html(' \n ')).toBe('untitled.html');
+  });
+
+  it('cleans control and formatting characters in tags', () => {
+    expect(html('Title', ['two\nlines', 'zero\u200Bwidth', '\u200E'])).toBe(
+      'Title [two lines zerowidth].html',
+    );
+  });
+
+  it('marks names reserved by Windows', () => {
+    expect(html('CON')).toBe('CON_.html');
+    expect(html('lpt1')).toBe('lpt1_.html');
+    expect(html('nul.backup copy')).toBe('nul_.backup copy.html');
+    expect(html('Console')).toBe('Console.html');
+  });
+
+  it('shortens a long title first and keeps tags and extension', () => {
+    const name = buildFileName({ title: '日'.repeat(200), tags: ['keep'], extension: 'mhtml' });
+    expect(bytes(name)).toBeLessThanOrEqual(240);
+    expect(name.endsWith(' [keep].mhtml')).toBe(true);
+    expect(name).toMatch(/^日+ \[/);
+  });
+
+  it('cuts between whole characters', () => {
+    const name = html('\u{1F600}'.repeat(100));
+    expect(name).toBe(`${'\u{1F600}'.repeat(58)}.html`);
+  });
+
+  it('drops tags from the end once the title is down to 40 bytes', () => {
+    const many = html(
+      'Short title',
+      Array.from({ length: 80 }, (_, i) => `tag-number-${i}`),
+    );
+    expect(bytes(many)).toBeLessThanOrEqual(240);
+    expect(many).toMatch(/^Short title \[tag-number-0 .*\]\.html$/);
+
+    const long = html(
+      'x'.repeat(100),
+      Array.from({ length: 80 }, (_, i) => `tag-number-${i}`),
+    );
+    expect(bytes(long)).toBeLessThanOrEqual(240);
+    expect(long.startsWith(`${'x'.repeat(40)} [tag-number-0 `)).toBe(true);
+  });
+});

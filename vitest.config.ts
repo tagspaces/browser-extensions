@@ -22,7 +22,6 @@ import { WxtVitest } from 'wxt/testing/vitest-plugin';
 
 export default defineConfig({
   test: {
-    passWithNoTests: true,
     projects: [
       {
         // No extension globals here: this proves the package works without them.

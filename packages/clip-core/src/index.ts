@@ -17,4 +17,7 @@
  */
 
 // Page conversion for the extension and other TagSpaces apps.
-export {};
+export { buildFileName, parseTags } from './file-name';
+export { injectFrontMatter } from './front-matter';
+export { extractPageTags, geoTagFromUrl } from './page-tags';
+export { toUrlShortcut } from './shortcut';

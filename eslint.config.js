@@ -61,6 +61,8 @@ export default tseslint.config(
           (name) => ({ name, message: CLIP_CORE }),
         ),
       ],
+      // no-restricted-imports does not see import('...')
+      'no-restricted-syntax': ['error', { selector: 'ImportExpression', message: CLIP_CORE }],
       'no-restricted-properties': [
         'error',
         ...['globalThis', 'window', 'self'].flatMap((object) =>
