@@ -96,7 +96,8 @@ describe('site access', () => {
     vi.stubEnv('BROWSER', 'firefox');
     allow(false);
     mount();
-    await vi.waitFor(() => expect(message()).toBe('errorNoAccess'));
+    // Only the images are missing then.
+    await vi.waitFor(() => expect(message()).toBe('noticeImagesNoAccess'));
     expect(find('grantAccess').hidden).toBe(false);
     expect(find('preview').hidden).toBe(false);
     expect(find('saveWholePageAsHtml').disabled).toBe(false);

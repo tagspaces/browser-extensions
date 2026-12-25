@@ -223,6 +223,10 @@
         "message": "The extension has no access to this website.",
         "description": "Reason why a page could not be read or saved"
     },
+    "noticeImagesNoAccess": {
+        "message": "Without access to this website, its images can't be included in the file.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
     "errorFileAccess": {
         "message": "To clip local files, turn on \"Allow access to file URLs\" in the extension's details page.",
         "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
