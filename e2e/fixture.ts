@@ -38,6 +38,8 @@ interface Site {
 interface Fixtures {
   /** The folder for the browser's profile. By default a temporary one. */
   profile: string;
+  /** Pixels of the screen for each CSS pixel. Pages have the size of the window unless it is 1. */
+  scale: number;
   /** A browser with the extension. Downloads go to a temporary folder. */
   context: BrowserContext;
   /** The extension's background. It records downloads for `savedFiles`. */
@@ -78,13 +80,21 @@ export const test = base.extend<Fixtures, { site: Site }>({
 
   // Playwright deletes the profile it makes for an empty path.
   profile: ['', { option: true }],
+  scale: [1, { option: true }],
 
-  context: async ({ profile }, use) => {
+  context: async ({ profile, scale }, use) => {
     if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
     const context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium',
       headless: true,
-      args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
+      // With a size for pages, Playwright only pretends to have another scale. Pictures
+      // from captureVisibleTab do not have it then.
+      ...(scale !== 1 && { viewport: null }),
+      args: [
+        `--disable-extensions-except=${EXTENSION}`,
+        `--load-extension=${EXTENSION}`,
+        `--force-device-scale-factor=${scale}`,
+      ],
     });
     await use(context);
     await context.close();

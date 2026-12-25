@@ -19,8 +19,10 @@
 
 import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip-core';
-import { toBase64, toDataUrl } from '../shared/base64';
+import { fromBase64, toBase64, toDataUrl } from '../shared/base64';
+import type { Settings } from '../shared/settings';
 import { ClipError, type CapturedPage } from '../shared/types';
+import { createStitch, encodeDataUrl, type Encoded, type Stitch } from './stitch';
 
 /** A file held by the workspace. `url` works until the file is released. */
 export interface ReadyFile {
@@ -53,7 +55,26 @@ export interface Workspace {
   getFile(id: string): Promise<{ base64: string; mime: string; extension: string }>;
   describeFile(id: string): Promise<ReadyFile>;
   fetchImage(url: string): Promise<ReadyFile>;
-  /** Frees a page or a file, and the file's address. Unknown IDs are ignored. */
+  /**
+   * Makes a file of a picture. If the browser can't encode the format, it is a JPEG,
+   * or else a PNG. The same goes for `finishStitch`.
+   */
+  encodeScreenshot(
+    dataUrl: string,
+    format: Settings['screenshotFormat'],
+    quality: number,
+  ): Promise<ReadyFile>;
+  /** Starts joining pictures. The size is that of the page, in CSS pixels. */
+  beginStitch(size: { width: number; height: number; dpr: number }): Promise<string>;
+  /** Adds the picture of the screen at `y`. They have to come from top to bottom. */
+  addTile(id: string, dataUrl: string, y: number): Promise<void>;
+  /** Makes a file of the joined pictures, which are gone then. After a failure they are not. */
+  finishStitch(
+    id: string,
+    format: Settings['screenshotFormat'],
+    quality: number,
+  ): Promise<ReadyFile>;
+  /** Frees a page, a stitch or a file, and the file's address. Unknown IDs are ignored. */
   release(id: string): Promise<void>;
   /**
    * Nothing held, nothing running, no half-received message. It must not wait for
@@ -99,10 +120,12 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
   const { fetch, now } = deps;
   const pages = new Map<string, CapturedPage>();
   const files = new Map<string, { ready: ReadyFile; blob: Blob }>();
+  const stitches = new Map<string, Stitch>();
   let running = 0;
 
   const page = (id: string) => pages.get(id) ?? unknownContent(id);
   const file = (id: string) => files.get(id) ?? unknownContent(id);
+  const stitch = (id: string) => stitches.get(id) ?? unknownContent(id);
 
   /** Keeps the workspace from being idle until the work is done. */
   async function busy<T>(work: () => Promise<T>): Promise<T> {
@@ -124,6 +147,13 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     };
     files.set(ready.id, { ready, blob });
     return ready;
+  }
+
+  const addPicture = ({ blob, extension, mime }: Encoded) => addFile(blob, extension, mime);
+
+  function discardStitch(id: string): void {
+    stitches.get(id)?.discard();
+    stitches.delete(id);
   }
 
   // As the old extension did. Chrome sends cookies where the extension has site access.
@@ -183,24 +213,32 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           throw new ClipError('imageFailed', error);
         }
       }),
+    encodeScreenshot: (dataUrl, format, quality) =>
+      busy(async () => addPicture(await encodeDataUrl(dataUrl, format, quality))),
+    async beginStitch(size) {
+      const id = crypto.randomUUID();
+      stitches.set(id, createStitch(size));
+      return id;
+    },
+    addTile: (id, dataUrl, y) => busy(() => stitch(id).add(dataUrl, y)),
+    finishStitch: (id, format, quality) =>
+      busy(async () => {
+        const ready = addPicture(await stitch(id).encode(format, quality));
+        discardStitch(id);
+        return ready;
+      }),
     async release(id) {
       pages.delete(id);
+      discardStitch(id);
       const held = files.get(id);
       if (!held) return;
       URL.revokeObjectURL(held.ready.url);
       files.delete(id);
     },
-    isIdle: async () => !pages.size && !files.size && !running,
+    isIdle: async () => !pages.size && !stitches.size && !files.size && !running,
   };
 }
 
 function unknownContent(id: string): never {
   throw new Error(`The workspace holds nothing with the ID ${id}`);
-}
-
-function fromBase64(base64: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
 }

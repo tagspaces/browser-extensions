@@ -29,3 +29,10 @@ export async function toBase64(blob: Blob): Promise<string> {
   const dataUrl = await toDataUrl(blob);
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
+
+export function fromBase64(base64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}

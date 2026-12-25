@@ -17,14 +17,14 @@
  */
 
 import { buildFileName, geoTagFromUrl, toUrlShortcut } from '@tagspaces/clip-core';
-import { browser } from 'wxt/browser';
 import { toBase64 } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import type { CapturedPage, ClipAction, ClipRequest } from '../shared/types';
 import type { ReadyFile, Workspace } from '../workspace/workspace';
 import type { SaveOptions, Writer } from '../writer/writer';
 import { captureMhtml, savePdf } from './complete-page';
-import { isSamePage, readPage } from './page-reader';
+import { expectPage, readPage } from './page-reader';
+import { captureFullPage, captureVisible } from './screenshots';
 
 /** One request and what is needed to carry it out. */
 export interface Job {
@@ -37,9 +37,9 @@ export interface Job {
   captured?: CapturedPage;
   /** The tab's address and title when the job started. */
   tab: { url: string; title: string };
-  /** Keeps a page in the workspace until the job ends. */
-  hold(page: CapturedPage): Promise<string>;
-  /** Frees all pages of this job. Never rejects. */
+  /** What the workspace keeps for this job. Freed at its end at the latest. */
+  held: Set<string>;
+  /** Frees all of that. Never rejects. */
   releaseHeld(): Promise<void>;
 }
 
@@ -68,6 +68,8 @@ export const ACTIONS: Partial<Record<ClipAction, (job: Job) => Promise<Outcome>>
   markdown: (job) => saveContent(job, 'markdown'),
   bookmark: saveBookmark,
   complete: saveComplete,
+  screenshot: saveScreenshot,
+  fullScreenshot: saveFullScreenshot,
   download: saveShownFile,
 };
 
@@ -111,6 +113,34 @@ async function saveComplete(job: Job): Promise<Outcome> {
   return writeFile(job, await captureMhtml(tabId, page.url, job.workspace), name);
 }
 
+/** A picture of the visible area. */
+async function saveScreenshot(job: Job): Promise<Outcome> {
+  const { screenshotFormat: format, screenshotQuality: quality } = job.settings;
+  const page = await readIfPossible(job);
+  // Browsers capture as JPEG or PNG. Anything else is made from the one without loss.
+  const picture = await takePicture(
+    job,
+    page,
+    format === 'jpeg' ? { format, quality } : { format: 'png' },
+  );
+  const name = await chooseScreenshotName(job, page);
+  return writeFile(job, await job.workspace.encodeScreenshot(picture, format, quality), name);
+}
+
+/** A picture of the whole page, from top to bottom. */
+async function saveFullScreenshot(job: Job): Promise<Outcome> {
+  const { settings, workspace } = job;
+  const { source } = job.request;
+  const page = await readIfPossible(job);
+  const name = await chooseScreenshotName(job, page);
+  await expectPage(source.tabId, page.url);
+  const id = await captureFullPage(source, workspace);
+  job.held.add(id);
+  await expectPage(source.tabId, page.url);
+  const { screenshotFormat, screenshotQuality } = settings;
+  return writeFile(job, await workspace.finishStitch(id, screenshotFormat, screenshotQuality), name);
+}
+
 /** The file that the tab shows instead of a page, such as an image. */
 async function saveShownFile(job: Job): Promise<Outcome> {
   const page = await readIfPossible(job);
@@ -122,12 +152,14 @@ async function saveShownFile(job: Job): Promise<Outcome> {
 
 /** The page captured before, or else what the tab shows now. */
 async function readShown(
-  { request, captured, hold }: Job,
+  { request, captured, held, workspace }: Job,
   selection: boolean,
 ): Promise<Shown & { id: string }> {
   if (captured) return { ...captured, id: request.captured!.id };
   const page = await readPage(request.source, { selection });
-  return { ...page, id: await hold(page) };
+  const id = await workspace.putPage(page);
+  held.add(id);
+  return { ...page, id };
 }
 
 /** For what can be saved without reading the page. */
@@ -156,6 +188,24 @@ async function chooseName({ request, settings, workspace }: Job, page: Shown): P
   };
 }
 
+/** The chosen name with the tags of a screenshot: its kind, the site and the day. */
+async function chooseScreenshotName(job: Job, page: Shown): Promise<FileName> {
+  const { title, tags } = await chooseName(job, page);
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+  const date = day.map((part) => String(part).padStart(2, '0')).join('');
+  return { title, tags: [...tags, 'screenshot', siteOf(page.url), date] };
+}
+
+/** Empty for a file. Empty tags are left out of the name. */
+function siteOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+
 async function writeFile(job: Job, file: ReadyFile, name: FileName): Promise<Outcome> {
   // The page is not needed any more, and a Save As window may stay open for long.
   // The writer frees the file.
@@ -164,32 +214,26 @@ async function writeFile(job: Job, file: ReadyFile, name: FileName): Promise<Out
   return { outcome: await job.writer.writeFile(file, fileName, job.options), fileName };
 }
 
-/** The picture to embed, if that setting is on. */
+/** The picture to embed, if that setting is on. A failure is no reason not to save the page. */
 async function pictureOf(job: Job, page: Shown, quality: number): Promise<string | undefined> {
   if (!job.settings.enableScreenshotEmbedding) return undefined;
-  return page.screenshot ?? (await takePicture(job.request.source.tabId, page.url, quality));
-}
-
-/** A picture of the tab as a `data:` URL, or nothing if it is not the one on screen. */
-async function takePicture(
-  tabId: number,
-  url: string,
-  quality: number,
-): Promise<string | undefined> {
-  const windowOnScreen = async () => {
-    const tab = await browser.tabs.get(tabId);
-    return tab.active && isSamePage(tab.url, url) ? tab.windowId : undefined;
-  };
-  try {
-    const windowId = await windowOnScreen();
-    if (windowId === undefined) return undefined;
-    const taken = await browser.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality });
-    // The user may have gone to another tab or page just before.
-    return (await windowOnScreen()) === windowId ? taken : undefined;
-  } catch (error) {
+  if (page.screenshot) return page.screenshot;
+  return takePicture(job, page, { format: 'jpeg', quality }).catch((error: unknown) => {
     console.warn('The page is saved without a picture', error);
     return undefined;
-  }
+  });
+}
+
+/** A picture of the tab as a `data:` URL, if it shows that page before and after. */
+async function takePicture(
+  { request: { source } }: Job,
+  page: Shown,
+  options: Parameters<typeof captureVisible>[1],
+): Promise<string> {
+  await expectPage(source.tabId, page.url);
+  const picture = await captureVisible(source, options);
+  await expectPage(source.tabId, page.url);
+  return picture;
 }
 
 /** As it is written into saved pages. */

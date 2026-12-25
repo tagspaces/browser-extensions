@@ -21,11 +21,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { runJob } from '../src/background/jobs';
+import { captureFullPage } from '../src/background/screenshots';
 import { saveSetting } from '../src/shared/settings';
 import type { CapturedPage, ClipRequest } from '../src/shared/types';
 import { ClipError } from '../src/shared/types';
 import { createWorkspace } from '../src/workspace/workspace';
 import type { SaveOptions, Writer } from '../src/writer/writer';
+
+// Has tests of its own, in screenshots.test.ts.
+vi.mock('../src/background/screenshots', async (original) => ({
+  ...(await original<typeof import('../src/background/screenshots')>()),
+  captureFullPage: vi.fn(),
+}));
 
 const ARTICLE = readFileSync('e2e/pages/article.html', 'utf8');
 const PLAIN = '<html><head><title>Real title</title></head><body><p>Text</p></body></html>';
@@ -123,8 +130,11 @@ const request = (more: Partial<ClipRequest>): ClipRequest => ({
 });
 
 let warn: ReturnType<typeof vi.spyOn>;
+// Pictures are taken 600 ms apart. Here, a second passes whenever somebody looks at the clock.
+let clock = 0;
 beforeEach(() => {
   fakeBrowser.reset();
+  vi.spyOn(performance, 'now').mockImplementation(() => (clock += 1000));
   // jsdom has no object URLs.
   URL.createObjectURL = () => 'blob:test';
   URL.revokeObjectURL = () => {};
@@ -509,6 +519,139 @@ describe('complete page', () => {
   });
 });
 
+describe('screenshot', () => {
+  const PNG = 'data:image/png;base64,UE5H';
+  const CHANGED = { ok: false, error: 'tabChanged' };
+  const capture = () =>
+    vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation((async () => PNG) as never);
+
+  /** A full-page capture whose joined picture is the text "Joined". */
+  function fullPage(parts: ReturnType<typeof fakeParts>, during = () => {}) {
+    vi.mocked(captureFullPage).mockImplementation(async () => {
+      during();
+      // Held like a stitch, which would need a canvas
+      return parts.workspace.putPage({ html: '', url: '', title: 'Stitch' });
+    });
+    return vi
+      .spyOn(parts.workspace, 'finishStitch')
+      .mockImplementation(async (id) => {
+        await parts.workspace.release(id);
+        return parts.workspace.putFile({ base64: btoa('Joined'), mime: 'image/png', extension: 'png' });
+      });
+  }
+
+  it.each(['screenshot', 'fullScreenshot'] as const)(
+    'has its kind, site and local date in the name (%s)',
+    async (action) => {
+      vi.stubEnv('TZ', 'Asia/Tokyo');
+      vi.setSystemTime('2025-12-31T20:00:00Z');
+      const parts = fakeParts();
+      openPage(ARTICLE);
+      capture();
+      fullPage(parts);
+      await runJob(request({ action, title: 'Mine', tags: ['a1', '猫'] }), parts);
+      openPage(ARTICLE, { url: 'https://user@www.e.com:8080/#map=15/48.1401285/11.5732137' });
+      await runJob(request({ action }), parts);
+      openPage(ARTICLE, { url: 'file:///Users/me/a.html' });
+      await runJob(request({ action }), parts);
+      expect(parts.saved.map(({ name }) => name)).toEqual([
+        'Mine [a1 猫 screenshot e.com 20260101].png',
+        'How to keep web pages [screenshot www.e.com 20260101].png',
+        'How to keep web pages [screenshot 20260101].png',
+      ]);
+      expect(parts.saved[0]!.content).toBe(action === 'screenshot' ? 'PNG' : 'Joined');
+      expect(parts.idleWhenClosing).toEqual([true, true, true]);
+    },
+  );
+
+  it.each(['screenshot', 'fullScreenshot'] as const)('follows the settings for the place (%s)', async (action) => {
+    await saveSetting('downloadSubfolder', 'Clips');
+    await saveSetting('alwaysAskWhereToSave', true);
+    const parts = fakeParts();
+    openPage(ARTICLE, { incognito: true });
+    capture();
+    fullPage(parts);
+    await runJob(request({ action }), parts);
+    expect(parts.saved[0]!.options).toEqual({ subfolder: 'Clips', ask: true, incognito: true });
+  });
+
+  it.each([
+    ['png', { format: 'png' }],
+    ['jpeg', { format: 'jpeg', quality: 75 }],
+    // No browser captures in this format.
+    ['webp', { format: 'png' }],
+  ] as const)('has the format and quality of the settings (%s)', async (format, options) => {
+    await saveSetting('screenshotFormat', format);
+    await saveSetting('screenshotQuality', 75);
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const taken = capture();
+    const finish = fullPage(parts);
+    const encode = vi.spyOn(parts.workspace, 'encodeScreenshot').mockRejectedValue(new Error('No canvas'));
+    await runJob(request({ action: 'screenshot' }), parts);
+    expect(taken.mock.calls).toEqual([[3, options]]);
+    expect(encode).toHaveBeenCalledWith(PNG, format, 75);
+    await runJob(request({ action: 'fullScreenshot' }), parts);
+    expect(finish).toHaveBeenCalledWith(expect.any(String), format, 75);
+  });
+
+  it('is possible on a protected page', async () => {
+    const parts = fakeParts();
+    protectPage('chrome://version/', 'About Version');
+    capture();
+    const result = await runJob(request({ action: 'screenshot', tags: [] }), parts);
+    expect(result).toMatchObject({ ok: true, fileName: expect.stringMatching(/^About Version \[screenshot version \d{8}\]\.png$/) });
+  });
+
+  it.each(['screenshot', 'fullScreenshot'] as const)('is of the page read before, or of none (%s)', async (action) => {
+    const parts = fakeParts();
+    const page = openPage(PLAIN);
+    const taken = capture();
+    const full = fullPage(parts);
+    const before = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
+    const captured = async () => ({ id: await parts.workspace.putPage(before), kind: 'page' }) as const;
+    vi.mocked(captureFullPage).mockClear();
+    expect(await runJob(request({ action, captured: await captured() }), parts)).toEqual(CHANGED);
+    expect(taken).not.toHaveBeenCalled();
+    expect(captureFullPage).not.toHaveBeenCalled();
+    // The tab goes on while it is taken.
+    const goOn = () => void (page.state.url = 'https://e.com/next');
+    page.state.url = before.url;
+    taken.mockImplementation((async () => (goOn(), PNG)) as never);
+    fullPage(parts, goOn);
+    expect(await runJob(request({ action, captured: await captured() }), parts)).toEqual(CHANGED);
+    expect(full).not.toHaveBeenCalled();
+    expect(parts.saved).toEqual([]);
+    expect(parts.idleWhenClosing).toEqual([true, true]);
+  });
+
+  it('is not of a page that came just before it was taken', async () => {
+    const parts = fakeParts();
+    const page = openPage(ARTICLE);
+    const taken = capture();
+    const get = vi.mocked(browser.tabs.get as (id: number) => Promise<object>);
+    const real = get.getMockImplementation()!;
+    get.mockImplementation(async (id) => {
+      const tab = await real(id);
+      // At the start of the job, and to check the page
+      if (get.mock.calls.length === 2) page.state.url = 'https://e.com/next';
+      return tab;
+    });
+    const job = request({ action: 'screenshot', title: 'Mine', tags: [] });
+    expect(await runJob(job, parts)).toEqual(CHANGED);
+    expect(taken).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves nothing behind if joining fails', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    fullPage(parts).mockRejectedValue(new ClipError('tooLarge'));
+    const result = await runJob(request({ action: 'fullScreenshot' }), parts);
+    expect(result).toEqual({ ok: false, error: 'tooLarge' });
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+});
+
 describe('a page that cannot be examined', () => {
   it('still gets a bookmark, with its own title', async () => {
     const parts = fakeParts();
@@ -698,7 +841,7 @@ describe('result', () => {
     openPage(ARTICLE);
     const file = await parts.workspace.putFile({ base64: 'QUI=', mime: 'image/png', extension: 'png' });
     const captured = { id: file.id, kind: 'file' } as const;
-    const result = await runJob(request({ action: 'screenshot', captured }), parts);
+    const result = await runJob(request({ action: 'image', captured }), parts);
     expect(result).toEqual({ ok: false, error: 'convertFailed' });
     expect(parts.idleWhenClosing).toEqual([true]);
   });

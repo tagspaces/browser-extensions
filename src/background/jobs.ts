@@ -37,7 +37,7 @@ export async function runJob(
   parts: JobParts = { workspace: getWorkspace(), closeWorkspaceIfIdle, writer: getWriter() },
 ): Promise<JobResult> {
   const letSleep = keepAwake();
-  // Pages and files of this job that the workspace holds
+  // What the workspace holds for this job
   const held = new Set<string>();
   if (request.captured) held.add(request.captured.id);
   try {
@@ -104,11 +104,7 @@ async function save(
     writer,
     captured,
     tab: { url: tab?.url ?? '', title: tab?.title ?? '' },
-    async hold(page) {
-      const id = await workspace.putPage(page);
-      held.add(id);
-      return id;
-    },
+    held,
     releaseHeld: () => releaseAll(held, workspace),
   });
   return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
