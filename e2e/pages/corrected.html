@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page with corrected scrolling</title>
+    <style>
+      body { margin: 0; }
+      section { height: 800px; }
+    </style>
+  </head>
+  <body>
+    <section style="background: rgb(40, 100, 200)">One</section>
+    <section style="background: rgb(80, 100, 200)">Two</section>
+    <section style="background: rgb(120, 100, 200)">Three</section>
+    <script>
+      // Moves to a line of its grid after each scrolling: with ?to=floor the one above,
+      // with ?to=round the nearest, with ?to=ceil the one below. Not at the very end.
+      const to = new URLSearchParams(location.search).get('to');
+      let timer;
+      addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const line = Math[to](scrollY / 50) * 50;
+          const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight;
+          if (line !== scrollY && !atEnd) scrollTo(0, line);
+        }, 60);
+      });
+    </script>
+  </body>
+</html>

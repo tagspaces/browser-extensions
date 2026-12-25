@@ -188,18 +188,18 @@ export function captureFullPage(
 type FollowedPage = ReturnType<typeof followPage>;
 
 /** A page during its capture, whatever address it gives itself. */
-function followPage(tabId: number, start: { url: string; entries: number }) {
-  let { url: address, entries } = start;
+function followPage(tabId: number, start: { url: string; entries: number; moves: number }) {
+  let { url: address, entries, moves } = start;
 
   const step = async (name: keyof PageCapture, value = 0): Promise<number> => {
     const taken = await inPage(tabId, takeStep, [name, value]);
     // The document is another one.
     if (!taken) throw new ClipError('tabChanged');
-    // Or a script shows another page in it, which the user can leave with Back. A new
-    // entry alone can also come from a frame, such as an ad.
-    if (taken.entries > entries && !isSamePage(taken.url, address))
-      throw new ClipError('tabChanged');
-    ({ url: address, entries } = taken);
+    // Or a script shows another page in it, after a click or after going back. An entry
+    // alone can also come from a frame, such as an ad, and an address alone from scrolling.
+    const wentOn = taken.entries !== entries || taken.moves !== moves;
+    if (wentOn && !isSamePage(taken.url, address)) throw new ClipError('tabChanged');
+    ({ url: address, entries, moves } = taken);
     return taken.value;
   };
 
@@ -239,17 +239,17 @@ async function captureScreens(
   let retries = SCREEN_RETRIES;
   // Rounding can make it one more than expected.
   for (let count = 0; count <= MAX_SCREENS; ) {
-    const y = await page.step('scrollTo', top);
     // The page has become shorter, or can't be scrolled.
-    if (y <= reached) return;
-    const holds = async () => Math.abs((await page.step('position')) - y) < 1;
+    if ((await page.step('scrollTo', top)) <= reached) return;
     await pause(SETTLE);
     if (await page.step('arrange', count)) await pause(SETTLE);
+    // The page may have corrected it. Further up is fine, as the screens overlap then.
     // Further down than asked for, rows would be missing.
-    if (y <= top + 1 && (await holds())) {
+    const y = await page.step('position');
+    if (y > reached && y <= top + 1) {
       const picture = await captureScreen(page.expectOnScreen, { format: 'png' });
       // The user may have scrolled while it waited for its turn.
-      if (await holds()) {
+      if (Math.abs((await page.step('position')) - y) < 1) {
         await add(picture, y);
         if (y + screen >= height) return;
         reached = y;

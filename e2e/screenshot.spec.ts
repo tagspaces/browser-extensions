@@ -223,6 +223,56 @@ test.describe('the whole page', () => {
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
   });
 
+  test('is another one if the user goes back in a single-page app', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('single-page.html'));
+    const source = await sourceOf(worker, page);
+    const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
+    await page.waitForFunction(() => scrollY >= 720);
+    await page.evaluate(() => history.back());
+    expect(await job).toEqual({ ok: false, error: 'tabChanged' });
+    expect(page.url()).toBe(site.url('single-page.html'));
+    expect(await savedFiles(worker)).toEqual([]);
+  });
+
+  test('is still the same if the user follows a link within it', async ({ context, worker, extensionPage, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('single-page.html'));
+    const source = await sourceOf(worker, page);
+    const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
+    await page.waitForFunction(() => scrollY >= 720);
+    await page.evaluate(() => document.querySelector('a')!.click());
+    expect((await job).ok).toBe(true);
+    expect(page.url()).toMatch(/#main$/);
+    const [file] = await savedFiles(worker);
+    expect((await look(extensionPage, file!.content)).bands).toEqual([[RED, 2400]]);
+  });
+
+  for (const [to, how] of [['floor', 'up'], ['round', 'to the nearest line']] as const)
+    test(`may correct its scroll position ${how}`, async ({ context, worker, extensionPage, site }) => {
+      const page = await context.newPage();
+      await page.goto(site.url(`corrected.html?to=${to}`));
+      const source = await sourceOf(worker, page);
+      const result = await sendJob(extensionPage, { action: 'fullScreenshot', source });
+      expect(result.ok).toBe(true);
+      const [file] = await savedFiles(worker);
+      expect((await look(extensionPage, file!.content)).bands).toEqual(THIRDS);
+    });
+
+  test('is given up if it always moves further down, as rows would be missing', async ({
+    context,
+    worker,
+    extensionPage,
+    site,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('corrected.html?to=ceil'));
+    const source = await sourceOf(worker, page);
+    const result = await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    expect(result).toEqual({ ok: false, error: 'captureFailed' });
+    expect(await savedFiles(worker)).toEqual([]);
+  });
+
   test('is saved although a frame adds a history entry', async ({ context, worker, extensionPage, site }) => {
     const page = await context.newPage();
     await page.goto(site.url('frame-entry.html'));

@@ -488,6 +488,50 @@ describe('a page that changes its own address', () => {
     expect(await hurry(work)).toBe('tabChanged');
   });
 
+  describe('and the user', () => {
+    /** Calls the page's listeners, as only the browser can make a trusted event. */
+    let pop: (isTrusted: boolean) => void;
+    let listening: Set<unknown>;
+    beforeEach(() => {
+      listening = new Set();
+      const [add, remove] = [globalThis.addEventListener, globalThis.removeEventListener];
+      vi.stubGlobal('addEventListener', (type: string, listener: never) =>
+        type === 'popstate' ? listening.add(listener) : add(type, listener),
+      );
+      vi.stubGlobal('removeEventListener', (type: string, listener: never) =>
+        type === 'popstate' ? listening.delete(listener) : remove(type, listener),
+      );
+      pop = (isTrusted) =>
+        listening.forEach((listener) => (listener as (event: object) => void)({ isTrusted }));
+    });
+
+    it.each([
+      ['goes back to another page of it', 'https://e.com/before', true, 0, 'tabChanged'],
+      ['goes back several and on from there', 'https://e.com/b', true, -2, 'tabChanged'],
+      ['jumps to a part of it', 'https://e.com/a#part', true, 1, 'done'],
+      // Some tell their own scripts about a new address like this.
+      ['does nothing, but it makes such an event', 'https://e.com/a?page=2', false, 0, 'done'],
+    ])('%s', async (_, url, isTrusted, more, expected) => {
+      const work = codeOf(fullPage());
+      await until('tile 500');
+      entries += more;
+      rewrite(url);
+      pop(isTrusted);
+      expect(await hurry(work)).toBe(expected);
+      expect(listening.size).toBe(0);
+      pageIsRestored();
+    });
+
+    it('goes back within it, and its address changes at another time', async () => {
+      const work = codeOf(fullPage());
+      await until('tile 500');
+      pop(true);
+      await until('tile 1000');
+      rewrite('https://e.com/a?page=2');
+      expect(await hurry(work)).toBe('done');
+    });
+  });
+
   it('keeps the reason for another failure', async () => {
     const parts = workspace();
     parts.addTile.mockImplementation(async () => {
@@ -503,6 +547,36 @@ describe('a page that changes its own address', () => {
     beforeScript = () => rewrite('https://e.com/next');
     expect(await hurry(codeOf(fullPage()))).toBe('tabChanged');
     expect(captureTab()).not.toHaveBeenCalled();
+    pageIsRestored();
+  });
+});
+
+describe('a page that corrects where it is scrolled to', () => {
+  /** It does so a moment later. */
+  const correct = (to: (y: number) => number) => {
+    const scroll = globalThis.scrollTo as unknown as (to: object) => void;
+    vi.stubGlobal('scrollTo', (options: { top: number }) => {
+      scroll(options);
+      const { y } = layout;
+      if (y && y !== 340 && y !== 1200) setTimeout(() => (layout.y = to(y)), 60);
+    });
+  };
+
+  it('upwards is captured, with screens that overlap', async () => {
+    correct((y) => Math.floor(y / 70) * 70);
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('done');
+    expect(parts.addTile.mock.calls.map(([, picture, y]) => [y, picture.split(' without')[0]])).toEqual(
+      [0, 490, 980, 1200].map((y) => [y, `picture ${y}`]),
+    );
+    pageIsRestored();
+  });
+
+  it('downwards is not, as rows would be missing', async () => {
+    correct((y) => Math.ceil(y / 70) * 70);
+    const parts = workspace();
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+    expect(parts.addTile).toHaveBeenCalledTimes(1);
     pageIsRestored();
   });
 });

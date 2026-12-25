@@ -32,6 +32,8 @@ export interface PageCapture {
   arrange(screen: number): number;
   /** Where the page is now, or -1 if it was scrolled sideways. */
   position(): number;
+  /** How often the user went back or forward within this document. */
+  moves(): number;
   restore(): number;
 }
 declare global {
@@ -41,10 +43,11 @@ declare global {
 declare const chrome: typeof browser;
 
 /** Null if the page knows nothing of a capture. */
-export function takeStep(name: keyof PageCapture, value: number) {
+export function takeStep(name: keyof PageCapture, argument: number) {
   const capture = globalThis.tagSpacesCapture;
   if (!capture) return null;
-  return { value: capture[name](value), url: location.href, entries: history.length };
+  const value = capture[name](argument);
+  return { value, url: location.href, entries: history.length, moves: capture.moves() };
 }
 
 export function preparePage() {
@@ -81,6 +84,12 @@ export function preparePage() {
     return false;
   };
 
+  // Going back adds no history entry. Some pages make such an event themselves.
+  let moves = 0;
+  const countMove = (event: Event) => {
+    if (event.isTrusted) moves++;
+  };
+
   const capture: PageCapture = {
     scrollTo(y) {
       // The page may have asked for smooth scrolling.
@@ -108,10 +117,12 @@ export function preparePage() {
       return animations.size + backdrops.size - before;
     },
     position: () => (scrollX === x ? scrollY : -1),
+    moves: () => moves,
     restore() {
       if (globalThis.tagSpacesCapture !== capture) return 0;
       globalThis.tagSpacesCapture = undefined;
       removeEventListener('pagehide', capture.restore);
+      removeEventListener('popstate', countMove, true);
       for (const changes of [animations, backdrops])
         for (const animation of changes.values()) animation.cancel();
       scrollTo({ left, top, behavior: 'instant' });
@@ -121,6 +132,7 @@ export function preparePage() {
   globalThis.tagSpacesCapture = capture;
   // The user can come back to a page from the history.
   addEventListener('pagehide', capture.restore);
+  addEventListener('popstate', countMove, true);
   const connected = (port: { onDisconnect: { addListener(end: () => void): void } }) => {
     chrome.runtime.onConnect.removeListener(connected);
     port.onDisconnect.addListener(() => void capture.restore());
@@ -146,6 +158,7 @@ export function preparePage() {
     type: document.contentType,
     url: location.href,
     entries: history.length,
+    moves,
     width: view.width || innerWidth,
     screen,
     height: Math.max(screen, ...scrolled.map((element) => element?.scrollHeight ?? 0)),

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Single-page app</title>
+    <style>
+      body { margin: 0; }
+      main { height: 2400px; }
+    </style>
+  </head>
+  <body>
+    <main id="main"><a href="#main">To the top</a></main>
+    <script>
+      // Starts on the first page and goes on to the second.
+      const draw = () => {
+        const second = location.search === '?page=second';
+        document.querySelector('main').style.background = second ? 'rgb(200, 0, 0)' : 'rgb(0, 150, 0)';
+      };
+      addEventListener('popstate', draw);
+      history.pushState(null, '', '?page=second');
+      draw();
+    </script>
+  </body>
+</html>
