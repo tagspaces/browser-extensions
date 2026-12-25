@@ -24,7 +24,7 @@ import type { CapturedPage, ClipAction, ClipRequest } from '../shared/types';
 import type { ReadyFile, Workspace } from '../workspace/workspace';
 import type { SaveOptions, Writer } from '../writer/writer';
 import { captureMhtml, savePdf } from './complete-page';
-import { readPage } from './page-reader';
+import { isSamePage, readPage } from './page-reader';
 
 /** One request and what is needed to carry it out. */
 export interface Job {
@@ -37,8 +37,6 @@ export interface Job {
   captured?: CapturedPage;
   /** The tab's address and title when the job started. */
   tab: { url: string; title: string };
-  /** The page's address. */
-  url: string;
   /** Keeps a page in the workspace until the job ends. */
   hold(page: CapturedPage): Promise<string>;
   /** Frees all pages of this job. Never rejects. */
@@ -48,6 +46,15 @@ export interface Job {
 export interface Outcome {
   outcome: 'saved' | 'cancelled';
   fileName: string;
+}
+
+/** What is saved. Address and title are of one moment, so they belong together. */
+interface Shown {
+  url: string;
+  title: string;
+  /** Of the page in the workspace, if it could be read. */
+  id?: string;
+  screenshot?: string;
 }
 
 interface FileName {
@@ -65,12 +72,12 @@ export const ACTIONS: Partial<Record<ClipAction, (job: Job) => Promise<Outcome>>
 };
 
 async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> {
-  const { request, settings, workspace } = job;
-  const { content = 'auto' } = request;
-  const id = await holdPage(job, content === 'auto' || content === 'selection');
-  const screenshot = as === 'html' ? await pictureOf(job, 90) : undefined;
-  const name = await chooseName(job, () => workspace.inspect(id));
-  const file = await workspace.convert(id, {
+  const { settings, workspace } = job;
+  const { content = 'auto' } = job.request;
+  const page = await readShown(job, content === 'auto' || content === 'selection');
+  const screenshot = as === 'html' ? await pictureOf(job, page, 90) : undefined;
+  const name = await chooseName(job, page);
+  const file = await workspace.convert(page.id, {
     as,
     content,
     tags: name.tags,
@@ -83,63 +90,70 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
 }
 
 async function saveBookmark(job: Job): Promise<Outcome> {
-  const screenshot = await pictureOf(job, 95);
-  const name = await chooseNameAnyway(job);
-  const base64 = await toBase64(new Blob([toUrlShortcut({ url: job.url, screenshot })]));
+  const page = await readIfPossible(job);
+  const screenshot = await pictureOf(job, page, 95);
+  const name = await chooseName(job, page);
+  const base64 = await toBase64(new Blob([toUrlShortcut({ url: page.url, screenshot })]));
   const file = await job.workspace.putFile({ base64, mime: '', extension: 'url' });
   return writeFile(job, file, name);
 }
 
 /** An MHTML file, or in Firefox a PDF. */
 async function saveComplete(job: Job): Promise<Outcome> {
-  const { source } = job.request;
-  const name = await chooseNameAnyway(job);
+  const { tabId } = job.request.source;
+  // Read also if the name is known: only that shows whether there is a page at all.
+  const page = await readShown(job, false);
+  const name = await chooseName(job, page);
   if (import.meta.env.BROWSER === 'firefox') {
     const fileName = buildFileName({ ...name, extension: 'pdf' });
-    return { outcome: await savePdf(source, fileName), fileName };
+    return { outcome: await savePdf(tabId, page.url, fileName), fileName };
   }
-  return writeFile(job, await captureMhtml(source, job.workspace), name);
+  return writeFile(job, await captureMhtml(tabId, page.url, job.workspace), name);
 }
 
 /** The file that the tab shows instead of a page, such as an image. */
 async function saveShownFile(job: Job): Promise<Outcome> {
-  const extension = /\.([a-z0-9]+)$/i.exec(new URL(job.url).pathname)?.[1] ?? '';
-  const name = await chooseNameAnyway(job);
+  const page = await readIfPossible(job);
+  const extension = /\.([a-z0-9]+)$/i.exec(new URL(page.url).pathname)?.[1] ?? '';
+  const name = await chooseName(job, page);
   const fileName = buildFileName({ ...name, extension: extension.toLowerCase() });
-  return { outcome: await job.writer.writeUrl(job.url, fileName, job.options), fileName };
+  return { outcome: await job.writer.writeUrl(page.url, fileName, job.options), fileName };
 }
 
-/** Reads the page, unless that was done before. */
-async function holdPage({ request, captured, hold }: Job, selection: boolean): Promise<string> {
-  if (captured) return request.captured!.id;
-  return hold(await readPage(request.source, { selection }));
-}
-
-/** The title and tags the user has chosen, else those of the page. */
-async function chooseName(
-  { request, settings }: Job,
-  inspect: () => Promise<FileName & { geoTag?: string }>,
-): Promise<FileName> {
-  const { title, tags } = request;
-  if (title !== undefined && tags !== undefined) return { title, tags };
-  const page = await inspect();
-  const pageTags = settings.enableAutoTagging ? page.tags : [];
-  return {
-    title: title ?? page.title,
-    tags: tags ?? [...(page.geoTag ? [page.geoTag] : []), ...pageTags],
-  };
+/** The page captured before, or else what the tab shows now. */
+async function readShown(
+  { request, captured, hold }: Job,
+  selection: boolean,
+): Promise<Shown & { id: string }> {
+  if (captured) return { ...captured, id: request.captured!.id };
+  const page = await readPage(request.source, { selection });
+  return { ...page, id: await hold(page) };
 }
 
 /** For what can be saved without reading the page. */
-function chooseNameAnyway(job: Job): Promise<FileName> {
-  return chooseName(job, async () => {
-    try {
-      return await job.workspace.inspect(await holdPage(job, false));
-    } catch {
-      const { title } = job.captured ?? job.tab;
-      return { title, tags: [], geoTag: geoTagFromUrl(job.url) };
-    }
-  });
+async function readIfPossible(job: Job): Promise<Shown> {
+  const { title, tags } = job.request;
+  // Reading would wait for a page that is still loading.
+  if (!job.captured && title !== undefined && tags !== undefined) return job.tab;
+  try {
+    return await readShown(job, false);
+  } catch {
+    return job.tab;
+  }
+}
+
+/** The title and tags the user has chosen, else those of the page. */
+async function chooseName({ request, settings, workspace }: Job, page: Shown): Promise<FileName> {
+  const { title, tags } = request;
+  if (title !== undefined && tags !== undefined) return { title, tags };
+  const known = { title: page.title, tags: [], geoTag: geoTagFromUrl(page.url) };
+  // A bookmark needs nothing more, and for the rest converting reports the problem.
+  const found = page.id ? await workspace.inspect(page.id).catch(() => known) : known;
+  const pageTags = settings.enableAutoTagging ? found.tags : [];
+  return {
+    title: title ?? found.title,
+    tags: tags ?? [...(found.geoTag ? [found.geoTag] : []), ...pageTags],
+  };
 }
 
 async function writeFile(job: Job, file: ReadyFile, name: FileName): Promise<Outcome> {
@@ -151,9 +165,9 @@ async function writeFile(job: Job, file: ReadyFile, name: FileName): Promise<Out
 }
 
 /** The picture to embed, if that setting is on. */
-async function pictureOf(job: Job, quality: number): Promise<string | undefined> {
+async function pictureOf(job: Job, page: Shown, quality: number): Promise<string | undefined> {
   if (!job.settings.enableScreenshotEmbedding) return undefined;
-  return job.captured?.screenshot ?? (await takePicture(job.request.source.tabId, job.url, quality));
+  return page.screenshot ?? (await takePicture(job.request.source.tabId, page.url, quality));
 }
 
 /** A picture of the tab as a `data:` URL, or nothing if it is not the one on screen. */
@@ -164,7 +178,7 @@ async function takePicture(
 ): Promise<string | undefined> {
   const windowOnScreen = async () => {
     const tab = await browser.tabs.get(tabId);
-    return tab.active && tab.url === url ? tab.windowId : undefined;
+    return tab.active && isSamePage(tab.url, url) ? tab.windowId : undefined;
   };
   try {
     const windowId = await windowOnScreen();

@@ -21,17 +21,47 @@ import { ClipError, type CapturedPage, type ClipSource } from '../shared/types';
 import { classifyPageError } from './access';
 
 /**
+ * Whether two addresses are of one page. The part after # only is a place in the
+ * page, unless a script uses it to tell pages apart (#/ and #!). The page itself
+ * does not see a user name and password in its address.
+ */
+export function isSamePage(first = '', second = ''): boolean {
+  const comparable = (address: string) => {
+    let url: URL;
+    try {
+      url = new URL(address);
+    } catch {
+      return address;
+    }
+    if (!/^#[/!]/.test(url.hash)) url.hash = '';
+    url.username = url.password = '';
+    return url.href;
+  };
+  return comparable(first) === comparable(second);
+}
+
+/** The tab, if it still shows that page. */
+export async function expectPage(tabId: number, url: string) {
+  const tab = await browser.tabs.get(tabId).catch((error: unknown) => {
+    throw new ClipError('tabChanged', error);
+  });
+  if (!isSamePage(tab.url, url)) throw new ClipError('tabChanged');
+  return tab;
+}
+
+/**
  * Reads the page in a tab, or in the frame given by `source`. With `selection`,
- * also what is selected there. Address and title are always those of the tab.
+ * also what is selected there. Address and title are those of the whole tab, also
+ * for a frame.
  */
 export async function readPage(
-  source: ClipSource,
+  { tabId, frameId = 0 }: ClipSource,
   options: { selection: boolean },
 ): Promise<CapturedPage> {
-  const { url = '', title } = await browser.tabs.get(source.tabId);
+  const before = await browser.tabs.get(tabId);
   try {
     const [injected] = await browser.scripting.executeScript({
-      target: { tabId: source.tabId, frameIds: [source.frameId ?? 0] },
+      target: { tabId, frameIds: [frameId] },
       func: readDocument,
       args: [options.selection],
     });
@@ -39,15 +69,18 @@ export async function readPage(
     if (!read) throw new Error('The page returned nothing');
     // The browser's own viewer, which only has an empty page to offer.
     if (read.type === 'application/pdf') throw new ClipError('restrictedPage');
+    // The script waits for a loading page, which can change its address and title.
+    // Or the tab went on to another page, before or after the script.
+    const { url = '', title = '' } = await expectPage(tabId, frameId ? before.url! : read.url);
     return {
       html: read.html,
       baseUrl: read.baseUrl,
       selectionHtml: read.selectionHtml,
-      title: title || read.title,
+      title: (!frameId && read.title) || title || read.title,
       url,
     };
   } catch (error) {
-    throw new ClipError(await classifyPageError(url, error), error);
+    throw new ClipError(await classifyPageError(before.url ?? '', error), error);
   }
 }
 
@@ -60,6 +93,7 @@ function readDocument(withSelection: boolean) {
     container.append(selection!.getRangeAt(i).cloneContents());
   return {
     html: document.documentElement.outerHTML,
+    url: location.href,
     baseUrl: document.baseURI,
     title: document.title,
     type: document.contentType,

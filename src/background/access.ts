@@ -27,14 +27,32 @@ const STORES = [
   /^https:\/\/addons\.mozilla\.org\//,
 ];
 
-/** Why a page could not be read or captured. */
-export async function classifyPageError(url: string, error: unknown): Promise<ClipErrorCode> {
+const WEB_OR_FILE = /^(https?|file):/i;
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+// Chrome's and Firefox's words for missing access
+const REFUSED = /^Cannot access |^Missing host permission|^Don't have permissions/;
+
+/**
+ * Why a page could not be read or captured. The browsers only tell by their
+ * messages, which are not translated. `otherwise` is for all other failures.
+ */
+export async function classifyPageError(
+  url: string,
+  error: unknown,
+  otherwise: ClipErrorCode = 'convertFailed',
+): Promise<ClipErrorCode> {
   if (error instanceof ClipError) return error.code;
-  // The tab or frame was closed or went to another page meanwhile.
-  if (/^No (tab|frame) with id|was removed/i.test(String((error as Error)?.message)))
-    return 'convertFailed';
+  const message = String((error as Error | undefined)?.message);
   if (STORES.some((store) => store.test(url))) return 'restrictedPage';
-  return (await missingAccess(url)) ?? 'restrictedPage';
+  if (HAS_SCHEME.test(url) && !WEB_OR_FILE.test(url)) return 'restrictedPage';
+  if (message.includes('cannot be scripted')) return 'restrictedPage';
+  if (message.includes('file generated is too big')) return 'tooLarge';
+  if (message.startsWith('Tab navigated')) return 'tabChanged';
+  if (!REFUSED.test(message)) return otherwise;
+  const missing = await missingAccess(url);
+  if (missing) return missing;
+  // Firefox says the same about pages that it protects itself.
+  return message.startsWith('Missing host permission') ? 'restrictedPage' : otherwise;
 }
 
 /** What the user would have to allow first, or null if nothing is missing. */

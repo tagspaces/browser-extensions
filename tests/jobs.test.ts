@@ -28,6 +28,7 @@ import { createWorkspace } from '../src/workspace/workspace';
 import type { SaveOptions, Writer } from '../src/writer/writer';
 
 const ARTICLE = readFileSync('e2e/pages/article.html', 'utf8');
+const PLAIN = '<html><head><title>Real title</title></head><body><p>Text</p></body></html>';
 const MAP_URL = 'https://www.openstreetmap.org/#map=15/48.1401285/11.5732137';
 const SHOT = 'data:image/jpeg;base64,U0hPVA==';
 const SOURCE = { tabId: 7, windowId: 3 };
@@ -88,23 +89,27 @@ function openPage(html: string, tab: object = {}) {
     ...tab,
   };
   vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ ...state })) as never);
+  const frame = { url: 'https://frame.e.com/' };
   const run = vi.spyOn(browser.scripting, 'executeScript').mockImplementation((async ({
+    target,
     func,
     args = [],
   }: {
+    target: { frameIds?: number[] };
     func: (...args: unknown[]) => unknown;
     args?: unknown[];
   }) => {
     // From its text, as the browser does it.
-    const copy = new Function(`return (${func.toString()})(...arguments)`);
-    return [{ frameId: 0, result: copy(...args) }];
+    const copy = new Function('location', 'args', `return (${func.toString()})(...args)`);
+    const shown = target.frameIds?.[0] ? frame : state;
+    return [{ frameId: 0, result: copy({ href: shown.url }, args) }];
   }) as never);
   return { state, run };
 }
 
 function protectPage(url: string, title: string) {
   const page = openPage('', { url, title });
-  page.run.mockRejectedValue(new Error('Cannot access this page'));
+  page.run.mockRejectedValue(new Error('Missing host permission for the tab'));
   return page;
 }
 
@@ -323,9 +328,14 @@ describe('complete page', () => {
     Object.assign(fakeBrowser, { pageCapture: { saveAsMHTML } });
     return saveAsMHTML;
   };
-  const failToRead = function (this: FileReader) {
-    Object.defineProperty(this, 'error', { value: new DOMException('Gone', 'NotFoundError') });
-    this.onerror!({} as never);
+  const failToRead = (name: string) =>
+    function (this: FileReader) {
+      Object.defineProperty(this, 'error', { value: new DOMException('Failed', name) });
+      this.onerror!({} as never);
+    };
+  const readNothing = function (this: FileReader) {
+    Object.defineProperty(this, 'result', { value: '' });
+    this.onload!({} as never);
   };
 
   it('is an MHTML file in Chrome', async () => {
@@ -341,23 +351,83 @@ describe('complete page', () => {
   it('gives a reason on a protected page', async () => {
     const parts = fakeParts();
     protectPage('chrome://version/', 'About Version');
-    const saveAsMHTML = captureAs(() => undefined);
+    captureAs(() => undefined);
     const result = await runJob(request({ action: 'complete' }), parts);
     expect(result).toEqual({ ok: false, error: 'restrictedPage' });
-    expect(saveAsMHTML).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not the browser's PDF viewer, also under a name the user has chosen", async () => {
+    const parts = fakeParts();
+    openPage('<html><body></body></html>');
+    vi.spyOn(document, 'contentType', 'get').mockReturnValue('application/pdf');
+    const saveAsMHTML = captureAs(() => new Blob(['MHTML of the viewer']));
+    for (const name of [{}, { title: 'Paper', tags: [] }]) {
+      const result = await runJob(request({ action: 'complete', ...name }), parts);
+      expect(result).toEqual({ ok: false, error: 'restrictedPage' });
+    }
+    expect(saveAsMHTML).not.toHaveBeenCalled();
+  });
+
+  it('says so if Chrome fails to capture it', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    Object.assign(browser.runtime, { lastError: { message: 'Failed to generate MHTML.' } });
+    captureAs(() => undefined);
+    const result = await runJob(request({ action: 'complete' }), parts);
+    Object.assign(browser.runtime, { lastError: undefined });
+    expect(result).toEqual({ ok: false, error: 'captureFailed' });
   });
 
   it('is captured again if Chrome deletes its file too early, but not for ever', async () => {
     const parts = fakeParts();
     openPage(ARTICLE);
     const saveAsMHTML = captureAs(() => new Blob(['MHTML']));
-    const complete = request({ action: 'complete', title: 'Name', tags: [] });
-    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementationOnce(failToRead);
-    expect(await runJob(complete, parts)).toEqual({ ok: true, fileName: 'Name.mhtml' });
+    const read = vi
+      .spyOn(FileReader.prototype, 'readAsDataURL')
+      .mockImplementationOnce(failToRead('NotFoundError'));
+    expect((await runJob(request({ action: 'complete' }), parts)).ok).toBe(true);
     expect(saveAsMHTML).toHaveBeenCalledTimes(2);
-    read.mockImplementation(failToRead);
-    expect(await runJob(complete, parts)).toEqual({ ok: false, error: 'convertFailed' });
+    read.mockImplementation(failToRead('NotFoundError'));
+    const result = await runJob(request({ action: 'complete' }), parts);
+    expect(result).toEqual({ ok: false, error: 'captureFailed' });
     expect(saveAsMHTML).toHaveBeenCalledTimes(7);
+  });
+
+  it.each([
+    ['NotReadableError', 10, 'captureFailed'],
+    ['NotReadableError', 400 * 1024 * 1024, 'tooLarge'],
+    // Chrome 145 reads about 390 MB as an empty text, without an error.
+    ['nothing', 390 * 1024 * 1024, 'tooLarge'],
+  ])('is captured only once if reading gives %s (%i bytes)', async (problem, size, error) => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const mhtml = new Blob(['MHTML']);
+    Object.defineProperty(mhtml, 'size', { value: size });
+    const saveAsMHTML = captureAs(() => mhtml);
+    vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(
+      problem === 'nothing' ? readNothing : failToRead(problem),
+    );
+    const result = await runJob(request({ action: 'complete' }), parts);
+    expect(result).toEqual({ ok: false, error });
+    expect(saveAsMHTML).toHaveBeenCalledTimes(1);
+  });
+
+  it('is given up after 2 minutes, as Chrome never answers for a crashed tab', async () => {
+    const parts = fakeParts();
+    openPage(ARTICLE);
+    const saveAsMHTML = vi.fn();
+    Object.assign(fakeBrowser, { pageCapture: { saveAsMHTML } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let result: unknown;
+    void runJob(request({ action: 'complete' }), parts).then((value) => (result = value));
+    // Not vi.waitFor, which would move the fake time on
+    while (!saveAsMHTML.mock.calls.length) await new Promise((resolve) => setImmediate(resolve));
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(result).toEqual({ ok: false, error: 'captureFailed' }));
+    expect(parts.idleWhenClosing).toEqual([true]);
   });
 
   describe('in Firefox', () => {
@@ -366,8 +436,10 @@ describe('complete page', () => {
       vi.stubEnv('BROWSER', 'firefox');
       log.length = 0;
       Object.assign(browser.tabs, {
-        saveAsPDF: async () => {
-          log.push(`dialog for ${document.title}`);
+        saveAsPDF: async ({ toFileName }: { toFileName: string }) => {
+          log.push(`dialog for ${toFileName}`);
+          // The page is left as it is.
+          expect(document.title).toBe('How to keep web pages');
           return work();
         },
       });
@@ -391,11 +463,10 @@ describe('complete page', () => {
       const result = await runJob(request({ action: 'complete', title: 'My page', tags: [] }), parts);
       expect(result).toEqual(expected);
       expect(log).toEqual(['window 9 {"focused":true}', 'tab 7 {"active":true}', 'dialog for My page.pdf']);
-      expect(document.title).toBe('How to keep web pages');
       expect(parts.saved).toEqual([]);
     });
 
-    it("restores the page's title if that fails", async () => {
+    it('fails if the dialog does', async () => {
       const parts = fakeParts();
       openPage(ARTICLE);
       dialog(async () => {
@@ -404,8 +475,166 @@ describe('complete page', () => {
       const result = await runJob(request({ action: 'complete' }), parts);
       expect(result).toEqual({ ok: false, error: 'pdfFailed' });
       expect(log.at(-1)).toBe('dialog for How to keep web pages.pdf');
-      expect(document.title).toBe('How to keep web pages');
     });
+
+    it('is not one of a page or tab that came after', async () => {
+      const parts = fakeParts();
+      const page = openPage(ARTICLE);
+      const { url } = page.state;
+      const captured = async () => ({
+        id: await parts.workspace.putPage({ html: ARTICLE, url, title: 'A' }),
+        kind: 'page' as const,
+      });
+      const changed = { ok: false, error: 'tabChanged' };
+      // While the dialog was open
+      dialog(async () => {
+        page.state.url = 'https://e.com/b';
+        return 'saved';
+      });
+      expect(await runJob(request({ action: 'complete' }), parts)).toEqual(changed);
+      expect(log).toHaveLength(3);
+      // Before
+      const job = request({ action: 'complete', captured: await captured() });
+      expect(await runJob(job, parts)).toEqual(changed);
+      expect(log).toHaveLength(3);
+      // Another tab came to the front.
+      Object.assign(page.state, { url, active: false });
+      expect(await runJob(request({ action: 'complete' }), parts)).toEqual(changed);
+      expect(log.filter((entry) => entry.startsWith('dialog'))).toHaveLength(1);
+    });
+  });
+});
+
+describe('a page that cannot be examined', () => {
+  it('still gets a bookmark, with its own title', async () => {
+    const parts = fakeParts();
+    openPage(PLAIN);
+    vi.spyOn(parts.workspace, 'inspect').mockRejectedValue(new Error('Broken page'));
+    const result = await runJob(request({ action: 'bookmark' }), parts);
+    expect(result).toEqual({ ok: true, fileName: 'Real title.url' });
+  });
+});
+
+describe('a tab that goes on to another page', () => {
+  const OTHER = { url: 'https://e.com/b.html', title: 'B' };
+  const CHANGED = { ok: false, error: 'tabChanged' };
+  const MHTML = new Blob(['MHTML']);
+
+  /** Lets the tab go on right after the page was read. */
+  function goOnAfter(page: ReturnType<typeof openPage>, change: object = OTHER) {
+    const run = page.run.getMockImplementation()!;
+    page.run.mockImplementation((async (...args: Parameters<typeof run>) => {
+      const result = await run(...args);
+      Object.assign(page.state, change);
+      return result;
+    }) as never);
+  }
+  const capture = (work: () => void, mhtml: Blob | null = MHTML) => {
+    const saveAsMHTML = vi.fn((_target: object, done: (mhtml?: Blob) => void) => {
+      work();
+      done(mhtml ?? undefined);
+    });
+    Object.assign(fakeBrowser, { pageCapture: { saveAsMHTML } });
+    return saveAsMHTML;
+  };
+
+  it('is not saved under the address of the next page', async () => {
+    const parts = fakeParts();
+    goOnAfter(openPage(ARTICLE));
+    expect(await runJob(request({}), parts)).toEqual(CHANGED);
+    goOnAfter(openPage(ARTICLE));
+    expect(await runJob(request({ source: { ...SOURCE, frameId: 4 } }), parts)).toEqual(CHANGED);
+    expect(parts.saved).toEqual([]);
+  });
+
+  it('has the title and address it ended up with while loading', async () => {
+    const parts = fakeParts();
+    const page = openPage(PLAIN, { url: 'https://e.com/loading', title: 'e.com/loading' });
+    const run = page.run.getMockImplementation()!;
+    // Scripts run once the page is there.
+    page.run.mockImplementation((async (...args: Parameters<typeof run>) => {
+      page.state.url = 'https://e.com/canonical';
+      return run(...args);
+    }) as never);
+    expect(await runJob(request({}), parts)).toEqual({ ok: true, fileName: 'Real title.html' });
+    expect(parts.saved[0]!.content).toContain('data-sourceurl="https://e.com/canonical"');
+    page.state.url = 'https://e.com/loading';
+    await runJob(request({ action: 'bookmark' }), parts);
+    expect(parts.saved[1]!.name).toBe('Real title.url');
+    expect(parts.saved[1]!.content).toContain('URL=https://e.com/canonical\r\n');
+  });
+
+  it('is not waited for if a bookmark has a title and tags', async () => {
+    const parts = fakeParts();
+    const page = openPage(ARTICLE);
+    await runJob(request({ action: 'bookmark', title: 'Mine', tags: [] }), parts);
+    expect(page.run).not.toHaveBeenCalled();
+    expect(parts.saved[0]!.name).toBe('Mine.url');
+  });
+
+  it('does not change the bookmark of a page read before', async () => {
+    const parts = fakeParts();
+    openPage(PLAIN, OTHER);
+    const page = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
+    const captured = { id: await parts.workspace.putPage(page), kind: 'page' } as const;
+    await runJob(request({ action: 'bookmark', captured, title: 'Mine', tags: [] }), parts);
+    expect(parts.saved[0]!.content).toContain('URL=https://e.com/before\r\n');
+  });
+
+  it('gets a bookmark with the title and address of one page', async () => {
+    const parts = fakeParts();
+    goOnAfter(openPage(ARTICLE));
+    await runJob(request({ action: 'bookmark' }), parts);
+    // Those from when it was asked for
+    expect(parts.saved[0]!.name).toBe('How to keep web pages.url');
+    expect(parts.saved[0]!.content).toBe(
+      '[InternetShortcut]\r\nURL=https://e.com/a/page.html\r\n',
+    );
+  });
+
+  it('is not captured in place of the page read before', async () => {
+    const parts = fakeParts();
+    openPage(PLAIN);
+    const saveAsMHTML = capture(() => {});
+    const page = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
+    const captured = { id: await parts.workspace.putPage(page), kind: 'page' } as const;
+    expect(await runJob(request({ action: 'complete', captured }), parts)).toEqual(CHANGED);
+    expect(saveAsMHTML).not.toHaveBeenCalled();
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
+  it('is noticed after capturing it, and before capturing it again', async () => {
+    const parts = fakeParts();
+    let page = openPage(ARTICLE);
+    let saveAsMHTML = capture(() => Object.assign(page.state, OTHER));
+    expect(await runJob(request({ action: 'complete' }), parts)).toEqual(CHANGED);
+    // Chrome may also fail because of that.
+    page = openPage(ARTICLE);
+    capture(() => Object.assign(page.state, OTHER), null);
+    expect(await runJob(request({ action: 'complete' }), parts)).toEqual(CHANGED);
+    page = openPage(ARTICLE);
+    saveAsMHTML = capture(() => Object.assign(page.state, OTHER));
+    vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (this: FileReader) {
+      Object.defineProperty(this, 'error', { value: new DOMException('Gone', 'NotFoundError') });
+      this.onerror!({} as never);
+    });
+    expect(await runJob(request({ action: 'complete' }), parts)).toEqual(CHANGED);
+    expect(saveAsMHTML).toHaveBeenCalledTimes(1);
+    expect(parts.saved).toEqual([]);
+  });
+
+  it.each([
+    ['https://e.com/a#one', 'https://e.com/a#two', true],
+    ['https://e.com/a', 'https://e.com/a#two', true],
+    ['https://user:secret@e.com/a', 'https://e.com/a', true],
+    ['https://e.com/a#/one', 'https://e.com/a#/two', false],
+    ['https://e.com/a', 'https://e.com/a#!two', false],
+    ['https://e.com/a?1', 'https://e.com/a?2', false],
+  ])('%s and %s are one page: %s', async (first, second, same) => {
+    const parts = fakeParts();
+    const page = openPage(ARTICLE, { url: first });
+    capture(() => (page.state.url = second));
+    expect((await runJob(request({ action: 'complete' }), parts)).ok).toBe(same);
   });
 });
 

@@ -21,8 +21,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { browser } from 'wxt/browser';
 import images from './images.json' with { type: 'json' };
+import type { ClipRequest } from '../src/shared/types';
 import { expect, test } from './fixture';
-import { leftBehind, savedFiles, sendJob, sourceOf } from './helpers';
+import { holdPage, leftBehind, savedFiles, sendJob, sourceOf } from './helpers';
 
 // In functions that run in the extension
 declare const chrome: typeof browser;
@@ -183,14 +184,53 @@ test("the browser's PDF viewer gives a reason", async ({ context, worker, extens
   const page = await context.newPage();
   await page.goto(site.url('paper.pdf'));
   const source = await sourceOf(worker, page);
-  const result = await sendJob(extensionPage, { action: 'html', source });
-  expect(result).toEqual({ ok: false, error: 'restrictedPage' });
+  const jobs: Partial<ClipRequest>[] = [{}, { action: 'complete' }];
+  // Also under a name the user has chosen
+  jobs.push({ action: 'complete', title: 'Paper', tags: [] });
+  for (const job of jobs) {
+    const result = await sendJob(extensionPage, { action: 'html', source, ...job });
+    expect(result).toEqual({ ok: false, error: 'restrictedPage' });
+  }
+  expect(await savedFiles(worker)).toEqual([]);
 });
 
-test('content is not left behind', async ({ context, worker, extensionPage, site }) => {
+test('a complete page is not saved under the name of the page before', async ({
+  context,
+  worker,
+  extensionPage,
+  site,
+}) => {
   const page = await context.newPage();
   await page.goto(site.url('article.html'));
   const source = await sourceOf(worker, page);
+  const id = await holdPage(extensionPage, {
+    html: await page.content(),
+    url: page.url(),
+    title: TITLE,
+  });
+  await page.goto(site.url('plain.html'));
+  const captured = { id, kind: 'page' } as const;
+  const result = await sendJob(extensionPage, { action: 'complete', source, captured });
+  expect(result).toEqual({ ok: false, error: 'tabChanged' });
+  expect(await savedFiles(worker)).toEqual([]);
+});
+
+test('two pages at once are kept apart, and nothing is left behind', async ({
+  context,
+  worker,
+  extensionPage,
+  site,
+}) => {
+  const pages = [
+    { file: 'article.html', name: `${TITLE}.html`, heading: '<h2>Choosing a format</h2>' },
+    { file: 'plain.html', name: 'Useful links.html', heading: '<h1>Links</h1>' },
+  ];
+  const sources = [];
+  for (const { file } of pages) {
+    const page = await context.newPage();
+    await page.goto(site.url(file));
+    sources.push(await sourceOf(worker, page));
+  }
   const opened = await worker.evaluateHandle(() => {
     const addresses: string[] = [];
     const open = chrome.offscreen.createDocument.bind(chrome.offscreen);
@@ -200,11 +240,19 @@ test('content is not left behind', async ({ context, worker, extensionPage, site
     }) as typeof open;
     return addresses;
   });
-  // Two at once, which share the hidden page
+  // They share the hidden page.
   const results = await Promise.all(
-    (['html', 'markdown'] as const).map((action) => sendJob(extensionPage, { action, source })),
+    sources.map((source) => sendJob(extensionPage, { action: 'html', source })),
   );
-  expect(results.map(({ ok }) => ok)).toEqual([true, true]);
+  expect(results).toEqual(pages.map(({ name }) => ({ ok: true, fileName: name })));
+  const files = await savedFiles(worker);
+  expect(files).toHaveLength(2);
+  for (const { file, name, heading } of pages) {
+    const saved = readable(files.find((each) => each.name === name)!.content);
+    expect(saved).toContain(heading);
+    expect(saved).toContain(`data-sourceurl="${site.url(file)}"`);
+    for (const other of pages) if (other.file !== file) expect(saved).not.toContain(other.heading);
+  }
   expect(await opened.jsonValue()).toContain('offscreen.html');
   await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
 });

@@ -104,7 +104,6 @@ async function save(
     writer,
     captured,
     tab: { url: tab?.url ?? '', title: tab?.title ?? '' },
-    url: captured?.url ?? tab?.url ?? '',
     async hold(page) {
       const id = await workspace.putPage(page);
       held.add(id);

@@ -19,7 +19,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
-import type { ClipRequest, ClipSource, JobResult } from '../src/shared/types';
+import type { CapturedPage, ClipRequest, ClipSource, JobResult } from '../src/shared/types';
 
 // In functions that run in the extension
 declare const chrome: typeof browser;
@@ -71,6 +71,22 @@ export function sendJob(extensionPage: Page, request: ClipRequest): Promise<JobR
     (job) => chrome.runtime.sendMessage({ target: 'background', type: 'run', request: job }),
     request,
   );
+}
+
+/** Puts a page into the workspace, as the popup does, and returns its ID there. */
+export function holdPage(extensionPage: Page, page: CapturedPage): Promise<string> {
+  return extensionPage.evaluate(async (captured) => {
+    await chrome.runtime.sendMessage({ target: 'background', type: 'open-workspace' });
+    const answer = await chrome.runtime.sendMessage({
+      target: 'workspace',
+      type: 'piece',
+      call: crypto.randomUUID(),
+      piece: 0,
+      pieces: 1,
+      text: JSON.stringify({ method: 'putPage', args: [captured] }),
+    });
+    return JSON.parse(answer.text).value;
+  }, page);
 }
 
 /** The tab of a page, as the source of a job. No two tabs may have the same address. */

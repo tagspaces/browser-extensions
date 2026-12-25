@@ -18,25 +18,41 @@
 
 import { browser } from 'wxt/browser';
 import { toBase64 } from '../shared/base64';
-import { ClipError, type ClipSource } from '../shared/types';
+import { ClipError } from '../shared/types';
 import type { ReadyFile, Workspace } from '../workspace/workspace';
 import { classifyPageError } from './access';
+import { expectPage } from './page-reader';
 
-// A file that could not be read is captured again. The second attempt has always worked.
+// A file that was deleted too early is captured again. The second attempt has always worked.
 const ATTEMPTS = 5;
+// Chrome never answers for a tab that has crashed.
+const CAPTURE_LIMIT = 120_000;
+// Reading failed from about 390 MB on, and worked with 300 MB.
+const LARGE = 300 * 1024 * 1024;
 
-/** The page with everything in it as one file, in Chrome. */
+/**
+ * The page with everything in it as one file, in Chrome. Chrome captures whatever
+ * the tab shows, so that has to be the page at `url` before and after.
+ */
 export async function captureMhtml(
-  { tabId }: ClipSource,
+  tabId: number,
+  url: string,
   workspace: Workspace,
 ): Promise<ReadyFile> {
-  for (let attempt = 1; ; attempt++)
+  for (let attempt = 1; ; attempt++) {
+    await expectPage(tabId, url);
     try {
       const base64 = await readMhtml(tabId);
+      await expectPage(tabId, url);
       return await workspace.putFile({ base64, mime: '', extension: 'mhtml' });
     } catch (error) {
-      if (!(error instanceof DOMException) || attempt === ATTEMPTS) throw error;
+      const deleted = error instanceof DOMException && error.name === 'NotFoundError';
+      if (deleted && attempt < ATTEMPTS) continue;
+      // If the tab went on, that is the reason.
+      await expectPage(tabId, url);
+      throw new ClipError(await classifyPageError(url, error, 'captureFailed'), error);
     }
+  }
 }
 
 /**
@@ -46,65 +62,57 @@ export async function captureMhtml(
  */
 function readMhtml(tabId: number): Promise<string> {
   return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new ClipError('captureFailed', new Error('Chrome does not answer'))),
+      CAPTURE_LIMIT,
+    );
     browser.pageCapture.saveAsMHTML({ tabId }, (mhtml) => {
-      if (mhtml) return void toBase64(mhtml).then(resolve, reject);
-      const refusal = new Error(browser.runtime.lastError?.message);
-      void refused(tabId, refusal).then(reject, reject);
+      clearTimeout(timer);
+      if (mhtml) readCapture(mhtml).then(resolve, reject);
+      else reject(new Error(browser.runtime.lastError?.message));
     });
   });
 }
 
-/** The error for a page that can't be accessed. */
-async function refused(tabId: number, error: unknown): Promise<ClipError> {
-  const { url = '' } = await browser.tabs.get(tabId);
-  return new ClipError(await classifyPageError(url, error), error);
+async function readCapture(mhtml: Blob): Promise<string> {
+  const base64 = await toBase64(mhtml).catch((error: DOMException) => {
+    if (error.name === 'NotReadableError' && mhtml.size > LARGE)
+      throw new ClipError('tooLarge', error);
+    throw error;
+  });
+  // Chrome reports no error if the text gets too long.
+  if (!base64 && mhtml.size) throw new ClipError('tooLarge');
+  return base64;
 }
 
 type PdfStatus = 'saved' | 'replaced' | 'canceled' | 'not_saved' | 'not_replaced';
 // Only in Firefox, so WXT's types do not have it.
-const pdfTabs = browser.tabs as unknown as { saveAsPDF(settings: object): Promise<PdfStatus> };
+const pdfTabs = browser.tabs as unknown as {
+  saveAsPDF(settings: { toFileName: string }): Promise<PdfStatus>;
+};
 
-/** Opens Firefox's own window for saving the page as a PDF. */
+/** Opens Firefox's own window for saving the page at `url` as a PDF. */
 export async function savePdf(
-  { tabId }: ClipSource,
+  tabId: number,
+  url: string,
   fileName: string,
 ): Promise<'saved' | 'cancelled'> {
-  // Firefox prints the active tab of the front window, and no other.
-  const { windowId } = await browser.tabs.get(tabId);
+  const { windowId } = await expectPage(tabId, url);
   await browser.windows.update(windowId, { focused: true });
   await browser.tabs.update(tabId, { active: true });
+  // Firefox prints the active tab of the front window, and no other.
+  if (!(await expectPage(tabId, url)).active) throw new ClipError('tabChanged');
 
-  // It suggests the page's title as the file name.
-  let title: string;
-  try {
-    title = await swapTitle(tabId, fileName);
-  } catch (error) {
-    throw await refused(tabId, error);
-  }
   let status: PdfStatus;
   try {
-    status = await pdfTabs.saveAsPDF({});
+    status = await pdfTabs.saveAsPDF({ toFileName: fileName });
   } catch (error) {
     throw new ClipError('pdfFailed', error);
-  } finally {
-    // The tab may have been closed, which is no reason to fail.
-    await swapTitle(tabId, title).catch(() => {});
   }
   if (status === 'canceled') return 'cancelled';
-  if (status === 'saved' || status === 'replaced') return 'saved';
-  throw new ClipError('pdfFailed', new Error(`Firefox reports ${status}`));
-}
-
-/** Changes the title of the page and returns the old one. */
-async function swapTitle(tabId: number, title: string): Promise<string> {
-  const [injected] = await browser.scripting.executeScript({
-    target: { tabId },
-    func: (next: string) => {
-      const previous = document.title;
-      document.title = next;
-      return previous;
-    },
-    args: [title],
-  });
-  return injected?.result ?? '';
+  if (status !== 'saved' && status !== 'replaced')
+    throw new ClipError('pdfFailed', new Error(`Firefox reports ${status}`));
+  // Firefox prints after the user has chosen a name, which can take long.
+  await expectPage(tabId, url);
+  return 'saved';
 }
