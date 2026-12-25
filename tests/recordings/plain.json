@@ -1,0 +1,27 @@
+{
+  "page": "plain",
+  "url": "http://127.0.0.1:PORT/plain.html",
+  "title": "Useful links",
+  "tags": "",
+  "saves": [
+    {
+      "mode": "default",
+      "fileName": "Useful links.html",
+      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/plain.html\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Links</h1>\n    <ul>\n      <li><a href=\"https://example.com/one\">One</a></li>\n      <li><a href=\"https://example.com/two\">Two</a></li>\n      <li><a href=\"http://127.0.0.1:PORT/three\">Three</a></li>\n    </ul>\n  \n\n</body></html>"
+    },
+    {
+      "mode": "full",
+      "fileName": "Useful links.html",
+      "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><style type=\"text/css\">img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }</style></head><body data-createdwith=\"TagSpaces Web Clipper (Chrome)\" data-sourceurl=\"http://127.0.0.1:PORT/plain.html\" data-scrappedon=\"TIME\" data-screenshot=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"><h1>Links</h1>\n    <ul>\n      <li><a href=\"https://example.com/one\">One</a></li>\n      <li><a href=\"https://example.com/two\">Two</a></li>\n      <li><a href=\"http://127.0.0.1:PORT/three\">Three</a></li>\n    </ul>\n  \n\n</body></html>"
+    },
+    {
+      "mode": "markdown",
+      "fileName": "Useful links.md",
+      "content": "---\nurl: \"http://127.0.0.1:PORT/plain.html\"\ndate: \"TIME\"\n---\n\n# Links\n\n*   [One](https://example.com/one)\n*   [Two](https://example.com/two)\n*   [Three](/three)"
+    }
+  ],
+  "bookmark": {
+    "fileName": "Useful links.url",
+    "content": "[InternetShortcut]\r\nURL=http://127.0.0.1:PORT/plain.html\r\nCOMMENT=data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\r\n"
+  }
+}
