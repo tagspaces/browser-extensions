@@ -1,0 +1,321 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import { inspectPage, toHtml } from '../src';
+import type { ClipOptions, PageSource } from '../src';
+import {
+  HOST,
+  imageData,
+  legacyOptions,
+  outline,
+  recording,
+  SCREENSHOT,
+  sourceFor,
+} from './structure';
+
+const PNG = 'data:image/png;base64,AAAA';
+const options = (more: Partial<ClipOptions> = {}): ClipOptions => ({
+  fetchImage: async () => PNG,
+  createdWith: 'Test',
+  clippedAt: '2026-01-02T03:04:05.000Z',
+  ...more,
+});
+const page = (html: string, more: Partial<PageSource> = {}): PageSource => ({
+  html,
+  url: 'https://e.com/a/b.html',
+  ...more,
+});
+const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+const clip = async (html: string, more: Partial<ClipOptions> = {}, source: Partial<PageSource> = {}) =>
+  parse(await toHtml(page(html, source), options(more)));
+const attributes = (doc: Document, selector: string, name: string) =>
+  Array.from(doc.querySelectorAll(selector), (el) => el.getAttribute(name));
+const paragraph = `<p>${'Readable words, with commas, in a long sentence. '.repeat(12)}</p>`;
+const article = `<nav><a href="/">Menu</a></nav><article>${paragraph}${paragraph}${paragraph}</article>`;
+
+describe('the recordings', () => {
+  it.each(['article', 'plain', 'map', 'non-latin'])('%s matches the recording', async (name) => {
+    const rec = recording(name);
+    for (const mode of ['default', 'full'] as const)
+      expect(outline(await toHtml(sourceFor(name), legacyOptions(mode)))).toBe(
+        outline(rec.saved(mode).content),
+      );
+    expect(inspectPage(sourceFor(name)).title).toBe(rec.title);
+  });
+
+  // Only "default": the old Full button did nothing while there was a selection.
+  it('selection matches the recording', async () => {
+    const rec = recording('selection');
+    expect(outline(await toHtml(sourceFor('selection'), legacyOptions('default')))).toBe(
+      outline(rec.saved('default').content),
+    );
+    expect(inspectPage(sourceFor('selection')).title).toBe(rec.title);
+  });
+
+  // The old extension resolved addresses wrongly, so its recording is corrected
+  // to the addresses a browser resolves, with the largest srcset candidate.
+  it.each(['default', 'full'] as const)('responsive (%s) uses the right addresses', async (mode) => {
+    const expected = parse(recording('responsive').saved(mode).content);
+    const images = {
+      Widths: '/assets/pages/large.png',
+      Densities: '/assets/pages/two.png',
+      'Parent folder': '/assets/img.png',
+      Root: '/img.png',
+      'No protocol': '/shared/img.png',
+      'Same folder': '/assets/pages/near.png',
+      'Picture element': '/assets/pages/narrow.png',
+    };
+    for (const [alt, path] of Object.entries(images))
+      expected.querySelector(`img[alt="${alt}"]`)!.setAttribute('src', imageData(path));
+    // Relative links are now absolute, against the page's <base href>.
+    expected.querySelector('a[href="next.html"]')!.setAttribute('href', `http://${HOST}/assets/pages/next.html`);
+
+    const result = await toHtml(sourceFor('responsive'), legacyOptions(mode));
+    expect(outline(result)).toBe(outline(expected.documentElement.outerHTML));
+  });
+});
+
+describe('toHtml', () => {
+  // Readability copies lazy loading attributes into src: try that in the article.
+  const trap = '<img class="lazy" src="data:image/gif;base64,R0lGOD" data-src="javascript:a()//.png">';
+  const hostile =
+    '<html onclick="a()"><head><title>T</title><link rel="stylesheet" href="x.css">' +
+    '<meta http-equiv="refresh" content="0;url=javascript:a()"><script>a()</script></head>' +
+    `<body onload="a()">${article.replace('</article>', () => `<p>${trap}</p></article>`)}<script>a()</script><iframe src="https://e.com/"></iframe>` +
+    '<p onclick="a()">x <a href="javascript:a()">j</a></p><link rel="preload" href="y">' +
+    '<object data="javascript:a()"></object><form action="javascript:a()"><button formaction="javascript:a()">b</button></form>' +
+    '<svg><a href="javascript:a()"><text>s</text></a></svg><img src="x.png" onerror="a()">' +
+    '<img srcset="javascript:a() 900w"></body></html>';
+  const active = /<script|<iframe|<link|<object|javascript:|\son[a-z]+=/i;
+
+  it('removes active content', async () => {
+    for (const content of ['auto', 'simplified', 'full', 'selection'] as const)
+      for (const keepHead of [true, false])
+        for (const embedImages of [true, false]) {
+          const source = page(hostile, content === 'selection' ? { selectionHtml: hostile } : {});
+          const result = await toHtml(source, options({ content, keepHead, embedImages }));
+          // data-* values are never followed or run by a browser.
+          const live = result.replace(/ data-[\w-]+="[^"]*"/g, '');
+          expect(live, `${content} ${keepHead} ${embedImages}`).not.toMatch(active);
+        }
+  });
+
+  it.each(['javascript://%0aa()//', 'data:text/html,x', 'vbscript://h/'])(
+    'does not build addresses from a <base href="%s">',
+    async (base) => {
+      const html = `<head><base href="${base}"></head><body>${article}<a href="x">x</a></body>`;
+      for (const content of ['simplified', 'full'] as const) {
+        const result = await toHtml(page(html), options({ content }));
+        expect(result).not.toMatch(/javascript:|vbscript:|data:text/i);
+      }
+      const doc = await clip(html, { content: 'full' });
+      expect(attributes(doc, 'a[href$="x"]', 'href')).toEqual(['https://e.com/a/x']);
+    },
+  );
+
+  it('resolves addresses', async () => {
+    const doc = await clip(
+      '<img src="../i.png"><img src="i.png"><img src="//h/i.png"><a href="#x">x</a>' +
+        '<a href="next.html">n</a><a href="mailto:a@e.com">m</a><a href="">e</a>' +
+        '<video src="v.mp4" poster="p.png"></video>',
+      { embedImages: false },
+    );
+    expect(attributes(doc, 'img', 'src')).toEqual([
+      'https://e.com/i.png',
+      'https://e.com/a/i.png',
+      'https://h/i.png',
+    ]);
+    expect(attributes(doc, 'a', 'href')).toEqual([
+      '#x',
+      'https://e.com/a/next.html',
+      'mailto:a@e.com',
+      '',
+    ]);
+    expect(attributes(doc, 'video', 'src')).toEqual(['https://e.com/a/v.mp4']);
+    expect(attributes(doc, 'video', 'poster')).toEqual(['https://e.com/a/p.png']);
+  });
+
+  it('respects base href', async () => {
+    const doc = await clip('<head><base href="https://cdn.com/x/"></head><img src="i.png">', {
+      embedImages: false,
+    });
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://cdn.com/x/i.png']);
+  });
+
+  it('prefers baseUrl over base href', async () => {
+    const doc = await clip(
+      '<head><base href="sub/"></head><img src="i.png">',
+      { embedImages: false },
+      { baseUrl: 'https://e.com/a/sub/' },
+    );
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/sub/i.png']);
+  });
+
+  it('resolves addresses in a selection', async () => {
+    const selectionHtml = '<a href="x">x</a>';
+    const href = async (source: Partial<PageSource>) =>
+      attributes(await clip('<p>page</p>', {}, { selectionHtml, ...source }), 'a', 'href');
+    expect(await href({})).toEqual(['https://e.com/a/x']);
+    expect(await href({ baseUrl: 'https://cdn.com/' })).toEqual(['https://cdn.com/x']);
+  });
+
+  it('resolves lazy image addresses in an article', async () => {
+    const lazy = '<p><img src="data:image/gif;base64,R0lGOD" data-src="lazy.jpg" class="lazy"></p>';
+    const doc = await clip(`<article>${paragraph}${lazy}${paragraph}${paragraph}</article>`, {
+      embedImages: false,
+    });
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/lazy.jpg']);
+  });
+
+  it('embeds the largest image', async () => {
+    const fetchImage = vi.fn(async () => PNG);
+    const doc = await clip('<img src="s.png" srcset="s.png 100w, l.png 900w" sizes="1px">', { fetchImage });
+    expect(fetchImage.mock.calls).toEqual([['https://e.com/a/l.png']]);
+    expect(attributes(doc, 'img', 'src')).toEqual([PNG]);
+    expect(doc.querySelector('[srcset], [sizes]')).toBeNull();
+  });
+
+  it('embeds video posters', async () => {
+    const doc = await clip('<video poster="p.png"></video>');
+    expect(attributes(doc, 'video', 'poster')).toEqual([PNG]);
+  });
+
+  it.each([
+    ['returns null', async () => null],
+    ['fails', async () => Promise.reject(new Error('offline'))],
+    ['returns something else', async () => 'data:text/html,x'],
+  ])('keeps the address when loading %s', async (_name, fetchImage) => {
+    const doc = await clip('<img src="s.png" srcset="l.png 900w">', { fetchImage });
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/s.png']);
+  });
+
+  it('gives an image without src the largest address', async () => {
+    const doc = await clip('<img srcset="s.png 1x, l.png 2x">', { embedImages: false });
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/l.png']);
+  });
+
+  it('leaves images alone when embedding is off', async () => {
+    const fetchImage = vi.fn(async () => PNG);
+    const doc = await clip('<img src="s.png" srcset="l.png 9w"><video poster="p.png"></video>', {
+      fetchImage,
+      embedImages: false,
+    });
+    expect(fetchImage).not.toHaveBeenCalled();
+    expect(attributes(doc, 'img', 'src')).toEqual(['https://e.com/a/s.png']);
+  });
+
+  it('loads only web images', async () => {
+    const fetched = async (url: string) => {
+      const fetchImage = vi.fn(async () => PNG);
+      await clip('<img src="ftp://h/i.png"><img src="local.png">', { fetchImage }, { url });
+      return fetchImage.mock.calls.flat();
+    };
+    expect(await fetched('https://e.com/')).toEqual(['https://e.com/local.png']);
+    expect(await fetched('file:///d/p.html')).toEqual(['file:///d/local.png']);
+
+    const fetchImage = vi.fn(async () => PNG);
+    await clip('<head><base href="file:///etc/"></head><img src="passwd">', { fetchImage });
+    expect(fetchImage).not.toHaveBeenCalled();
+  });
+
+  const five = '<img src="1"><img src="2"><img src="3"><img src="4"><img src="5">';
+
+  it('limits image count', async () => {
+    const fetchImage = vi.fn(async () => PNG);
+    await clip(five, { fetchImage, maxInlineImages: 2 });
+    expect(fetchImage).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads at most 5 images at a time', async () => {
+    let open = 0;
+    let most = 0;
+    const fetchImage = vi.fn(async () => {
+      most = Math.max(most, ++open);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      open--;
+      return PNG;
+    });
+    await clip(five + five + five, { fetchImage });
+    expect(most).toBe(5);
+    expect(fetchImage).toHaveBeenCalledTimes(15);
+  });
+
+  const styled =
+    '<head><title>T</title><style>p {}</style></head>' +
+    '<body><style>a {}</style><p style="color: red">x</p></body>';
+
+  it('keeps the title and styles with keepHead', async () => {
+    const kept = await clip(styled, { keepHead: true });
+    expect(kept.querySelector('head title')?.textContent).toBe('T');
+    expect(kept.querySelector('head style')?.textContent).toBe('p {}');
+
+    const dropped = await clip(styled, { keepHead: false });
+    expect(dropped.querySelector('title')).toBeNull();
+    expect(dropped.documentElement.innerHTML).not.toContain('p {}');
+  });
+
+  it.each([true, false])('removes all styles with stripStyles (keepHead %s)', async (keepHead) => {
+    const result = await toHtml(page(styled), options({ stripStyles: true, keepHead }));
+    expect(result).not.toMatch(/<style|style=/);
+  });
+
+  it('fits images and SVGs into the page with fitImages', async () => {
+    const svg = '<svg></svg><svg style="max-width: 5px"></svg>';
+    const doc = await clip(svg, { fitImages: true });
+    expect(doc.querySelector('head style')?.textContent).toContain('max-width: 100%');
+    expect(attributes(doc, 'svg', 'style')).toEqual(['max-width: 100px;', 'max-width: 5px']);
+    expect((await clip(svg)).querySelector('style')).toBeNull();
+  });
+
+  it('adds metadata', async () => {
+    const result = await toHtml(
+      page('<meta charset="latin1"><p>x</p>'),
+      options({ screenshot: SCREENSHOT, keepHead: true }),
+    );
+    expect(result.startsWith('<!DOCTYPE html>\n<html>')).toBe(true);
+    const doc = parse(result);
+    expect({ ...doc.body.dataset }).toEqual({
+      createdwith: 'Test',
+      sourceurl: 'https://e.com/a/b.html',
+      scrappedon: '2026-01-02T03:04:05.000Z',
+      screenshot: SCREENSHOT,
+    });
+    expect(attributes(doc, 'meta', 'charset')).toEqual(['utf-8']);
+    expect((await clip('<p>x</p>')).body.hasAttribute('data-screenshot')).toBe(false);
+  });
+
+  it('escapes the article title', async () => {
+    const result = await toHtml(page(article, { title: '<b>&' }), options());
+    expect(result).toContain('<h1>&lt;b&gt;&amp;</h1>');
+    expect(result).not.toContain('Menu');
+  });
+
+  it('lets the selection win in auto', async () => {
+    const source = page(article, { selectionHtml: '<p>picked</p>', title: 'T' });
+    const doc = parse(await toHtml(source, options()));
+    expect(doc.body.innerHTML).toBe('<p>picked</p>');
+    const full = await toHtml(source, options({ content: 'full' }));
+    expect(full).toContain('Menu');
+  });
+
+  it('uses the full page when simplified finds no article', async () => {
+    const doc = await clip('<nav>Menu</nav><p>short</p>', { content: 'simplified' });
+    expect(doc.body.textContent).toBe('Menushort');
+  });
+});

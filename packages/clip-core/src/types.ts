@@ -1,0 +1,61 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+/** A page as text. Nothing here depends on a live, rendered page. */
+export interface PageSource {
+  html: string;
+  url: string;
+  /** What relative addresses start from. Without it: the page's <base href>, else `url`. */
+  baseUrl?: string;
+  title?: string;
+  /** The HTML of what the user selected. */
+  selectionHtml?: string;
+}
+
+/** `auto` is the selection if there is one, else the article, else the full page. */
+export type ContentChoice = 'auto' | 'simplified' | 'full' | 'selection';
+
+export interface ClipOptions {
+  /** Returns a `data:` URL for an image, or null if it cannot be loaded. */
+  fetchImage: (url: string) => Promise<string | null>;
+  content?: ContentChoice;
+  /** On unless set to false. */
+  embedImages?: boolean;
+  /** No limit by default. */
+  maxInlineImages?: number;
+  /** Keep the page's title and <style> blocks. */
+  keepHead?: boolean;
+  /** Also remove style attributes. */
+  stripStyles?: boolean;
+  /** Keep images inside the page width and limit SVGs without a max width to 100px. */
+  fitImages?: boolean;
+  frontMatter?: boolean;
+  tags?: string[];
+  createdWith: string;
+  /** ISO timestamp. */
+  clippedAt: string;
+  /** A `data:` URL. */
+  screenshot?: string;
+}
+
+export interface PageInspection {
+  readable: boolean;
+  title: string;
+  tags: string[];
+  geoTag?: string;
+}

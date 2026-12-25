@@ -21,3 +21,7 @@ export { buildFileName, parseTags } from './file-name';
 export { injectFrontMatter } from './front-matter';
 export { extractPageTags, geoTagFromUrl } from './page-tags';
 export { toUrlShortcut } from './shortcut';
+export { largestImageUrl } from './images';
+export { inspectPage } from './inspect';
+export { toHtml } from './to-html';
+export type { ClipOptions, ContentChoice, PageInspection, PageSource } from './types';
