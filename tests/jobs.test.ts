@@ -1230,6 +1230,15 @@ describe('a selection asked for', () => {
     expect(parts.saved[1]!.content).toContain('<p>First &lt;b&gt;line&lt;/b&gt;<br>second</p><p>third</p>');
   });
 
+  it('does not wait for a page that is still loading', async () => {
+    const parts = fakeParts();
+    const { run } = openPage(PLAIN);
+    getSelection()!.selectAllChildren(document.body);
+    await runJob(select(), parts);
+    await runJob(request({ content: 'auto' }), parts);
+    expect(run.mock.calls.map(([{ injectImmediately = false }]) => injectImmediately)).toEqual([true, false]);
+  });
+
   it('never becomes the whole page if there is none any more', async () => {
     const parts = fakeParts();
     openPage(FIELD);

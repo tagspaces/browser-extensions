@@ -243,6 +243,22 @@ test.describe('a selection', () => {
       expect((await saveWith(worker, page, 'image-save', { frameId, srcUrl })).name).toBe('Useful links.svg');
     });
 
+  test('is saved from a page that never finishes loading', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    // The parser waits for a script that never comes.
+    await context.route('**/slow.html', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Slow</title><p id="pick">Here</p><script src="/never.js"></script><p>Not yet</p>' }),
+    );
+    await context.route('**/never.js', () => {});
+    await page.goto(site.url('slow.html'), { waitUntil: 'commit' });
+    await page.waitForSelector('#pick');
+    await page.evaluate(() => getSelection()!.selectAllChildren(document.getElementById('pick')!));
+    expect(await page.evaluate(() => document.readyState)).toBe('loading');
+    const { name, text } = await saveWith(worker, page, 'selection-markdown');
+    expect(name).toBe('Slow.md');
+    expect(text).toMatch(/\nHere\s*$/);
+  });
+
   test('or an image on a protected page shows why', async ({ context, worker }) => {
     const page = await context.newPage();
     await page.goto('chrome://version');

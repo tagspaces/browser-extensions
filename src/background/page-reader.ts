@@ -54,16 +54,18 @@ export async function expectPage(tabId: number, url: string) {
 /**
  * Reads the page in a tab, or in the frame given by `source`. With `selection`,
  * also what is selected there, if that has text or media. Address and title are those
- * of the whole tab, also for a frame.
+ * of the whole tab, also for a frame. With `atOnce`, it doesn't wait for a page that is
+ * still loading.
  */
 export async function readPage(
   { tabId, frameId = 0 }: ClipSource,
-  options: { selection: boolean },
+  options: { selection: boolean; atOnce?: boolean },
 ): Promise<CapturedPage> {
   const before = await browser.tabs.get(tabId);
   try {
     const [injected] = await browser.scripting.executeScript({
       target: { tabId, frameIds: [frameId] },
+      injectImmediately: options.atOnce ?? false,
       func: readDocument,
       args: [options.selection],
     });
@@ -71,7 +73,7 @@ export async function readPage(
     if (!read) throw new Error('The page returned nothing');
     // The browser's own viewer, which only has an empty page to offer.
     if (read.type === 'application/pdf') throw new ClipError('restrictedPage');
-    // The script waits for a loading page, which can change its address and title.
+    // The script may wait for a loading page, which can change its address and title.
     // Or the tab went on to another page, before or after the script.
     const { url = '', title = '' } = await expectPage(tabId, frameId ? before.url! : read.url);
     return {

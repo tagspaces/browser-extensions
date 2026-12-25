@@ -294,9 +294,12 @@ async function inTime<T>({ signal }: Job, read: () => Promise<T>, timeout: numbe
   return Promise.race([read(), givenUp]).finally(() => clearTimeout(timer));
 }
 
-/** The page with what is selected in it, also in a text field. Never without. */
+/**
+ * The page with what is selected in it, also in a text field. Never without. What was
+ * selected is there already, so it doesn't wait for the rest of the page.
+ */
 async function readWithSelection(source: ClipSource): Promise<CapturedPage> {
-  const page = await readPage(source, { selection: true });
+  const page = await readPage(source, { selection: true, atOnce: true });
   const selectionHtml = page.selectionHtml ?? (await readFieldSelection(source));
   // Otherwise it would become the whole page.
   if (!selectionHtml) throw new ClipError('convertFailed', new Error('Nothing is selected'));
