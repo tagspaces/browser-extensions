@@ -261,6 +261,12 @@ describe('convert', () => {
     });
   });
 
+  it('embeds nothing for an empty answer', async () => {
+    const { workspace } = start(async () => image('image/png', 200, ''));
+    const id = await workspace.putPage(page('<img src="a.png">'));
+    expect(await text((await workspace.convert(id, options())).url)).toContain('src="https://e.com/a/a.png"');
+  });
+
   it.each(['', 'application/octet-stream', 'text/plain', 'text/html', 'image/webp'])('embeds an image that comes as "%s"', async (type) => {
     const { workspace } = start(async (url) =>
       String(url).endsWith('page')
@@ -483,6 +489,7 @@ describe('fetchImage', () => {
     ['a web page', async () => image('text/html', 200, '<!DOCTYPE html>')],
     ['a type that is no image format', async () => image('image/../exe', 200, 'MZ')],
     ['no connection', async () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['nothing at all, sent as an image', async () => image('image/png', 200, '')],
   ])('rejects %s', async (_name, fetch) => {
     const { workspace } = start(fetch);
     const error = await workspace.fetchImage('https://e.com/i.png', OPEN).catch((e: unknown) => e);

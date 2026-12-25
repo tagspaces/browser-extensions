@@ -89,6 +89,7 @@ export async function loadImage(
       // Some never end, such as the pictures of a camera.
       if (before < BEGINNING_LENGTH && size >= BEGINNING_LENGTH) await look();
     }
+    if (!size) throw new Error('The answer is empty');
     return await look();
   } finally {
     own.end();
