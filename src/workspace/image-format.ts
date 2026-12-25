@@ -58,6 +58,8 @@ const BEGINNINGS: [RegExp, string][] = [
 ];
 /** This much of a file is looked at. */
 export const BEGINNING_LENGTH = 4096;
+// A page can start with a drawing, so for these its first bytes don't make it an SVG.
+const WEB_PAGES = ['text/html', 'application/xhtml+xml'];
 
 /**
  * The format of an image by its first bytes, or by the type it came with if they say
@@ -66,7 +68,9 @@ export const BEGINNING_LENGTH = 4096;
 export async function imageFormat(
   content: Blob,
 ): Promise<{ mime: string; extension: string } | undefined> {
-  const mime = (await recognize(content)) ?? content.type.split(';')[0]!.trim().toLowerCase();
+  const type = content.type.split(';')[0]!.trim().toLowerCase();
+  const found = await recognize(content);
+  const mime = found === 'image/svg+xml' && WEB_PAGES.includes(type) ? type : (found ?? type);
   if (!Object.hasOwn(EXTENSIONS, mime)) return undefined;
   return { mime, extension: EXTENSIONS[mime]! };
 }

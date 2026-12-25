@@ -392,7 +392,9 @@ describe('fetchImage', () => {
     ['svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
     ['svg', 'image/svg+xml', '\ufeff<?xml version="1.0"?>\n<!-- Made by <svg> -->\n<!DOCTYPE svg PUBLIC "x" "y">\n<svg>'],
   ])('recognizes .%s, whatever the server says', async (extension, mime, content) => {
-    for (const type of ['', 'application/octet-stream', 'text/plain', 'text/html', 'image/tiff']) {
+    // A web page can start as an SVG does.
+    const types = extension === 'svg' ? ['application/xml'] : ['text/html', 'application/xhtml+xml'];
+    for (const type of ['', 'application/octet-stream', 'text/plain', 'image/tiff', ...types]) {
       const { workspace } = start(async () => image(type, 200, content));
       const file = await workspace.fetchImage('https://e.com/i', OPEN);
       expect(file.extension).toBe(extension);
@@ -412,6 +414,16 @@ describe('fetchImage', () => {
       await expect(workspace.fetchImage('https://e.com/i.png', OPEN)).rejects.toThrow('imageFailed');
     }
   });
+
+  it.each(['text/html', 'Text/HTML; charset=utf-8', 'application/xhtml+xml'])(
+    'does not take a web page (%s) that starts with a drawing for an image',
+    async (type) => {
+      for (const content of ['<svg></svg><p>Log in</p>', '<!-- x --><svg></svg><p>Log in</p>']) {
+        const { workspace } = start(async () => image(type, 200, content));
+        await expect(workspace.fetchImage('https://e.com/i', OPEN)).rejects.toThrow('imageFailed');
+      }
+    },
+  );
 
   it('does not wait for the end of what is no image', async () => {
     const cancelled = vi.fn();
