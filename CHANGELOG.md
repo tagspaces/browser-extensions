@@ -13,7 +13,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - The toolbar button shows when a save from the menu is running, done or failed. If the button is hidden, a small window tells why a save failed
 - "Allow access" button for websites that the extension has no access to
 - Dark mode for all of the popup and for the settings, and a right-to-left layout for Hebrew and Persian
-- All texts are translated into all supported languages
+- All texts are translated into all supported languages, and mistakes in older translations are corrected
 
 ### Changed
 
@@ -21,7 +21,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - Bookmarks in Firefox are small `.html` files, because Firefox no longer lets extensions save `.url` files
 - "Markdown" saves the whole page if "full" was chosen before it. Before, it always saved the main article
 - Tags taken from a page are kept in every script, for example Greek or Arabic, and can be a single character in Chinese and Japanese
-- The settings open in their own tab, and every change is saved at once
+- The settings open in their own tab
 - Errors are shown in the popup, with a reason
 - In private windows, images are loaded without your cookies. In Chrome, the preview of such a page loads nothing from the web, so it doesn't show images
 - Firefox no longer asks for access to all websites each time the popup opens
@@ -30,6 +30,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 ### Fixed
 
 - Saving a selection as Markdown failed
+- Chrome showed English texts to users with Danish, Dutch, Slovak or Indonesian as their language
 - Text that was selected on the page got in the way of saving the full page
 - Closing the popup could cancel a save
 - Tags typed without a space after the comma became a single tag in Markdown files
@@ -37,7 +38,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - Ordinary addresses with numbers, such as `example.com/2024/05/12`, got a tag with a location code. Only Google Maps, OpenStreetMap and HERE do now
 - HERE maps got the wrong location code
 - Files of pages without a title are called "untitled"
-- Very long file names are shortened without losing the tags, and characters that the browser refuses are removed
+- Very long file names are shortened, the title before the tags, and characters that the browser refuses are removed
 - Text of a page could turn into HTML in Markdown files
 
 ## [4.1.7] - 2026-11-15

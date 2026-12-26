@@ -23,7 +23,7 @@ It needs Chrome or Edge 116, or Firefox 128, or a newer version.
 - Save a page or a link as a bookmark file: `.url`, or `.html` in Firefox
 - Save a single image, or the file that is open in the tab
 - Change the title and add tags before saving. Tags become part of the file name, so that TagSpaces finds them
-- Do all this from the popup or from the right-click menu
+- Save pages from the popup or the right-click menu. Single images and links are only in the menu, and the file in the tab is only in the popup
 - Choose a subfolder in Downloads, or be asked for the place each time. Firefox always asks when it saves a PDF
 
 ## User manual
@@ -36,7 +36,7 @@ Issues are tracked in the [issue tracker](https://github.com/tagspaces/browser-e
 
 ## Building it from the source archive
 
-This section is for the reviewers of Mozilla's add-on store. It needs Node.js 22 or newer with npm, and an internet connection for the libraries. In the folder with this file, run:
+This section is for the reviewers of Mozilla's add-on store. It needs Node.js 22.12 or newer with npm, and an internet connection for the libraries. In the folder with this file, run:
 
 ```
 npm ci
@@ -111,7 +111,7 @@ npm run test:e2e
 npm run package
 ```
 
-This builds the extension and writes three files to `../builds/`, next to this folder. Files of the same version are replaced.
+This checks the types, builds the extension and writes three files to `../builds/`, next to this folder. Files of the same version are replaced.
 
 - `tagspaces-chrome-<version>.zip` for the Chrome Web Store and Edge Add-ons
 - `tagspaces-firefox-<version>.zip` for Add-ons for Firefox
