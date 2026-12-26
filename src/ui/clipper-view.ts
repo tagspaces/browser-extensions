@@ -20,23 +20,17 @@
 import { inspectPage } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { missingAccess } from '../background/access';
-import type { Content } from '../background/jobs';
 import { isSamePage, readClicked, readPage } from '../background/page-reader';
 import { t, translatePage } from '../shared/i18n';
-import type { BackgroundMessage } from '../shared/messages';
 import { detailOf, reasonOf, withCauses } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
-  OwnError,
   type CapturedPage,
   type ClipAction,
   type ClipErrorCode,
-  type ClipRequest,
   type JobResult,
 } from '../shared/types';
-import { storeFile } from '../workspace/files';
-import { connectWorkspace } from '../workspace/rpc';
 import {
   activeMode,
   canPress,
@@ -54,6 +48,7 @@ import {
   type ClipperState,
 } from './clipper-state';
 import { createPreview } from './preview';
+import { holdWindow, send, toBackground } from './send';
 
 /** The buttons that save, by their ID. */
 const ACTIONS: Record<string, ClipAction> = {
@@ -73,23 +68,11 @@ const MODES: Record<string, ClipperMode> = {
 
 // A tab on its way to another page is read again.
 const READ_ATTEMPTS = 3;
-// Up to this many characters, a page or a file goes along with the request to save it. Chrome
-// limits a message to 64 MiB, and a character takes up to 3 bytes, or 6 if it is escaped.
-// Firefox 162 delivers 150 million, also if the popup closes at once.
-const sentAlong = () => (import.meta.env.BROWSER === 'firefox' ? 100_000_000 : 8_000_000);
-
-const toBackground = (message: BackgroundMessage): Promise<unknown> =>
-  browser.runtime.sendMessage(message);
-
 /** Takes an error away from the toolbar button. */
 const clearBadge = () => {
   // Nobody may be there to answer it.
   toBackground({ target: 'background', type: 'clear-error' }).catch(() => {});
 };
-
-const workspace = connectWorkspace(async () => {
-  await toBackground({ target: 'background', type: 'open-workspace' });
-});
 
 /**
  * Shows the clipper in `root`. Without a page in the state, it reads the one in the tab,
@@ -353,54 +336,6 @@ async function missingForImages({ url }: CapturedPage): Promise<ClipErrorCode | 
 /** What the extension has asked for from the start, and the user can take away. */
 function siteAccess(): string[] {
   return import.meta.env.BROWSER === 'firefox' ? ['<all_urls>'] : ['http://*/*', 'https://*/*'];
-}
-
-/**
- * Asks for a save. With content that is not too large, this takes only one message. Until
- * a larger one is on its way, `hold` keeps the user from losing it.
- */
-async function send(
-  { page, file, ...run }: Omit<Extract<BackgroundMessage, { type: 'run' }>, 'target' | 'type'>,
-  hold?: () => () => void,
-): Promise<JobResult> {
-  const ask = (more: Partial<typeof run> & Content) =>
-    toBackground({ target: 'background', type: 'run', ...run, ...more });
-  let answer: Promise<unknown>;
-  if (lengthOf({ page, file }) <= sentAlong()) answer = ask({ page, file });
-  else {
-    const letGo = hold?.();
-    try {
-      const captured = await putAway({ page, file });
-      answer = ask({ request: { ...run.request, captured } });
-    } finally {
-      letGo?.();
-    }
-  }
-  const result = await answer;
-  if (!result) throw new OwnError('No answer');
-  return result as JobResult;
-}
-
-/** Puts it into the workspace, which gives it up if the background never gets to know. */
-async function putAway({ page, file }: Content): Promise<ClipRequest['captured']> {
-  if (file) return { id: (await storeFile(workspace, file, { expires: true })).id, kind: 'file' };
-  return { id: await workspace.putPage(page!), kind: 'page' };
-}
-
-function lengthOf({ page, file }: Content): number {
-  const texts = [...Object.values(page ?? {}), ...(file?.parts ?? [])] as (string | undefined)[];
-  return texts.reduce((length, text) => length + (text?.length ?? 0), 0);
-}
-
-/** Has the browser ask before it closes the window, until the returned function is called. */
-function holdWindow(): () => void {
-  const ask = (event: BeforeUnloadEvent) => {
-    event.preventDefault();
-    // Chrome 116 to 118 need this.
-    event.returnValue = true;
-  };
-  addEventListener('beforeunload', ask);
-  return () => removeEventListener('beforeunload', ask);
 }
 
 /** Goes on to what follows if a button can't have the focus any more, or else back. */
