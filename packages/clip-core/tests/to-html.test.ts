@@ -351,6 +351,25 @@ describe('toHtml', () => {
     expect((await clip(svg)).querySelector('style')).toBeNull();
   });
 
+  it('limits a drawing only to the width of the page', async () => {
+    const icon = '<svg width="24" height="24" viewBox="0 0 24 24"></svg>';
+    const drawings =
+      '<svg height="497" style="width: 100%; height: auto;" viewBox="0 0 575 497"></svg>' +
+      '<svg width="900" height="400"><svg width="20"></svg></svg>' +
+      '<figure><svg viewBox="0 0 600 400"></svg></figure>' +
+      `<svg width="900" style="max-width: 700px"></svg><svg width="900" style="content:'unclosed"></svg>`;
+    const doc = await clip(icon + drawings, { fitImages: true, content: 'full' });
+    expect(attributes(doc, 'svg', 'style')).toEqual([
+      'max-width: 100px;',
+      'max-width: 100%; width: 100%; height: auto;',
+      'max-width: 100%;',
+      null, // part of the one around it
+      'max-width: 100%;',
+      'max-width: 700px',
+      "max-width: 100%; content:'unclosed",
+    ]);
+  });
+
   // Setting a style property would rewrite the attribute and decode the escapes,
   // bringing back text that sanitizing removes on purpose.
   it('does not rewrite the style of an SVG', async () => {

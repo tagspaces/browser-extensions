@@ -17,6 +17,7 @@
  */
 
 import { buildContentDocument, hasContent, parseHtml, selectionOf } from './document';
+import { drawingsIn } from './drawings';
 import { embedImages } from './images';
 import { NoContentError, type ClipOptions, type PageSource } from './types';
 
@@ -45,18 +46,25 @@ export async function toHtml(source: PageSource, options: ClipOptions): Promise<
 }
 
 function fitImages(doc: Document): void {
+  const drawings = new Set<Element>(drawingsIn(doc));
   doc.querySelectorAll('svg').forEach((svg) => {
-    if (svg.style.maxWidth) return;
+    if (svg.style.maxWidth || isPartOf(drawings, svg)) return;
+    const limit = `max-width: ${drawings.has(svg) ? '100%' : '100px'};`;
     // As text: setting svg.style would rewrite the whole attribute, which decodes
     // escapes that sanitizing let through only because they were encoded.
     // In front: nothing in the old value can then swallow it.
     const style = svg.getAttribute('style');
-    svg.setAttribute('style', style ? `max-width: 100px; ${style}` : 'max-width: 100px;');
+    svg.setAttribute('style', style ? `${limit} ${style}` : limit);
   });
   const style = doc.createElement('style');
   style.setAttribute('type', 'text/css');
   style.textContent = FIT_IMAGES;
   doc.head.append(style);
+}
+
+function isPartOf(drawings: Set<Element>, svg: Element): boolean {
+  const around = svg.parentElement?.closest('svg');
+  return !!around && (drawings.has(around) || isPartOf(drawings, around));
 }
 
 /** Text direction and language, as the page has them where the content is from. */

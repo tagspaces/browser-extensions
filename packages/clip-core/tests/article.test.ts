@@ -1,0 +1,240 @@
+/**
+ * @copyright Copyright (c) 2016-present, TagSpaces GmbH.
+ * @license AGPL-3.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License, version 3,
+ * as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License, version 3,
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ *
+ */
+
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Readability } from '@mozilla/readability';
+import { inspectPage, toHtml } from '../src';
+import type { ClipOptions } from '../src';
+
+const long = (name: string) =>
+  `${name} is a paragraph, long enough to be read as part of an article, with commas, and with ` +
+  'more words after them, so that nobody could take it for a caption, a label or a button.';
+const p = (name: string) => `<p>${long(name)}</p>`;
+const ps = (name: string, count = 8) =>
+  Array.from({ length: count }, (_, i) => p(`${name}${i + 1}`)).join('');
+const chart = (id = 'chart') =>
+  `<svg id="${id}" height="497" style="width: 100%; height: auto;" viewBox="0 0 575 497">` +
+  '<g><path d="M0 0L9 9"></path><text x="1" y="2">Score</text></g></svg>';
+const figure = (id?: string) => `<figure><div><div>${chart(id)}</div></div></figure>`;
+
+const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+const simplify = async (body: string, more: Partial<ClipOptions> = {}) => {
+  const html = `<html><head><title>Title of the page</title></head><body>${body}</body></html>`;
+  const result = await toHtml(
+    { html, url: 'https://e.com/a/b.html' },
+    {
+      content: 'simplified',
+      fetchImage: async () => null,
+      createdWith: 'Test',
+      clippedAt: '2026-01-02T03:04:05.000Z',
+      ...more,
+    },
+  );
+  // Whatever happens, what stands in for a drawing must not show.
+  expect(result).not.toMatch(/data-clip|src="data:,/);
+  return result;
+};
+/** The first words of all paragraphs, and the IDs of the drawings, in order. */
+const order = (html: string) =>
+  Array.from(parse(html).querySelectorAll('p:not(:has(svg)), svg, img'), (el) =>
+    el.localName === 'p' ? el.textContent!.split(' ')[0] : el.id || el.getAttribute('src'),
+  ).filter(Boolean);
+const eight = (name: string) => Array.from({ length: 8 }, (_, i) => `${name}${i + 1}`);
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('a drawing in the article', () => {
+  it.each([
+    ['in a figure', figure()],
+    ['alone', chart()],
+    ['in a div without text', `<div><div>${chart()}</div></div>`],
+    ['in a paragraph', `<p>${chart()}</p>`],
+    ['in a link', `<div><a href="#x">${chart()}</a></div>`],
+  ])('is kept %s', async (_name, html) => {
+    const doc = parse(await simplify(`<article>${ps('A', 4)}${html}${ps('B', 4)}</article>`));
+    expect(doc.querySelectorAll('svg')).toHaveLength(1);
+    expect(doc.querySelector('svg')!.outerHTML).toBe(chart());
+    const names = order(doc.documentElement.outerHTML);
+    expect(names).toEqual(['A1', 'A2', 'A3', 'A4', 'chart', 'B1', 'B2', 'B3', 'B4']);
+  });
+
+  it('is kept next to others', async () => {
+    const charts = `<div class="charts">${chart('a')}${chart('b')}${chart('c')}</div>`;
+    const result = await simplify(`<article>${ps('A', 4)}${charts}${ps('B', 4)}</article>`);
+    expect(order(result)).toEqual(['A1', 'A2', 'A3', 'A4', 'a', 'b', 'c', 'B1', 'B2', 'B3', 'B4']);
+  });
+
+  it('changes nothing else', async () => {
+    const page = (html: string) =>
+      `<nav><a href="/">Menu</a></nav><article>${ps('A', 4)}<figure>${html}<figcaption>Caption</figcaption></figure>` +
+      `<p>With an icon <svg width="16" height="16"><path></path></svg></p>${ps('B', 4)}</article>`;
+    const image = '<img src="https://e.com/i.png">';
+    expect(await simplify(page(chart()))).toBe((await simplify(page(image))).replace(image, chart()));
+  });
+
+  it('is kept if Readability has to try again', async () => {
+    // It leaves out such a class at first.
+    const result = await simplify(`<div class="comment">${ps('A', 4)}${chart()}${ps('B', 4)}</div>`);
+    expect(order(result)).toEqual(['A1', 'A2', 'A3', 'A4', 'chart', 'B1', 'B2', 'B3', 'B4']);
+  });
+
+  it('is still sanitized', async () => {
+    const hostile = chart().replace('<g>', '<g onclick="a()"><script>a()</script><a href="javascript:a()"></a>');
+    const result = await simplify(`<article>${ps('A', 4)}${hostile}${ps('B', 4)}</article>`);
+    expect(result).toContain('Score</text>');
+    expect(result).not.toMatch(/a\(\)/);
+  });
+
+  it('does not leave anything behind if there is no article', async () => {
+    const page = `<article>${ps('A')}${figure()}</article>`;
+    const full = await simplify(page, { content: 'full' });
+    const parseArticle = vi.spyOn(Readability.prototype, 'parse');
+    parseArticle.mockReturnValueOnce(null);
+    expect(await simplify(page)).toBe(full);
+    parseArticle.mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    expect(await simplify(page)).toBe(full);
+    expect(await simplify(`<p>short</p>${figure()}`)).toContain(chart());
+  });
+
+  // The page could otherwise move its drawings, or have some text replaced by one.
+  it('cannot be imitated by the page', async () => {
+    const fakes = [0, 1, 5, 8, 9, 10, 99]
+      .map((i) => `<p data-clip-part="${i}">${long(`F${i}`)}<img data-clip-part="${i}" src="https://e.com/${i}.png"></p>`)
+      .join('');
+    const result = await simplify(`<article>${ps('A', 2)}${fakes}${figure()}${ps('B', 2)}</article>`);
+    const expected = [0, 1, 5, 8, 9, 10, 99].flatMap((i) => [`F${i}`, `https://e.com/${i}.png`]);
+    expect(order(result)).toEqual(['A1', 'A2', ...expected, 'chart', 'B1', 'B2']);
+  });
+
+  it('does not change the document that is inspected', () => {
+    const html = `<title>Title of the page</title><article>${ps('A')}${figure()}</article>`;
+    expect(inspectPage({ html, url: 'https://e.com/' })).toMatchObject({
+      readable: true,
+      title: 'Title of the page',
+    });
+  });
+});
+
+describe('text next to a drawing that is not in the article', () => {
+  // Readability looks for more text only next to the element it picks.
+  const column = (html: string) => `<div class="main"><div>${html}</div><div>End</div></div>`;
+  const columns = (first: string, second: string) =>
+    `<div class="page">${column(first)}${column(second)}</div>`;
+  const intro = (inside = figure()) => `${p('I1')}${inside}${p('I2')}`;
+
+  it('is added in front, with the drawing', async () => {
+    const result = await simplify(columns(intro(), ps('A', 20)));
+    expect(order(result)).toEqual(['I1', 'chart', 'I2', ...Array.from({ length: 20 }, (_, i) => `A${i + 1}`)]);
+    expect(parse(result).querySelectorAll('h1')).toHaveLength(1);
+    expect(result).toContain(chart());
+  });
+
+  it('is added after the article if it stands there', async () => {
+    const result = await simplify(columns(ps('A', 20), intro()));
+    expect(order(result).slice(-4)).toEqual(['A20', 'I1', 'chart', 'I2']);
+  });
+
+  it('is added for an image in a figure', async () => {
+    const image = '<figure><img src="i.png"></figure>';
+    expect(order(await simplify(columns(intro(image), ps('A', 20)))).slice(0, 4)).toEqual([
+      'I1',
+      'https://e.com/a/i.png',
+      'I2',
+      'A1',
+    ]);
+    // An image outside a figure can be anything.
+    expect(await simplify(columns(intro('<img src="i.png">'), ps('A', 20)))).not.toContain('I1');
+  });
+
+  it('is cleaned like the rest', async () => {
+    const extras =
+      '<div hidden><table><tr><td>Hidden data</td></tr></table></div><div aria-hidden="true">Unseen</div>' +
+      '<p style="display: none">Undisplayed</p><button>Copy</button><script>a()</script>' +
+      `<p onclick="a()" class="x" style="color: red">${long('I3')}</p>`;
+    const result = await simplify(columns(`<h1>Title of the page</h1>${intro()}${extras}`, ps('A', 20)));
+    expect(order(result).slice(0, 5)).toEqual(['I1', 'chart', 'I2', 'I3', 'A1']);
+    expect(result).not.toMatch(/Hidden data|Unseen|Undisplayed|Copy|a\(\)|class="x"|color: red/);
+    expect(result.match(/Title of the page/g)).toHaveLength(1);
+  });
+
+  it('does not repeat what the article has', async () => {
+    const result = await simplify(columns(`${intro()}${p('A3')}`, ps('A', 20)));
+    expect(order(result).filter((each) => each === 'A3')).toHaveLength(1);
+    expect(order(result).slice(0, 4)).toEqual(['I1', 'chart', 'I2', 'A1']);
+    // Nothing new in it, as for a page that has a second version for phones
+    const same = await simplify(columns(`${p('A1')}${figure()}${p('A2')}`, ps('A', 20)));
+    expect(order(same)).toEqual(Array.from({ length: 20 }, (_, i) => `A${i + 1}`));
+  });
+
+  it('is not added if the article has the image already', async () => {
+    const image = '<figure><img src="i.png"></figure>';
+    const result = await simplify(columns(intro(image), `${ps('A', 10)}${image}${ps('B', 10)}`));
+    expect(result).not.toContain('I1');
+    expect(parse(result).querySelectorAll('img')).toHaveLength(1);
+  });
+
+  it('is added once for several drawings', async () => {
+    const inside = `${figure('a')}${p('I3')}<div>${p('I4')}${figure('b')}</div>`;
+    const result = await simplify(columns(intro(inside), ps('A', 20)));
+    expect(order(result).slice(0, 7)).toEqual(['I1', 'a', 'I3', 'I4', 'b', 'I2', 'A1']);
+  });
+
+  it('is added if only the elements around both columns mention others', async () => {
+    const page = `<div class="body-and-sidebar"><div class="main-with-comments">${column(intro())}</div></div>`;
+    const result = await simplify(`<div class="has-ads">${page}${column(ps('A', 20))}</div>`);
+    expect(order(result).slice(0, 4)).toEqual(['I1', 'chart', 'I2', 'A1']);
+  });
+
+  const teaser = `<h2><a href="/other">Another article</a></h2>${figure()}${p('T')}`;
+  it.each([
+    ['in <aside>', `<aside>${intro()}</aside>`],
+    ['in <nav>', `<nav>${intro()}</nav>`],
+    ['in <footer>', `<footer><div>${intro()}</div></footer>`],
+    ['in <header>', `<header><div>${intro()}</div></header>`],
+    ['with the role of an <aside>', `<div role="complementary"><div>${intro()}</div></div>`],
+    ['that is hidden', `<div hidden><div>${intro()}</div></div>`],
+    ['that is not displayed', `<div style="display: none"><div>${intro()}</div></div>`],
+    ['that is not visible', `<div style="visibility: hidden"><div>${intro()}</div></div>`],
+    ['that screen readers skip', `<div aria-hidden="true"><div>${intro()}</div></div>`],
+    ['in related articles', `<section class="related-articles"><div>${intro()}</div></section>`],
+    ['in an advertisement', `<div class="ad-slot"><div>${intro()}</div></div>`],
+    ['about the author', `<div class="postAuthor">${intro()}</div>`],
+    ['in another <article>', `<article>${intro()}</article>`],
+    ['with a link as its heading', `<div>${teaser}</div>`],
+    ['with a figure that links to another page', `<div><a href="/other">${figure()}</a>${p('T')}</div>`],
+    ['that is mostly links', `<div>${figure()}<p><a href="/x">${long('T')}</a></p></div>`],
+    ['with short text only', `<div>${figure()}<p>Buy now, only today.</p></div>`],
+    ['with long text only further away', `<div>${p('T')}<div>${figure()}<p>A caption</p></div></div>`],
+    ['with long text that is no paragraph beside it', `<div>${figure()}<div><section>${p('T')}</section></div></div>`],
+  ])('is left out %s', async (_name, html) => {
+    const article = column(ps('A', 20));
+    const without = await simplify(`<div>${article}</div>`);
+    expect(without).toContain('A20');
+    expect(await simplify(`<div>${article}<div>${html}</div></div>`)).toBe(without);
+    expect(await simplify(`<div><div>${html}</div>${article}</div>`)).toBe(without);
+  });
+
+  it('is not added for something Readability has cut out of the article', async () => {
+    const cut = `<div class="sponsor-widget">${figure()}</div><p class="sponsor">${long('S')}</p>`;
+    const result = await simplify(`<article>${ps('A')}${cut}</article>`);
+    expect(order(result)).toEqual(eight('A'));
+  });
+});

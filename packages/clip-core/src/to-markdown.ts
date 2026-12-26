@@ -18,6 +18,7 @@
 
 import TurndownService from 'turndown';
 import { buildContentDocument } from './document';
+import { descriptionOf, drawingAsImage, drawingsIn } from './drawings';
 import { injectFrontMatter } from './front-matter';
 import { embedImages } from './images';
 import { NoContentError, type ClipOptions, type PageSource } from './types';
@@ -40,6 +41,7 @@ const TURNDOWN_BLOCKS = new Set(
 export async function toMarkdown(source: PageSource, options: ClipOptions): Promise<string> {
   const doc = buildContentDocument(source, options);
   await embedImages(doc, options, source.url);
+  turnDrawingsIntoImages(doc);
 
   const turndown = new TurndownService({
     headingStyle: 'atx',
@@ -66,6 +68,43 @@ export async function toMarkdown(source: PageSource, options: ClipOptions): Prom
     date: options.clippedAt,
     tags: options.tags ?? [],
   });
+}
+
+function turnDrawingsIntoImages(doc: Document): void {
+  for (const svg of drawingsIn(doc)) {
+    // One without content is a place that a script draws in. The text of code stays text.
+    if (!svg.firstElementChild || svg.closest('code')) continue;
+    const image = doc.createElement('img');
+    image.setAttribute('src', drawingAsImage(svg));
+    image.setAttribute('alt', descriptionOf(svg));
+    svg.replaceWith(image);
+    keepOnOwnLine(image);
+  }
+}
+
+/** Puts an image into a paragraph unless it is in a line with text, or in a heading. */
+function keepOnOwnLine(image: Element): void {
+  let unit = image;
+  while (unit.parentElement!.childNodes.length === 1 && !isBlock(unit.parentElement!))
+    unit = unit.parentElement!;
+  const parent = unit.parentElement!;
+  if (/^(P|A|H[1-6])$/.test(parent.nodeName)) return;
+  if (hasTextBeside(unit, 'previousSibling') || hasTextBeside(unit, 'nextSibling')) return;
+  const paragraph = image.ownerDocument.createElement('p');
+  unit.replaceWith(paragraph);
+  paragraph.append(unit);
+}
+
+function hasTextBeside(node: Node, side: 'previousSibling' | 'nextSibling'): boolean {
+  for (let next = node[side]; next; next = next[side]) {
+    if (isBlock(next) || next.nodeName === 'BR') return false;
+    if (next.nodeName !== 'svg' && next.textContent!.trim()) return true;
+  }
+  return false;
+}
+
+function isBlock(node: Node): boolean {
+  return TURNDOWN_BLOCKS.has(node.nodeName);
 }
 
 // The page's text must not become HTML where the Markdown is shown. Turndown

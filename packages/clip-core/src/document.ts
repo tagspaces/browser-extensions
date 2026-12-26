@@ -16,8 +16,8 @@
  *
  */
 
-import { isProbablyReaderable, Readability } from '@mozilla/readability';
 import DOMPurify from 'dompurify';
+import { extractArticle } from './article';
 import { absoluteSrcset } from './images';
 import type { ClipOptions, ContentChoice, PageSource } from './types';
 
@@ -50,12 +50,12 @@ export function buildContentDocument(
   tidyAddresses(doc, base);
 
   if (!selection && (content === 'auto' || content === 'simplified')) {
-    const article = extractArticle(doc, base);
+    const article = extractArticle(doc, base, pageTitle(source));
     if (article) {
       doc.body.innerHTML = sanitize(article.content);
       // Readability can bring back a <source srcset>.
       tidyAddresses(doc, base);
-      addHeading(doc, article.title || pageTitle(source).trim());
+      addHeading(doc, article.title);
     }
   }
 
@@ -87,26 +87,6 @@ export function pageTitle(source: PageSource): string {
   return source.title ?? parseHtml(source.html).title;
 }
 
-/** The main article of a sanitized document, or null if it has none. */
-export function extractArticle(
-  doc: Document,
-  base: string,
-): { title: string; content: string } | null {
-  if (!isProbablyReaderable(doc)) return null;
-  try {
-    // Readability changes the document it reads.
-    const copy = doc.cloneNode(true) as Document;
-    // It resolves addresses against these, which would otherwise be those of the
-    // page running this code. Both the same, so that "#..." links stay as they are.
-    Object.defineProperties(copy, { baseURI: { value: base }, documentURI: { value: base } });
-    const article = new Readability(copy).parse();
-    if (!article?.content) return null;
-    return { title: article.title?.trim() ?? '', content: article.content };
-  } catch {
-    return null; // the full page is better than nothing
-  }
-}
-
 function sanitize(html: string, wholeDocument = false): string {
   return DOMPurify.sanitize(html, {
     FORBID_TAGS: ['script', 'link'],
@@ -121,7 +101,7 @@ function cleanDocument(html: string, keepHead: boolean): Document {
   return doc;
 }
 
-function addHeading(doc: Document, title: string | undefined): void {
+function addHeading(doc: Document, title: string): void {
   if (!title) return;
   const heading = doc.createElement('h1');
   heading.textContent = title;

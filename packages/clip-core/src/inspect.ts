@@ -17,7 +17,8 @@
  */
 
 import { isProbablyReaderable } from '@mozilla/readability';
-import { buildContentDocument, extractArticle, pageTitle, parseHtml } from './document';
+import { extractArticle } from './article';
+import { buildContentDocument, pageTitle, parseHtml } from './document';
 import { extractPageTags, geoTagFromUrl } from './page-tags';
 import type { PageInspection, PageSource } from './types';
 

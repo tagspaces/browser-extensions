@@ -51,7 +51,7 @@ export interface ClipOptions {
   keepHead?: boolean;
   /** Also remove style attributes. */
   stripStyles?: boolean;
-  /** Keep images inside the page width and limit SVGs without a max width to 100px. */
+  /** Keep images and drawings inside the page width, and icons without a max width to 100px. */
   fitImages?: boolean;
   /** Start Markdown with the address, time and tags. Off by default. */
   frontMatter?: boolean;

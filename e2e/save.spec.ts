@@ -106,6 +106,40 @@ test.describe('an article', () => {
   });
 });
 
+test('a chart drawn as SVG is in the simplified page, with the text around it', async ({
+  context,
+  worker,
+  extensionPage,
+  site,
+}) => {
+  const page = await context.newPage();
+  await page.goto(site.url('chart.html'));
+  const source = await sourceOf(worker, page);
+  for (const action of ['html', 'markdown'] as const)
+    await sendJob(extensionPage, { action, content: 'simplified', source });
+  const [html, markdown] = (await savedFiles(worker)).map(({ content }) => content.toString());
+
+  await page.setContent(html!);
+  const chart = page.locator('svg');
+  await expect(chart).toHaveCount(1);
+  expect((await chart.boundingBox())!.width).toBeGreaterThan(300);
+  const text = await page.locator('body').innerText();
+  const parts = ['has grown in every year', '2024 📚', 'If this goes on', 'How the books were counted'];
+  const places = parts.map((part) => text.indexOf(part));
+  expect(places).not.toContain(-1);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  expect(text).not.toMatch(/Hidden data|Download/);
+
+  const [, address] = /\n\n!\[Books by year\]\((data:image\/svg\+xml;base64,[^)]+)\)\n\n/.exec(markdown!)!;
+  const size = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src!;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, address);
+  expect(size).toEqual([640, 400]);
+});
+
 test('a selection in a frame is saved with its own links', async ({ context, worker, extensionPage, site }) => {
   const page = await context.newPage();
   await page.goto(site.url('plain.html'));

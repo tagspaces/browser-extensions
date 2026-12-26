@@ -247,3 +247,98 @@ describe('page text in Markdown', () => {
     expect(await md('<p><code>a&#8232;b&#8233;c</code></p>')).toBe('`a b c`');
   });
 });
+
+describe('drawings in Markdown', () => {
+  const md = (html: string) => toMarkdown(page(html), { ...options, content: 'full' });
+  const chart = (attributes = 'width="600" height="400"', inside = '<path d="M0 0"></path>') =>
+    `<svg ${attributes}>${inside}</svg>`;
+  const IMAGE = /!\[((?:\\.|[^\]\\])*)\]\(data:image\/svg\+xml;base64,([\w+/=]+)\)/g;
+  /** The Markdown with short names for the images, and the images as XML documents. */
+  const read = async (html: string) => {
+    const files: Element[] = [];
+    const markdown = (await md(html)).replace(IMAGE, (_all, alt: string, data: string) => {
+      const doc = new DOMParser().parseFromString(
+        Buffer.from(data, 'base64').toString('utf8'),
+        'image/svg+xml',
+      );
+      expect(doc.querySelector('parsererror')).toBeNull();
+      files.push(doc.documentElement);
+      return `{${alt}}`;
+    });
+    return { markdown, files };
+  };
+  const sizeOf = async (html: string) => {
+    const [svg] = (await read(html)).files;
+    return ['width', 'height'].map((name) => svg!.getAttribute(name));
+  };
+
+  it('are images that work as files', async () => {
+    const text = 'Größe 📈 <&>';
+    const inside = `<text x="1">${text.replace('&', '&amp;').replace('<', '&lt;')}</text>`;
+    const { markdown, files } = await read(`<p>a</p>${chart('width="600" height="400" viewBox="0 0 6 4"', inside)}<p>b</p>`);
+    expect(markdown).toBe('a\n\n{}\n\nb');
+    const [svg] = files;
+    expect(svg!.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(svg!.localName).toBe('svg');
+    expect(svg!.getAttribute('viewBox')).toBe('0 0 6 4');
+    expect(svg!.querySelector('text')!.textContent).toBe(text);
+  });
+
+  it('have a size', async () => {
+    expect(await sizeOf(chart())).toEqual(['600', '400']);
+    expect(await sizeOf(`<figure>${chart('viewBox="0 0 640 480"')}</figure>`)).toEqual(['640', '480']);
+    // One direction only: the other one follows from the viewBox.
+    const fluid = chart('height="200" style="width: 100%; height: auto; fill: red" viewBox="0 0 800 400"');
+    expect(await sizeOf(fluid)).toEqual(['400', '200']);
+    const [svg] = (await read(fluid)).files;
+    // These would count more than the attributes.
+    expect(svg!.getAttribute('style')).toMatch(/^fill: red;?$/);
+    expect(await sizeOf(chart('width="600"'))).toEqual(['600', '150']);
+  });
+
+  it('have a description', async () => {
+    const alt = async (attributes: string, inside = '<g></g>') =>
+      (await read(chart(`width="600" ${attributes}`, inside))).markdown;
+    const title = '<title>From\n the title</title>';
+    expect(await alt('aria-label="From the label"', title)).toBe('{From the label}');
+    expect(await alt('', title)).toBe('{From the title}');
+    expect(await alt('', `<g>${title}</g>`)).toBe('{}');
+    expect(await alt('aria-label="a] &lt;img src=x&gt;"')).toBe('{a\\] \\<img src=x>}');
+  });
+
+  it('are on lines of their own unless they are part of a line', async () => {
+    const svg = chart();
+    const text = async (html: string) => (await read(html)).markdown;
+    expect(await text(`<div>${svg} ${svg}</div>`)).toBe('{}\n\n{}');
+    expect(await text(`<x-chart>${svg}</x-chart><div>a</div>`)).toBe('{}\n\na');
+    expect(await text(`<p>a ${svg} b</p>`)).toBe('a {} b');
+    expect(await text(`<p><b>a</b>${svg}</p>`)).toBe('**a**{}');
+    expect(await text(`<p>a</p><a href="/x">${svg}</a><p>b</p>`)).toBe('a\n\n[{}](https://e.com/x)\n\nb');
+    expect(await text(`<h2>${svg}</h2>`)).toBe('## {}');
+    expect(await text(`<pre class="mermaid">${svg}</pre>`)).toBe('{}');
+  });
+
+  it('leave out icons and what is empty', async () => {
+    const icon = '<svg width="24" height="24" viewBox="0 0 512 512"><path></path></svg>';
+    expect(await md(`<p>a ${icon}</p><button>${chart()}</button>`)).toBe('a');
+    // Nothing is drawn in it.
+    expect(await md('<p>a</p><svg width="900" height="300"></svg>')).toBe('a');
+  });
+
+  it('hold only what is sanitized and valid in XML', async () => {
+    const inside =
+      '<script>a()</script><g onclick="a()"><text>a&#1;&#xFFFE;b</text></g><a href="javascript:a()"></a>' +
+      '<foreignObject><img src=x onerror="a()"></foreignObject><style>.a > .b { fill: red }</style>';
+    const [svg] = (await read(chart('width="600" onload="a()"', inside))).files;
+    expect(svg!.outerHTML).not.toContain('a()');
+    expect(svg!.querySelector('text')!.textContent).toBe('ab');
+    expect(svg!.querySelector('style')!.textContent).toBe('.a > .b { fill: red }');
+  });
+
+  it('are in a simplified page, too', async () => {
+    const text = `<p>${'Some words, and some more of them. '.repeat(10)}</p>`.repeat(4);
+    const source = page(`<article>${text}<figure>${chart()}</figure>${text}</article>`);
+    const markdown = await toMarkdown(source, { ...options, content: 'simplified' });
+    expect(markdown).toMatch(/\n\n!\[\]\(data:image\/svg\+xml;base64,[\w+/=]+\)\n\n/);
+  });
+});
