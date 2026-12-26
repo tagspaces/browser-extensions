@@ -73,6 +73,8 @@ export async function readPage(
     if (!read) throw new Error('The page returned nothing');
     // The browser's own viewer, which only has an empty page to offer.
     if (read.type === 'application/pdf') throw new ClipError('restrictedPage');
+    // Chrome gives an empty text for one that gets too long.
+    if (!read.html) throw new ClipError('tooLarge');
     // The script may wait for a loading page, which can change its address and title.
     // Or the tab went on to another page, before or after the script.
     const { url = '', title = '' } = await expectPage(tabId, frameId ? before.url! : read.url);

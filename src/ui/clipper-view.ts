@@ -242,8 +242,7 @@ export function mountClipper(
     update(withPress(state, action));
     const result = await saving.catch((error: unknown): JobResult => {
       console.warn(`The background did not answer: ${withCauses(error)}`, error);
-      const detail = error instanceof ClipError ? error.detail : undefined;
-      return { ok: false, error: 'saveFailed', detail };
+      return { ok: false, error: 'saveFailed', detail: detailOf(error) };
     });
     if (id !== lastPress) return;
     update(withResult(state, result));
@@ -363,9 +362,7 @@ async function send(
   hold?: () => () => void,
 ): Promise<JobResult> {
   const ask = (more: Partial<typeof run> & Content) =>
-    toBackground({ target: 'background', type: 'run', ...run, ...more }).catch((error: unknown) => {
-      throw new ClipError('saveFailed', error, detailOf(error));
-    });
+    toBackground({ target: 'background', type: 'run', ...run, ...more });
   let answer: Promise<unknown>;
   if (lengthOf({ page, file }) <= sentAlong()) answer = ask({ page, file });
   else {

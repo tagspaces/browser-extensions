@@ -439,15 +439,27 @@ describe('a press', () => {
     find('saveAsBookmark').click();
     const reason = 'errorSaveFailed (Could not establish connection.)';
     await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
-    const line = expect.stringContaining('because of Error: Could not establish connection.');
-    expect(console.warn).toHaveBeenCalledWith(line, expect.any(ClipError));
+    const line = 'The background did not answer: Error: Could not establish connection.';
+    expect(console.warn).toHaveBeenCalledWith(line, problem);
+  });
+
+  it('that does not get a large page to the background says why', async () => {
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: 'x'.repeat(8_000_001) });
+    mount();
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    const problem = new Error('Could not establish connection.');
+    vi.mocked(browser.runtime.sendMessage).mockRejectedValue(problem);
+    find('saveWholePageAsHtml').click();
+    const reason = 'errorSaveFailed (Could not establish connection.)';
+    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
   });
 
   it('that nobody answers is an error, and the next one works', async () => {
     mount();
     vi.mocked(browser.runtime.sendMessage).mockResolvedValueOnce(undefined as never);
     find('saveAsBookmark').click();
-    await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
+    const reason = 'errorSaveFailed (No answer)';
+    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
     find('saveAsBookmark').click();
     await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
   });

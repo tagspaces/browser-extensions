@@ -18,7 +18,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
-import { findLinkText, readClicked, readFieldSelection } from '../src/background/page-reader';
+import { findLinkText, readClicked, readFieldSelection, readPage } from '../src/background/page-reader';
 
 const URL_B = 'https://e.com/b';
 const source = (targetUrl: string, frameId?: number) => ({ tabId: 7, windowId: 3, frameId, targetUrl });
@@ -98,6 +98,14 @@ describe('readFieldSelection', () => {
     select('<input type="password" value="secret">');
     expect(await readFieldSelection(source(URL_B))).toBeUndefined();
   });
+});
+
+it('says that a page is too large if its HTML is too long for a text, which Chrome gives as empty', async () => {
+  const tab = { url: location.href, title: 'T' };
+  vi.spyOn(browser.tabs, 'get').mockImplementation((async () => tab) as never);
+  vi.spyOn(Element.prototype, 'outerHTML', 'get').mockReturnValue('');
+  const reading = readPage({ tabId: 7, windowId: 3 }, { selection: false });
+  await expect(reading).rejects.toMatchObject({ code: 'tooLarge' });
 });
 
 describe('readClicked', () => {

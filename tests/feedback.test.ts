@@ -185,7 +185,7 @@ it('tells what the browser said about it, also after the background was stopped'
   expect(shown).toEqual(reason);
 });
 
-it('keeps an error while the background is stopped, but only its code', async () => {
+it('keeps an error while the background is stopped, until the clipper is opened', async () => {
   await feedback.showProgress();
   await feedback.showResult(FAILED);
   expect(Object.values(await browser.storage.session.get())).toEqual([{ error: 'imageFailed' }]);
