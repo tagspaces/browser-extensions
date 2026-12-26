@@ -96,7 +96,7 @@
         "description": "Label for the image data URL option"
     },
     "optionsAutoTagging": {
-        "message": "Sayfa meta verilerinden etiketleri otomatik olarak etiket alanına çıkar.",
+        "message": "Etiketleri sayfa meta verilerinden otomatik olarak alıp etiket alanına ekle.",
         "description": "Label for the auto-tagging option"
     },
     "optionsScreenshotFormat": {

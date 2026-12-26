@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Сделайте скриншот видимой области страницы. Измените размер окна браузера, чтобы выделить точную область для скриншота.",
+        "message": "Сделайте скриншот видимой области страницы. Измените размер окна браузера так, чтобы в нём была видна именно та область, которая нужна на скриншоте.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {

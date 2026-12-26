@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "TagSpacesのデスクトップアプリで収集したコンテンツを整理します。無料で入手できます：",
+        "message": "収集したコンテンツをTagSpacesのデスクトップアプリで整理できます。無料で入手できます：",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
