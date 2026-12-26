@@ -25,10 +25,12 @@ import images from './images.json' with { type: 'json' };
 import {
   badge,
   clickMenu,
+  frameIdOf,
   leftBehind,
   restart,
   savedFiles,
   showButton,
+  sourceOf,
   stopBackground,
 } from './helpers';
 
@@ -155,6 +157,44 @@ test.describe('"Edit and save…"', () => {
     await expect(window.locator('#simplifiedPreview')).toHaveText(en.modeSelection.message);
     await expect(preview(window)).toContainText('The picked part');
     await expect(preview(window)).not.toContainText('not selected');
+  });
+
+  test('has the whole page around a frame in which something is selected', async ({ context, worker, site }) => {
+    const page = await openSite(context, site.url('article.html'));
+    const elsewhere = site.url('elsewhere/selection.html').replace('127.0.0.1', 'localhost');
+    await page.evaluate((src) => {
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      document.body.append(frame);
+      getSelection()!.selectAllChildren(document.querySelector('p')!);
+      return new Promise((resolve) => (frame.onload = resolve));
+    }, elsewhere);
+    const { tabId } = await sourceOf(worker, page);
+    const frameId = await frameIdOf(worker, tabId, 'localhost');
+    await page.frames()[1]!.evaluate(() => {
+      const pick = document.getElementById('pick')!;
+      pick.querySelector('a')!.setAttribute('href', 'linked');
+      pick.querySelector('img')!.setAttribute('src', 'picked.png');
+      getSelection()!.selectAllChildren(pick);
+    });
+    const window = await openWith(context, worker, page, 'edit', { selectionText: 'Only this', frameId });
+    await expect(window.locator('#title')).toHaveValue(TITLE);
+    await expect(preview(window)).toContainText('The picked part');
+    await expect(preview(window)).not.toContainText('Choosing a format');
+    const picture = preview(window).getByAltText('Picked picture');
+    await expect(picture).toHaveAttribute('src', new URL('picked.png', elsewhere).href);
+    await window.locator('#fullPreview').click();
+    await expect(preview(window)).toContainText('Choosing a format');
+    await expect(preview(window)).not.toContainText('The picked part');
+    await window.locator('#saveWholePageAsHtml').click();
+    await expect(window.locator('#status')).toContainText('.html');
+    await window.locator('#simplifiedPreview').click();
+    await window.locator('#saveWholePageAsHtml').click();
+    await expect.poll(async () => (await savedFiles(worker)).length).toBe(2);
+    const [full, selection] = (await savedFiles(worker)).map(({ content }) => content.toString());
+    expect(full).toContain('Choosing a format');
+    expect(selection).toContain('The picked part');
+    expect(selection).toContain(`href="${new URL('linked', elsewhere)}"`);
   });
 
   test('reads the page itself if that is still loading, but no other one', async ({ context, worker, site }) => {

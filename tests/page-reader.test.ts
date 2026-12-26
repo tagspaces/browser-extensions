@@ -108,4 +108,46 @@ describe('readClicked', () => {
     await expect(readClicked({ tabId: 7, windowId: 3 }, `${url}#below`)).resolves.toMatchObject({ url });
     await expect(readClicked({ tabId: 7, windowId: 3 }, URL_B)).rejects.toThrow('tabChanged');
   });
+
+  /** A page with a frame, whose ID is 4. `null` can't be read. */
+  function openFrames(frames: Record<number, object | null>) {
+    const tab = { url: URL_B, title: 'Tab' };
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => tab) as never);
+    run.mockImplementation((async ({ target, args }: { target: { frameIds: number[] }; args: unknown[] }) => {
+      const frame = frames[target.frameIds[0]!];
+      if (!frame) throw new Error('Cannot access contents of the page');
+      // Without arguments, it looks for a text field.
+      if (!args.length) return [{ result: (frame as { field?: string }).field ?? '' }];
+      const { selectionHtml, ...rest } = frame as { selectionHtml?: string };
+      return [{ result: { ...rest, ...(args[0] === true && { selectionHtml }) } }];
+    }) as never);
+  }
+  const MAIN = { html: '<p>All</p>', url: URL_B, baseUrl: 'https://e.com/', title: 'Page', selectionHtml: 'Old' };
+  const FRAME = { html: '<p>Part</p>', url: 'https://f.com/x', baseUrl: 'https://f.com/', title: 'Frame' };
+
+  it.each([
+    ['', { selectionHtml: '<b>x</b>' }, '<b>x</b>'],
+    ['a text field of ', { field: '<p>x</p>' }, '<p>x</p>'],
+  ])('takes only the selection from %sa frame', async (_where, more, selectionHtml) => {
+    openFrames({ 0: MAIN, 4: { ...FRAME, ...more } });
+    expect(await readClicked(source('', 4), URL_B)).toEqual({
+      html: '<p>All</p>',
+      url: URL_B,
+      baseUrl: 'https://e.com/',
+      title: 'Page',
+      selectionHtml,
+      selectionBaseUrl: 'https://f.com/',
+    });
+  });
+
+  it('has the page alone if nothing is selected in the frame any more', async () => {
+    openFrames({ 0: MAIN, 4: FRAME });
+    expect((await readClicked(source('', 4), URL_B)).selectionHtml).toBeUndefined();
+  });
+
+  it('says why the page around a frame cannot be read', async () => {
+    openFrames({ 0: null, 4: { ...FRAME, selectionHtml: 'x' } });
+    vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => false) as never);
+    await expect(readClicked(source('', 4), URL_B)).rejects.toThrow('noAccess');
+  });
 });

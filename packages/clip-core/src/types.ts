@@ -26,6 +26,8 @@ export interface PageSource {
   title?: string;
   /** The HTML of what the user selected. */
   selectionHtml?: string;
+  /** What relative addresses in the selection start from, if it is from a frame. */
+  selectionBaseUrl?: string;
 }
 
 /** `auto` is the selection if there is one, else the article, else the full page. */

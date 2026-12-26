@@ -173,6 +173,11 @@ describe('toHtml', () => {
       attributes(await clip('<p>page</p>', {}, { selectionHtml, ...source }), 'a', 'href');
     expect(await href({})).toEqual(['https://e.com/a/x']);
     expect(await href({ baseUrl: 'https://cdn.com/' })).toEqual(['https://cdn.com/x']);
+    // From a frame, which has addresses of its own
+    const both = { baseUrl: 'https://cdn.com/', selectionBaseUrl: 'https://frame.com/a/' };
+    expect(await href(both)).toEqual(['https://frame.com/a/x']);
+    const doc = await clip('<a href="y">y</a>', { content: 'full' }, { selectionHtml, ...both });
+    expect(attributes(doc, 'a', 'href')).toEqual(['https://cdn.com/y']);
   });
 
   const inArticle = (html: string) => `<article>${paragraph}${html}${paragraph}${paragraph}</article>`;

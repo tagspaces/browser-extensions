@@ -92,14 +92,21 @@ export async function readPage(
 
 /**
  * The page at `url` for editing, with what is selected in it if that was clicked: then the
- * source has a frame. Fails with `tabChanged` if the tab shows another page by now.
+ * source has a frame. Only the selection is from there. Fails with `tabChanged` if the tab
+ * shows another page by now.
  */
 export async function readClicked(source: ClipSource, url: string): Promise<CapturedPage> {
-  const selection = source.frameId !== undefined;
-  const page = await readPage(source, { selection });
-  if (!isSamePage(page.url, url)) throw new ClipError('tabChanged');
-  if (!selection || page.selectionHtml) return page;
-  return { ...page, selectionHtml: await readFieldSelection(source) };
+  const { frameId } = source;
+  const read = async (from: ClipSource, selection: boolean) => {
+    const page = await readPage(from, { selection });
+    if (!isSamePage(page.url, url)) throw new ClipError('tabChanged');
+    return page;
+  };
+  const page = await read({ ...source, frameId: undefined }, frameId === 0);
+  if (frameId === undefined || page.selectionHtml) return page;
+  const clicked = frameId ? await read(source, true) : page;
+  const selectionHtml = clicked.selectionHtml ?? (await readFieldSelection(source));
+  return { ...page, selectionHtml, ...(frameId && { selectionBaseUrl: clicked.baseUrl }) };
 }
 
 /**
