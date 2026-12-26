@@ -325,7 +325,7 @@ describe('a window', () => {
     '<p>One long sentence, with commas, so that this is an article. </p>'.repeat(20) +
     '</article>';
   const PAGE = captured({ html });
-  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png' };
+  const FILE = { parts: ['QUI='], mime: 'image/png', extension: 'png' };
   const pending = (mode: PendingClip['mode'], request: Partial<ClipRequest> = {}): PendingClip => {
     const { source = SOURCE } = request;
     return { mode, source, request: { action: 'html', source, ...request } };

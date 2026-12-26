@@ -20,19 +20,23 @@
 import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { missingAccess } from '../background/access';
+import type { Content } from '../background/jobs';
 import { isSamePage, readClicked, readPage } from '../background/page-reader';
+import { fromBase64 } from '../shared/base64';
 import { t, translatePage } from '../shared/i18n';
 import type { BackgroundMessage } from '../shared/messages';
 import { REASONS } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
+  type CapturedFile,
   type CapturedPage,
   type ClipAction,
   type ClipErrorCode,
   type ClipRequest,
   type JobResult,
 } from '../shared/types';
+import { storeFile } from '../workspace/files';
 import { connectWorkspace } from '../workspace/rpc';
 import {
   activeMode,
@@ -47,7 +51,6 @@ import {
   withPress,
   withResult,
   withTab,
-  type CapturedFile,
   type ClipperMode,
   type ClipperState,
 } from './clipper-state';
@@ -70,7 +73,7 @@ const MODES: Record<string, ClipperMode> = {
 
 // A tab on its way to another page is read again.
 const READ_ATTEMPTS = 3;
-// Up to this many characters, a page goes along with the request to save it. Chrome
+// Up to this many characters, a page or a file goes along with the request to save it. Chrome
 // limits a message to 64 MiB, and a character takes up to 3 bytes, or 6 if it is escaped.
 // Firefox 162 delivers 150 million, also if the popup closes at once.
 const sentAlong = () => (import.meta.env.BROWSER === 'firefox' ? 100_000_000 : 8_000_000);
@@ -234,8 +237,8 @@ export function mountClipper(
     const replaces = state.busy && lastPress;
     lastPress = id;
     const [request, page, { file }] = [toRequest(state, action), pageFor(state, action), state];
-    // Sent before anything else: the popup can close at any moment.
-    const saving = send({ request, page, file, id, replaces });
+    // Sent before anything else: the popup or window can be closed at any moment.
+    const saving = send({ request, page, file, id, replaces }, pinned ? holdWindow : undefined);
     update(withPress(state, action));
     const result = await saving.catch((error: unknown): JobResult => {
       console.warn('The background did not answer', error);
@@ -350,34 +353,52 @@ function siteAccess(): string[] {
   return import.meta.env.BROWSER === 'firefox' ? ['<all_urls>'] : ['http://*/*', 'https://*/*'];
 }
 
-/** Asks for a save. With a page that is not too large, this takes only one message. */
-async function send({
-  file,
-  ...run
-}: {
-  request: ClipRequest;
-  page?: CapturedPage;
-  file?: CapturedFile;
-  id: string;
-  replaces?: string;
-}): Promise<JobResult> {
-  if (file) {
-    // The background may never get to know of it.
-    const { id } = await workspace.putFile({ ...file, expires: true });
-    run = { ...run, request: { ...run.request, captured: { id, kind: 'file' } } };
+/**
+ * Asks for a save. With content that is not too large, this takes only one message. Until
+ * a larger one is on its way, `hold` keeps the user from losing it.
+ */
+async function send(
+  { page, file, ...run }: Omit<Extract<BackgroundMessage, { type: 'run' }>, 'target' | 'type'>,
+  hold?: () => () => void,
+): Promise<JobResult> {
+  const ask = (more: Partial<typeof run> & Content) =>
+    toBackground({ target: 'background', type: 'run', ...run, ...more });
+  let answer: Promise<unknown>;
+  if (lengthOf({ page, file }) <= sentAlong()) answer = ask({ page, file });
+  else {
+    const letGo = hold?.();
+    try {
+      const captured = await putAway({ page, file });
+      answer = ask({ request: { ...run.request, captured } });
+    } finally {
+      letGo?.();
+    }
   }
-  if (run.page && lengthOf(run.page) > sentAlong()) {
-    const captured = { id: await workspace.putPage(run.page), kind: 'page' } as const;
-    run = { ...run, request: { ...run.request, captured }, page: undefined };
-  }
-  const result = await toBackground({ target: 'background', type: 'run', ...run });
+  const result = await answer;
   if (!result) throw new Error('No answer');
   return result as JobResult;
 }
 
-function lengthOf(page: CapturedPage): number {
-  const texts = Object.values(page) as (string | undefined)[];
+/** Puts it into the workspace, which gives it up if the background never gets to know. */
+async function putAway({ page, file }: Content): Promise<ClipRequest['captured']> {
+  if (file) return { id: (await storeFile(workspace, file, { expires: true })).id, kind: 'file' };
+  return { id: await workspace.putPage(page!), kind: 'page' };
+}
+
+function lengthOf({ page, file }: Content): number {
+  const texts = [...Object.values(page ?? {}), ...(file?.parts ?? [])] as (string | undefined)[];
   return texts.reduce((length, text) => length + (text?.length ?? 0), 0);
+}
+
+/** Has the browser ask before it closes the window, until the returned function is called. */
+function holdWindow(): () => void {
+  const ask = (event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    // Chrome 116 to 118 need this.
+    event.returnValue = true;
+  };
+  addEventListener('beforeunload', ask);
+  return () => removeEventListener('beforeunload', ask);
 }
 
 /** Whether the cursor is somewhere in the text, or a part of it is selected. */
@@ -471,9 +492,8 @@ function createPreview(box: HTMLElement) {
       problem = t('noImagePreview');
       showMessage(state);
     });
-    // Nothing in an SVG runs or loads in here. Opened on its own, an address of this kind
-    // is no part of the extension, unlike one with blob:.
-    image.src = file ? `data:${file.mime};base64,${file.base64}` : (source.targetUrl ?? '');
+    // Nothing in an SVG runs or loads in here.
+    image.src = file ? addressOf(file) : (source.targetUrl ?? '');
     picture.append(image);
   }
 
@@ -528,6 +548,16 @@ function offline(html: string): string {
   // In front of all there is, so nothing in the page can get around it. The browser puts
   // it into the head, and ignores that the type comes twice.
   return `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`;
+}
+
+/**
+ * Where to load a picture from. In general that is the picture itself: opened on its own,
+ * such an address is no part of the extension, unlike one with blob:. As the text of a very
+ * large one takes too much memory, that is only avoided for SVG, which can have scripts.
+ */
+function addressOf({ parts, mime }: CapturedFile): string {
+  if (parts.length === 1 || mime.includes('svg')) return `data:${mime};base64,${parts.join('')}`;
+  return URL.createObjectURL(new Blob(parts.map(fromBase64), { type: mime }));
 }
 
 /** The sanitized content as an HTML document, or null if there is none. */

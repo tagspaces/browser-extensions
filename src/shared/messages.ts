@@ -17,11 +17,12 @@
  */
 
 import { browser } from 'wxt/browser';
-import type { CapturedPage, ClipRequest } from './types';
+import type { CapturedFile, CapturedPage, ClipRequest } from './types';
 
 /** Messages to the background. Every message has a target. */
 export type BackgroundMessage =
-  // Answered with a JobResult. `page` is what to save, if the workspace does not have it.
+  // Answered with a JobResult. `page` or `file` is what to save, if the workspace does not
+  // have it.
   // `replaces` is the `id` of an earlier one, which is given up if it still waits for
   // its page.
   | {
@@ -29,6 +30,7 @@ export type BackgroundMessage =
       type: 'run';
       request: ClipRequest;
       page?: CapturedPage;
+      file?: CapturedFile;
       id?: string;
       replaces?: string;
     }

@@ -23,6 +23,7 @@ import background from '../src/entrypoints/background';
 import { ClipError, type CapturedPage } from '../src/shared/types';
 import { closeWorkspaceIfIdle, getWorkspace } from '../src/workspace/host-offscreen';
 import { connectWorkspace, requestClose, serveWorkspace } from '../src/workspace/rpc';
+import { fetchFile, storeFile } from '../src/workspace/files';
 import { createWorkspace, type Workspace } from '../src/workspace/workspace';
 import { messageBus } from './message-bus';
 
@@ -112,6 +113,32 @@ describe('large content', () => {
     expect(await Promise.all(ids.map((id) => workspace.getPage(id)))).toEqual(pages);
   }, 30_000);
 });
+
+it('takes files there and back without a text of the whole file', async () => {
+  const hidden = hiddenPage();
+  const workspace = connectWorkspace(hidden.open);
+  const bytes = Buffer.from(Uint8Array.from({ length: 14_000_000 }, (_, index) => index % 251));
+  await hidden.open();
+  const type = { mime: 'image/png', extension: 'png' };
+  const before = await hidden.opened[0]!.putFile({ base64: bytes.toString('base64'), ...type });
+  const toText = vi.spyOn(JSON, 'stringify');
+
+  const file = await fetchFile(workspace, before.id);
+  expect(file).toMatchObject(type);
+  expect(file.parts).toHaveLength(4);
+  await workspace.release(before.id);
+  const after = await storeFile(workspace, file);
+  expect(after).toMatchObject({ extension: 'png', size: bytes.length });
+  const lengths = toText.mock.results.map(({ value }) => (value as string | undefined)?.length ?? 0);
+  toText.mockRestore();
+  expect(Math.max(...lengths)).toBeLessThan(6_100_000);
+
+  const { parts } = await fetchFile(hidden.opened[0]!, after.id);
+  expect(Buffer.concat(parts.map((part) => Buffer.from(part, 'base64'))).equals(bytes)).toBe(true);
+  // Nothing waits there but the file itself.
+  await workspace.release(after.id);
+  expect(await workspace.isIdle()).toBe(true);
+}, 30_000);
 
 /** Sends only the first of two pieces, as a popup does that is closed too early. */
 async function sendHalf(hidden: ReturnType<typeof hiddenPage>) {

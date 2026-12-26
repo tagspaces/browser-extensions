@@ -51,6 +51,7 @@ const METHODS: Record<keyof Workspace, true> = {
   convert: true,
   putFile: true,
   getFile: true,
+  joinFiles: true,
   letExpire: true,
   claimFile: true,
   fetchImage: true,

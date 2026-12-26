@@ -21,6 +21,7 @@ import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import type { MenuClick } from '../src/background/menu';
 import { expect, test } from './fixture';
+import images from './images.json' with { type: 'json' };
 import {
   badge,
   clickMenu,
@@ -396,6 +397,67 @@ test.describe('a window', () => {
     await expect.poll(async () => (await badge(worker)).text).toBe('');
     await window.locator('#saveConfirmed').click();
     expect((await onlyFile(worker)).name).toBe('Mine [later].png');
+    await expect.poll(() => leftBehind(worker)).toEqual(CLEAN);
+  });
+
+  // A picture with a lot after its end. The pattern shows whether parts are mixed up.
+  const pictureOf = (size: number) => {
+    const png = Buffer.from(images['/images/shelf.png'], 'base64');
+    return Buffer.concat([png, Buffer.from(Uint8Array.from({ length: size }, (_, n) => n % 251))]);
+  };
+  const addressOf = (picture: Buffer) => `data:image/png;base64,${picture.toString('base64')}`;
+
+  for (const item of ['page-screenshot', 'page-full-screenshot', 'page-complete', 'image-save'])
+    test(`loses nothing if it is closed right after the press (${item})`, async ({ context, worker, site }) => {
+      await askFirst(worker);
+      const page = await openSite(context, site.url('article.html'));
+      const srcUrl = addressOf(pictureOf(3_000_000));
+      const window = await openWith(context, worker, page, item, item === 'image-save' ? { srcUrl } : {});
+      await window.locator('#title').fill('Mine');
+      const closed = window.waitForEvent('close');
+      await window
+        .evaluate(() => {
+          document.getElementById('saveConfirmed')!.click();
+          window.close();
+        })
+        .catch(() => {});
+      await closed;
+      const file = await onlyFile(worker);
+      expect(file.name).toMatch(/^Mine/);
+      if (item === 'image-save') expect(file.content.equals(pictureOf(3_000_000))).toBe(true);
+      await expect.poll(() => leftBehind(worker)).toEqual(CLEAN);
+    });
+
+  test('asks before it is closed while a large file is on its way', async ({ context, worker, site }) => {
+    await askFirst(worker);
+    const page = await openSite(context, site.url('article.html'));
+    const picture = pictureOf(10_000_000);
+    const window = await openWith(context, worker, page, 'image-save', { srcUrl: addressOf(picture) });
+    const image = window.locator('#previewPicture img');
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+    const asked: string[] = [];
+    window.on('dialog', (dialog) => {
+      asked.push(dialog.type());
+      void dialog.dismiss();
+    });
+    // The parts wait for a word from the test.
+    await window.evaluate(() => {
+      const { sendMessage } = chrome.runtime;
+      const go = new Promise<void>((resolve) => addEventListener('go', () => resolve()));
+      chrome.runtime.sendMessage = (async (message: { target: string }) => {
+        if (message.target === 'workspace') await go;
+        return sendMessage(message);
+      }) as never;
+    });
+    const closed = window.waitForEvent('close');
+    await window.locator('#saveConfirmed').click();
+    await window.close({ runBeforeUnload: true });
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await window.evaluate(() => void dispatchEvent(new Event('go')));
+    // It closes itself, without asking again.
+    await closed;
+    expect(asked).toHaveLength(1);
+    expect((await onlyFile(worker)).content.equals(picture)).toBe(true);
     await expect.poll(() => leftBehind(worker)).toEqual(CLEAN);
   });
 

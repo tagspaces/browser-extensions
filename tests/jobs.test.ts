@@ -1452,6 +1452,17 @@ describe('what was captured for a window', () => {
     },
   );
 
+  it.each([[['QUI=']], [['QUJD', 'REVG']]])('can come with the request (%j)', async (sentParts) => {
+    const parts = fakeParts();
+    closeTab();
+    const source = { ...SOURCE, incognito: false };
+    const file = { parts: sentParts, mime: 'image/png', extension: 'png' };
+    const result = await runJob(request({ action: 'screenshot', source, title: 'Mine', tags: [] }), parts, { file });
+    expect(result).toEqual({ ok: true, fileName: 'Mine.png' });
+    expect(parts.saved).toMatchObject([{ content: sentParts.map(atob).join('') }]);
+    expect(parts.idleWhenClosing).toEqual([true]);
+  });
+
   it('keeps all of the name of an image', async () => {
     const parts = fakeParts();
     openPage(ARTICLE);
@@ -1540,7 +1551,7 @@ describe('a page sent along', () => {
   it('is saved like one the workspace holds, and freed', async () => {
     const parts = fakeParts();
     const { run } = openPage(ARTICLE);
-    const result = await runJob(request({}), parts, page);
+    const result = await runJob(request({}), parts, { page });
     expect(result).toEqual({ ok: true, fileName: 'Read before.html' });
     expect(parts.saved[0]!.content).toContain('<p>From the popup</p>');
     expect(run).not.toHaveBeenCalled();
@@ -1566,7 +1577,7 @@ describe('a page sent along', () => {
     const inspect = vi.spyOn(parts.workspace, 'inspect');
     const convert = vi.spyOn(parts.workspace, 'convert');
     const named = request({ action, title: 'Mine', tags: ['a1'] });
-    const result = await runJob(named, parts, { ...page, html: '' });
+    const result = await runJob(named, parts, { page: { ...page, html: '' } });
     expect(result).toEqual({ ok: true, fileName: expect.stringMatching(name) });
     for (const reader of [run, inspect, convert]) expect(reader).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
@@ -1575,7 +1586,7 @@ describe('a page sent along', () => {
   it('shows that the tab went on', async () => {
     const parts = fakeParts();
     openPage(ARTICLE, { url: 'https://e.com/next' });
-    const result = await runJob(request({ action: 'complete' }), parts, page);
+    const result = await runJob(request({ action: 'complete' }), parts, { page });
     expect(result).toEqual({ ok: false, error: 'tabChanged' });
     expect(parts.idleWhenClosing).toEqual([true]);
   });
@@ -1586,7 +1597,7 @@ describe('a page sent along', () => {
     parts.workspace.putPage = async () => {
       throw new Error('The workspace did not answer');
     };
-    expect(await runJob(request({}), parts, page)).toEqual({ ok: false, error: 'convertFailed' });
+    expect(await runJob(request({}), parts, { page })).toEqual({ ok: false, error: 'convertFailed' });
     expect(parts.closeWorkspaceIfIdle).toHaveBeenCalledTimes(1);
   });
 });

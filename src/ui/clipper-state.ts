@@ -28,6 +28,7 @@ import {
 import type { PendingClip } from '../background/clipper-window';
 import type { Settings } from '../shared/settings';
 import type {
+  CapturedFile,
   CapturedPage,
   ClipAction,
   ClipErrorCode,
@@ -73,12 +74,6 @@ export interface ClipperState {
   filledTags: string[];
   /** The filled in tags that the user removed. After removing all, no more are wanted. */
   refusedTags: string[] | 'all';
-}
-
-export interface CapturedFile {
-  base64: string;
-  mime: string;
-  extension: string;
 }
 
 export type ClipperMode = 'simplified' | 'full' | 'markdown';

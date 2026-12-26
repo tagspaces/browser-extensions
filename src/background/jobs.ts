@@ -19,7 +19,14 @@
 import { closeWorkspaceIfIdle, getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { loadSettings } from '../shared/settings';
-import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../shared/types';
+import {
+  ClipError,
+  type CapturedFile,
+  type CapturedPage,
+  type ClipRequest,
+  type JobResult,
+} from '../shared/types';
+import { storeFile } from '../workspace/files';
 import type { Workspace } from '../workspace/workspace';
 import { getWriter, type Writer } from '../writer/writer';
 import { carryOut, type Job } from './actions';
@@ -32,6 +39,12 @@ export interface JobParts {
   writer: Writer;
 }
 
+/** What was sent along with a request, if the workspace does not have it. */
+export interface Content {
+  page?: CapturedPage;
+  file?: CapturedFile;
+}
+
 const ownParts = (): JobParts => ({
   workspace: getWorkspace(),
   closeWorkspaceIfIdle,
@@ -39,17 +52,17 @@ const ownParts = (): JobParts => ({
 });
 
 /**
- * Saves what is asked for, of the page sent along if there is one. Never rejects.
+ * Saves what is asked for, of the page or as the file sent along if there is one. Never rejects.
  * `signal` gives the job up, but only until it has its page.
  */
 export async function runJob(
   request: ClipRequest,
   parts: JobParts = ownParts(),
-  page?: CapturedPage,
+  content?: Content,
   signal?: AbortSignal,
 ): Promise<JobResult> {
   try {
-    const { outcome, fileName } = await withJob(request, carryOut, { parts, page, signal });
+    const { outcome, fileName } = await withJob(request, carryOut, { parts, content, signal });
     return outcome === 'saved' ? { ok: true, fileName } : { ok: false, error: 'cancelled' };
   } catch (error) {
     return signal?.aborted ? { ok: false, error: 'cancelled' } : failed(request, error);
@@ -66,9 +79,9 @@ export function failed({ action }: ClipRequest, error: unknown): JobResult {
 export async function withJob<T>(
   request: ClipRequest,
   work: (job: Job) => Promise<T>,
-  options: { parts?: JobParts; page?: CapturedPage; signal?: AbortSignal } = {},
+  options: { parts?: JobParts; content?: Content; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const { parts = ownParts(), page, signal } = options;
+  const { parts = ownParts(), content: { page, file } = {}, signal } = options;
   // What the workspace holds for this job
   const held = new Set<string>();
   if (request.captured) held.add(request.captured.id);
@@ -83,6 +96,11 @@ export async function withJob<T>(
       const id = await parts.workspace.putPage(page);
       held.add(id);
       request = { ...request, captured: { id, kind: 'page' } };
+    }
+    if (file) {
+      const { id } = await storeFile(parts.workspace, file);
+      held.add(id);
+      request = { ...request, captured: { id, kind: 'file' } };
     }
     return await work(await setUp(request, parts, held, signal));
   } finally {

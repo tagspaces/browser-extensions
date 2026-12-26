@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import type { PendingClip } from '../src/background/clipper-window';
+import type { Content } from '../src/background/jobs';
 import { readClicked, readPage } from '../src/background/page-reader';
 import { ClipError, type CapturedPage, type ClipRequest, type JobResult } from '../src/shared/types';
 import { initialState, openedState, withPage } from '../src/ui/clipper-state';
@@ -436,7 +437,8 @@ describe('a press', () => {
 describe('in a window', () => {
   const SOURCE = { tabId: 7, windowId: 3 };
   const OFF = { enableAutoTagging: false };
-  const FILE = { base64: 'QUI=', mime: 'image/png', extension: 'png' };
+  const FILE = { parts: ['QUI='], mime: 'image/png', extension: 'png' };
+  const SHOT: Partial<ClipRequest> = { action: 'screenshot', title: 'Shot', tags: [] };
   const done = vi.fn();
   let listened: { mock: { calls: Parameters<typeof document.addEventListener>[] } };
   beforeEach(() => {
@@ -620,16 +622,9 @@ describe('in a window', () => {
 
     it.each([
       ['the page', { action: 'html' }, { page: PAGE }],
-      ['a file', { action: 'screenshot', title: 'Shot', tags: [] }, { file: FILE }],
+      ['a file', SHOT, { file: FILE }],
     ] as const)('stays open if saving fails, and still has all it needs (%s)', async (_what, request, content) => {
-      let id = 0;
       ask(request as Partial<ClipRequest>, content);
-      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: (typeof sent)[0]) => {
-        sent.push(each);
-        const { target } = each as unknown as { target: string };
-        if (target === 'workspace') return { text: JSON.stringify({ value: { id: `file${++id}` } }) };
-        return each.type === 'run' ? result : undefined;
-      }) as never);
       type('title', 'Mine');
       for (const error of ['saveFailed', 'cancelled'] as const) {
         result = { ok: false, error };
@@ -642,23 +637,59 @@ describe('in a window', () => {
       find('saveConfirmed').click();
       await vi.waitFor(() => expect(done).toHaveBeenCalled());
       expect(runs()).toHaveLength(3);
-      for (const [index, run] of runs().entries()) {
-        const captured = { id: `file${index + 1}`, kind: 'file' };
-        expect(run).toMatchObject({ request: { title: 'Mine', ...('file' in content && { captured }) } });
-      }
+      for (const run of runs()) expect(run).toMatchObject({ request: { title: 'Mine' }, ...content });
     });
 
-    it('has a file wait in the workspace, which gives it up if nothing comes of it', async () => {
-      ask({ action: 'screenshot', title: 'Shot', tags: [] }, { file: FILE });
-      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: object) => {
-        sent.push(each as never);
-        return { text: JSON.stringify({ value: { id: 'f' } }), ok: true, fileName: 'a.png' };
-      }) as never);
+    it('sends a file along at once, as the window can be closed at any moment', () => {
+      ask(SHOT, { file: FILE });
       find('saveConfirmed').click();
-      expect(find('saveConfirmed').ariaDisabled).toBe('true');
+      expect(sent).toMatchObject([{ type: 'run', request: { action: 'screenshot' }, file: FILE }]);
+      expect(isHeld()).toBe(false);
+    });
+
+    /** Whether the browser asks before it closes the window. */
+    const isHeld = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    it.each<['file' | 'page', Partial<ClipRequest>, Content]>([
+      ['file', SHOT, { file: { ...FILE, parts: ['A'.repeat(6_000_000), 'B'.repeat(6_000_000)] } }],
+      ['page', {}, { page: { ...PAGE, html: 'x'.repeat(8_000_001) } }],
+    ])('stays open until a large %s is in the workspace', async (kind, request, content) => {
+      ask(request, content);
+      const [putting, saving] = [Promise.withResolvers<void>(), Promise.withResolvers<JobResult>()];
+      const puts: { method: string; args: unknown[] }[] = [];
+      let text = '';
+      vi.mocked(browser.runtime.sendMessage).mockImplementation((async (each: Record<string, unknown>) => {
+        if (each.target === 'background') {
+          sent.push(each as never);
+          return each.type === 'run' ? saving.promise : undefined;
+        }
+        text += each.text as string;
+        if (each.piece !== (each.pieces as number) - 1) return {};
+        const call = JSON.parse(text);
+        text = '';
+        await putting.promise;
+        puts.push(call);
+        const id = `id${puts.length}`;
+        return { text: JSON.stringify({ value: call.method === 'putPage' ? id : { id } }) };
+      }) as never);
+      expect(isHeld()).toBe(false);
+      find('saveConfirmed').click();
+      await settled();
+      expect(runs()).toEqual([]);
+      expect(isHeld()).toBe(true);
+      putting.resolve();
+      await vi.waitFor(() => expect(runs()).toHaveLength(1));
+      await settled();
+      expect(isHeld()).toBe(false);
+      expect(runs()).toMatchObject([{ request: { captured: { kind, id: `id${puts.length}` } } }]);
+      if (kind === 'file')
+        expect(puts.map(({ method, args }) => [method, args[1] ?? args[0]])).toEqual([
+          ...content.file!.parts.map((base64) => ['putFile', { base64, mime: '', extension: 'png', expires: true }]),
+          // The background may never get to know of it.
+          ['joinFiles', { mime: 'image/png', extension: 'png', expires: true }],
+        ]);
+      saving.resolve({ ok: true, fileName: 'a' });
       await vi.waitFor(() => expect(done).toHaveBeenCalled());
-      const put = sent.find((each) => 'text' in each) as unknown as { text: string };
-      expect(JSON.parse(put.text)).toEqual({ method: 'putFile', args: [{ ...FILE, expires: true }] });
     });
 
     it('shows a picture as it will be, and says so if it cannot', async () => {
@@ -673,6 +704,19 @@ describe('in a window', () => {
       expect(image.closest('[hidden]')).not.toBeNull();
       type('title', 'B');
       expect(message()).toBe('noImagePreview');
+    });
+
+    it.each([
+      ['image/png', 'blob:test'],
+      // Opened on its own, that would be a page of the extension.
+      ['image/svg+xml', 'data:image/svg+xml;base64,QUJDREVG'],
+    ])('shows a very large picture without a text of all of it (%s)', async (mime, address) => {
+      const blobs: Blob[] = [];
+      URL.createObjectURL = (blob) => `blob:test${blobs.push(blob as Blob) > 1 ? 'twice' : ''}`;
+      ask({ action: 'image', title: 'A', tags: [] }, { file: { ...FILE, mime, parts: ['QUJD', 'REVG'] } });
+      const image = document.querySelector<HTMLImageElement>('#previewBox img')!;
+      expect(image.src).toBe(address);
+      if (address === 'blob:test') expect([await blobs[0]!.text(), blobs[0]!.type]).toEqual(['ABCDEF', mime]);
     });
 
     it('shows the address of a bookmark, as text', () => {

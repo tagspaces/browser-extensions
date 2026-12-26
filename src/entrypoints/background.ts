@@ -21,21 +21,21 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { openInstead, watchWindows } from '../background/clipper-window';
 import { clearError, restoreFeedback, showProgress, showResult } from '../background/feedback';
-import { runJob } from '../background/jobs';
+import { runJob, type Content } from '../background/jobs';
 import { applyMenu, MENU_ITEMS, toMenuRequest, type MenuClick } from '../background/menu';
 import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
 import { loadSettings, onSettingsChanged } from '../shared/settings';
-import type { CapturedPage, ClipRequest, JobResult } from '../shared/types';
+import type { ClipRequest, JobResult } from '../shared/types';
 import { getWriter } from '../writer/writer';
 
 /** Runs a job, and shows on the toolbar button how it goes. */
 async function run(
   request: ClipRequest,
-  page?: CapturedPage,
+  content?: Content,
   signal?: AbortSignal,
 ): Promise<JobResult> {
   void showProgress();
-  const result = await runJob(request, undefined, page, signal);
+  const result = await runJob(request, undefined, content, signal);
   void showResult(result);
   return result;
 }
@@ -96,11 +96,11 @@ export default defineBackground(() => {
     if (message?.target !== 'background' || !isOwnMessage(sender)) return;
     switch (message.type) {
       case 'run': {
-        const { request, page, id = crypto.randomUUID(), replaces = '' } = message;
+        const { request, page, file, id = crypto.randomUUID(), replaces = '' } = message;
         running.get(replaces)?.abort();
         const controller = new AbortController();
         running.set(id, controller);
-        void run(request, page, controller.signal).then((result) => {
+        void run(request, { page, file }, controller.signal).then((result) => {
           running.delete(id);
           respond(result);
         });

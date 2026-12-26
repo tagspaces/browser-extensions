@@ -65,7 +65,16 @@ export interface Workspace {
     extension: string;
     expires?: boolean;
   }): Promise<ReadyFile>;
-  getFile(id: string): Promise<{ base64: string; mime: string; extension: string }>;
+  /** Files over 4.5 MB come in several parts, the first one by default. `count` is of these. */
+  getFile(
+    id: string,
+    part?: number,
+  ): Promise<{ base64: string; mime: string; extension: string; count: number }>;
+  /** Makes one file of others, which are gone then. If one is missing, nothing changes. */
+  joinFiles(
+    ids: string[],
+    options: { mime: string; extension: string; expires?: boolean },
+  ): Promise<ReadyFile>;
   /**
    * From now on, a file is given up like a page. For one that waits for a window, which may
    * be closed before it has asked for it. Unknown IDs are ignored.
@@ -122,6 +131,9 @@ const PRIVATELY: RequestInit = { credentials: 'omit', cache: 'no-store' };
 // of a capture. Between two parts of a picture it can only wait for a page that does not
 // answer, which takes half a minute. A job keeps its page itself.
 const UNUSED_TIMEOUT = 5 * 60_000;
+// In Base64, a part and the call around it fit into one message. As this can be divided by
+// 3, the parts can also be put together as text.
+const PART_SIZE = 4_500_000;
 
 export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Workspace {
   const { fetch, now } = deps;
@@ -147,8 +159,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     }
   }
 
-  function addFile(content: BlobPart, extension: string, mime: string): ReadyFile {
-    const blob = new Blob([content], { type: TYPES[extension] ?? mime });
+  const addFile = (content: BlobPart, extension: string, mime: string) =>
+    addFileOf([content], extension, mime);
+
+  function addFileOf(contents: BlobPart[], extension: string, mime: string): ReadyFile {
+    const blob = new Blob(contents, { type: TYPES[extension] ?? mime });
     const ready = {
       id: crypto.randomUUID(),
       url: URL.createObjectURL(blob),
@@ -252,12 +267,21 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
       if (expires) letExpire(ready.id);
       return ready;
     },
-    getFile: (id) =>
+    getFile: (id, part = 0) =>
       using(id, file, async ({ ready, blob }) => ({
-        base64: await toBase64(blob),
+        base64: await toBase64(
+          blob.slice(part * PART_SIZE, (part + 1) * PART_SIZE, blob.type),
+        ),
         mime: blob.type,
         extension: ready.extension,
+        count: Math.max(1, Math.ceil(blob.size / PART_SIZE)),
       })),
+    async joinFiles(ids, { mime, extension, expires }) {
+      const ready = addFileOf(ids.map((id) => file(id).blob), extension, mime);
+      ids.forEach(discard);
+      if (expires) letExpire(ready.id);
+      return ready;
+    },
     letExpire: async (id) => letExpire(id),
     async claimFile(id) {
       const { ready } = file(id);

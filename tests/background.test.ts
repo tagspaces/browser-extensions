@@ -232,7 +232,7 @@ it('hands the page in the message on to the job', async () => {
   vi.doUnmock('../src/background/jobs');
   const page = { html: '<p>x</p>', url: 'https://e.com/', title: 'T' };
   expect(await send({ ...RUN, page })).toEqual({ ok: true, fileName: 'Name.html' });
-  expect(runJob).toHaveBeenCalledWith(RUN.request, undefined, page, expect.any(AbortSignal));
+  expect(runJob).toHaveBeenCalledWith(RUN.request, undefined, { page }, expect.any(AbortSignal));
 });
 
 it('tells a job that another one replaces it', async () => {

@@ -351,10 +351,38 @@ describe('files', () => {
     const file = { base64: PNG_BASE64, mime: 'image/png', extension: 'png' };
     const ready = await workspace.putFile(file);
     expect(ready).toMatchObject({ extension: 'png', size: PNG_BYTES.length });
-    expect(await workspace.getFile(ready.id)).toEqual(file);
+    expect(await workspace.getFile(ready.id)).toEqual({ ...file, count: 1 });
     expect(await workspace.claimFile(ready.id)).toEqual(ready);
     const empty = await workspace.putFile({ ...file, base64: '' });
-    expect(await workspace.getFile(empty.id)).toEqual({ ...file, base64: '' });
+    expect(await workspace.getFile(empty.id)).toEqual({ ...file, base64: '', count: 1 });
+  });
+
+  it('returns a large file in parts', async () => {
+    const { workspace } = start();
+    const PART = 4_500_000;
+    const bytes = Uint8Array.from({ length: 2 * PART + 5 }, (_, index) => index % 251);
+    const { id } = await workspace.putFile({ base64: Buffer.from(bytes).toString('base64'), mime: 'image/png', extension: 'png' });
+    const parts = await Promise.all([0, 1, 2].map((part) => workspace.getFile(id, part)));
+    expect(parts.map(({ count }) => count)).toEqual([3, 3, 3]);
+    const contents = parts.map(({ base64 }) => Buffer.from(base64, 'base64'));
+    expect(contents.map(({ length }) => length)).toEqual([PART, PART, 5]);
+    expect(Buffer.concat(contents).equals(bytes)).toBe(true);
+  });
+
+  it('makes one file of several, which are gone then', async () => {
+    const { workspace } = start();
+    const put = (content: string) =>
+      workspace.putFile({ base64: btoa(content), mime: '', extension: 'mhtml', expires: true });
+    const parts = [await put('One, '), await put('two'), await put('!')];
+    const joined = await workspace.joinFiles(parts.map(({ id }) => id), { mime: 'image/png', extension: 'png' });
+    expect(await text(joined.url)).toBe('One, two!');
+    expect(blobs.get(joined.url)!.type).toBe('image/png');
+    expect(joined).toMatchObject({ extension: 'png', size: 9 });
+    expect([...blobs.keys()]).toEqual([joined.url]);
+    await expect(workspace.joinFiles([joined.id, 'gone'], { mime: '', extension: 'png' })).rejects.toThrow('gone');
+    expect(await text(joined.url)).toBe('One, two!');
+    await workspace.release(joined.id);
+    expect(await workspace.isIdle()).toBe(true);
   });
 });
 
@@ -601,6 +629,13 @@ describe('a file that waits for a window', () => {
   it.each([
     ['put in like that', (workspace: Workspace) => workspace.putFile({ ...FILE, expires: true })],
     [
+      'joined like that',
+      async (workspace: Workspace) => {
+        const { id } = await workspace.putFile(FILE);
+        return workspace.joinFiles([id], { mime: 'image/png', extension: 'png', expires: true });
+      },
+    ],
+    [
       'made before',
       async (workspace: Workspace) => {
         const file = await workspace.putFile(FILE);
@@ -638,7 +673,7 @@ describe('a file that waits for a window', () => {
     await vi.advanceTimersByTimeAsync(299_000);
     const reading = workspace.getFile(file.id);
     await vi.advanceTimersByTimeAsync(299_000);
-    expect(await reading).toEqual(FILE);
+    expect(await reading).toEqual({ ...FILE, count: 1 });
     expect(await workspace.isIdle()).toBe(false);
     await vi.advanceTimersByTimeAsync(300_000);
     expect(await workspace.isIdle()).toBe(true);

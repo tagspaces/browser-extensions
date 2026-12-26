@@ -26,6 +26,7 @@ import { t } from '../../shared/i18n';
 import { loadSettings } from '../../shared/settings';
 import { openedState } from '../../ui/clipper-state';
 import { mountClipper, mountMessage } from '../../ui/clipper-view';
+import { fetchFile } from '../../workspace/files';
 import { connectWorkspace, requestClose } from '../../workspace/rpc';
 
 const toBackground = (message: BackgroundMessage): Promise<unknown> =>
@@ -43,7 +44,7 @@ async function fetchContent({ request, page }: PendingClip) {
     await toBackground({ target: 'background', type: 'open-workspace' });
   });
   const content = {
-    file: file ? await workspace.getFile(file) : undefined,
+    file: file ? await fetchFile(workspace, file) : undefined,
     page: shown ? await workspace.getPage(shown) : undefined,
   };
   for (const id of [file, shown])

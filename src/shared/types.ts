@@ -45,6 +45,13 @@ export interface CapturedPage extends PageSource {
   screenshot?: string;
 }
 
+/** A finished file outside the workspace. Its parts are Base64, each one complete. */
+export interface CapturedFile {
+  parts: string[];
+  mime: string;
+  extension: string;
+}
+
 export interface ClipRequest {
   action: ClipAction;
   source: ClipSource;
