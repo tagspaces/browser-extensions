@@ -22,6 +22,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - "Markdown" saves the whole page if "full" was chosen before it. Before, it always saved the main article
 - Tags taken from a page are kept in every script, for example Greek or Arabic, and can be a single character in Chinese and Japanese
 - Images of more than 100 MB are not embedded in saved pages. Their address stays
+- A user name and password in an address, as in `http://name:password@example.com/`, are left out of saved pages and bookmarks: from the address of the page and from its links and images. Only "Save complete page" keeps them, because the browser makes that file
 - The settings open in their own tab
 - Errors are shown in the popup, with a reason. If a file can't be saved, that includes what the browser says about it, for example that the disk is full
 - In private windows, images are loaded without your cookies. In Chrome, the preview of such a page loads nothing from the web, so it doesn't show images. "Download File" works without your cookies there, too: a file that needs a login can't be saved that way

@@ -16,6 +16,8 @@
  *
  */
 
+import { withoutLogin } from './logins';
+
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---/;
 
 /**
@@ -28,7 +30,7 @@ export function injectFrontMatter(
 ): string {
   const existing = markdown.match(FRONT_MATTER);
   const yaml = existing?.[1];
-  const added = Object.entries(meta)
+  const added = Object.entries({ ...meta, url: withoutLogin(meta.url) })
     .filter(([key]) => yaml === undefined || !new RegExp(`^${key}:`, 'm').test(yaml))
     .map(([key, value]) => yamlEntry(key, value))
     .join('');

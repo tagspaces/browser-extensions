@@ -16,6 +16,8 @@
  *
  */
 
+import { titleWithoutLogin } from './logins';
+
 const MAX_BYTES = 240;
 // A long title is cut down to this before any tag is dropped.
 const MIN_TITLE_BYTES = 40;
@@ -62,7 +64,7 @@ export function buildFileName(parts: {
   const room = Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix()));
   // Marked again after shortening, which can cut a title down to a reserved name.
   // The first mark is counted in the length, so the result still fits.
-  const given = withoutEnding(parts.title, parts.extension);
+  const given = withoutEnding(titleWithoutLogin(parts.title), parts.extension);
   const title = markReserved(truncate(markReserved(cleanTitle(given)), room));
   while (tags.length && byteLength(title + suffix()) > MAX_BYTES) tags.pop();
   return title + suffix();

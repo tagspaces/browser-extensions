@@ -16,6 +16,7 @@
  *
  */
 
+import { withoutLogin } from './logins';
 import type { ClipOptions } from './types';
 
 // Browsers load no more than this from one host. Further ones would only wait there.
@@ -71,7 +72,7 @@ export function largestImageUrl(img: Element, baseUrl: string): string | null {
 
 function imageAddress(url: string, baseUrl: string): string | null {
   try {
-    const address = new URL(url, baseUrl).href;
+    const address = withoutLogin(new URL(url, baseUrl).href);
     return /^(https?:|ftp:|file:|data:image\/)/.test(address) ? address : null;
   } catch {
     return null;

@@ -19,6 +19,7 @@
 import { buildContentDocument, hasContent, parseHtml, selectionOf } from './document';
 import { drawingsIn } from './drawings';
 import { embedImages } from './images';
+import { withoutLogin } from './logins';
 import { NoContentError, type ClipOptions, type PageSource } from './types';
 
 const FIT_IMAGES =
@@ -92,7 +93,7 @@ function addMetadata(doc: Document, source: PageSource, options: ClipOptions): v
   doc.head.prepend(charset);
 
   doc.body.setAttribute('data-createdwith', options.createdWith);
-  doc.body.setAttribute('data-sourceurl', source.url);
+  doc.body.setAttribute('data-sourceurl', withoutLogin(source.url));
   doc.body.setAttribute('data-scrappedon', options.clippedAt);
   if (options.screenshot) doc.body.setAttribute('data-screenshot', options.screenshot);
 }

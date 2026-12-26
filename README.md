@@ -17,6 +17,7 @@ It needs Chrome or Edge 116, or Firefox 128, or a newer version.
 
 - Save a page as an editable HTML file: only its main article, or all of it
 - Save a page as Markdown, with its address, date and tags at the top if you like
+- A user name and password in an address (`http://name:password@example.com/`) are not saved, except in a complete page
 - Save a complete page as it looks: as MHTML, or as PDF in Firefox
 - Save only the selected text, as HTML or Markdown
 - Take a screenshot of the visible area or of the whole page, as PNG, WebP or JPEG

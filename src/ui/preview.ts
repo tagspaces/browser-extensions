@@ -17,7 +17,7 @@
  */
 
 // The preview: what a state of the clipper saves, or why there is nothing to show.
-import { NoContentError, toHtml, toMarkdown } from '@tagspaces/clip-core';
+import { NoContentError, toHtml, toMarkdown, withoutLogin } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { fromBase64 } from '../shared/base64';
 import { t } from '../shared/i18n';
@@ -75,7 +75,7 @@ export function createPreview(box: HTMLElement) {
     const kind = previewKind(state);
     if (kind !== 'page') {
       if (kind === 'picture') showPicture(state);
-      else address.textContent = state.url;
+      else address.textContent = withoutLogin(state.url);
       showMessage(state);
       return;
     }

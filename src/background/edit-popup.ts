@@ -174,7 +174,8 @@ async function isOpen(token: string): Promise<boolean> {
 
 /**
  * In a window without a toolbar, and over a page in full screen, Firefox opens the popup and
- * closes it at once, but says that it is open. Other browsers refuse.
+ * closes it at once, but says that it is open. Chrome refuses in a window without a toolbar.
+ * What it does over a page in full screen was not seen yet.
  */
 async function hasRoom({ tabId, windowId }: ClipSource): Promise<boolean> {
   if (import.meta.env.BROWSER !== 'firefox') return true;

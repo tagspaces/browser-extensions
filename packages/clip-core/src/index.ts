@@ -23,6 +23,7 @@ export { injectFrontMatter } from './front-matter';
 export { extractPageTags, geoTagFromUrl } from './page-tags';
 export { largestImageUrl } from './images';
 export { inspectPage } from './inspect';
+export { withoutLogin } from './logins';
 export { toHtml } from './to-html';
 export { toMarkdown } from './to-markdown';
 export { NoContentError } from './types';

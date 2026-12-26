@@ -921,6 +921,13 @@ describe('in a window', () => {
       if (address === 'blob:test') expect([await blobs[0]!.text(), blobs[0]!.type]).toEqual(['ABCDEF', mime]);
     });
 
+    it('shows the address of a bookmark as it is saved, without a user name and password', () => {
+      const url = 'http://anna:pa55wort@e.com/@anna';
+      ask({ action: 'linkBookmark' }, { page: { url, title: url, html: '' } });
+      expect(find('previewAddress').textContent).toBe('http://e.com/@anna');
+      expect(find<HTMLInputElement>('title').value).toBe('http://e.com/@anna');
+    });
+
     it('shows the address of a bookmark, as text', () => {
       const url = 'https://e.com/?<b>x</b>';
       ask({ action: 'linkBookmark' }, { page: { url, title: 'Link', html: '' } });

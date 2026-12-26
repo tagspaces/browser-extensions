@@ -23,6 +23,9 @@ Charts that a page draws as inline SVG are kept, in Markdown as embedded images.
 Charts on a canvas and colors that only external style sheets set are not, nor is
 text in a `<foreignObject>`, such as the labels of many Mermaid flowcharts.
 
+User names and passwords in web addresses (`http://name:password@host/`) are left out
+everywhere but in the text of the page.
+
 ## Exports
 
 | Export                                       | What it does                                                        |
@@ -39,6 +42,7 @@ text in a `<foreignObject>`, such as the labels of many Mermaid flowcharts.
 | `extractPageTags(document)`                  | The tags a page declares about itself                               |
 | `geoTagFromUrl(url)`                         | A location tag from a map address                                   |
 | `largestImageUrl(img, baseUrl)`              | The largest of an image's `src` and `srcset`                        |
+| `withoutLogin(address)`                      | An address without the user name and password in it                 |
 | `NoContentError`                             | What `mustHaveContent: true` fails with if there is nothing to see  |
 | `PageSource`, `ClipOptions`, `ContentChoice`, `PageInspection` | Types, documented in [src/types.ts](src/types.ts) |
 

@@ -1324,6 +1324,20 @@ describe('link', () => {
     expect(await runJob(link({ targetUrl: TARGET, linkText }), parts)).toEqual({ ok: true, fileName: name });
   });
 
+  // For a link without text, Firefox gives its address in place of the text.
+  it.each([undefined, 'http://anna:pa55wort@e.com/a'])(
+    'without text is saved without the login in its address (%s)',
+    async (linkText) => {
+      const parts = fakeParts();
+      openPage(ARTICLE);
+      const targetUrl = 'http://anna:pa55wort@e.com/a';
+      const result = await runJob(link({ targetUrl, linkText }), parts);
+      expect(result).toEqual({ ok: true, fileName: linkText ? 'http---e.com-a.html' : 'e.com-a.html' });
+      expect(await parts.saved[0]!.content).not.toMatch(/anna|pa55wort/);
+      expect(bookmarkIn(parts.saved[0]!.content)).toEqual({ address: 'http://e.com/a' });
+    },
+  );
+
   it('to a local file is only saved from a local page', async () => {
     const parts = fakeParts();
     const file = link({ targetUrl: 'FILE://evil.example/share/x.exe', linkText: 'Read the report' });

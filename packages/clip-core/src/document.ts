@@ -20,6 +20,7 @@ import DOMPurify from 'dompurify';
 import { findArticle } from './article';
 import { absoluteSrcset } from './images';
 import { addLeftOut } from './left-out';
+import { removeLogins, titleWithoutLogin, withoutLogin } from './logins';
 import type { ClipOptions, ContentChoice, PageSource } from './types';
 
 // Addresses are only ever built from these. A base such as "javascript://x/"
@@ -85,9 +86,9 @@ export function selectionOf(
   return content === 'auto' || content === 'selection' ? selectionHtml : undefined;
 }
 
-/** The given title, else the one in the page's <title>. */
+/** The given title, else the one in the page's <title>. It can be the page's address. */
 export function pageTitle(source: PageSource): string {
-  return source.title ?? parseHtml(source.html).title;
+  return titleWithoutLogin(source.title ?? parseHtml(source.html).title);
 }
 
 function sanitize(html: string, wholeDocument = false): string {
@@ -125,13 +126,15 @@ function baseElementAddress(source: PageSource): string {
 // Nothing resolves against "about:blank", so relative addresses stay as they are.
 function usableBase(address: string): string {
   try {
-    return BASE_PROTOCOLS.includes(new URL(address).protocol) ? address : 'about:blank';
+    return BASE_PROTOCOLS.includes(new URL(address).protocol)
+      ? withoutLogin(address)
+      : 'about:blank';
   } catch {
     return 'about:blank';
   }
 }
 
-/** Makes relative addresses absolute and empties <source srcset>. */
+/** Makes relative addresses absolute, without any login, and empties <source srcset>. */
 function tidyAddresses(doc: Document, base: string): void {
   const resolve = (address: string) => absoluteAddress(address, base);
   const rewrite = (selector: string, attribute: string) =>
@@ -146,6 +149,7 @@ function tidyAddresses(doc: Document, base: string): void {
     img.setAttribute('srcset', absoluteSrcset(img.getAttribute('srcset')!, resolve));
   });
   doc.querySelectorAll('source').forEach((el) => el.setAttribute('srcset', ''));
+  removeLogins(doc);
 }
 
 // Leaves alone what is absolute already, points into this page or is not an address.

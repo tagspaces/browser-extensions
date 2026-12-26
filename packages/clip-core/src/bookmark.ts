@@ -16,6 +16,8 @@
  *
  */
 
+import { titleWithoutLogin, withoutLogin } from './logins';
+
 // What a click on a bookmark may open. Anything else could be a script.
 const LINKED_PROTOCOLS = ['http:', 'https:', 'file:', 'ftp:'];
 
@@ -32,8 +34,9 @@ export function toHtmlBookmark(bookmark: {
   /** A `data:` URL. */
   screenshot?: string;
 }): string {
-  const { url, screenshot, createdWith, clippedAt } = bookmark;
-  const title = escapeHtml(bookmark.title.trim() || url);
+  const { screenshot, createdWith, clippedAt } = bookmark;
+  const url = withoutLogin(bookmark.url);
+  const title = escapeHtml(titleWithoutLogin(bookmark.title.trim()) || url);
   const address = escapeHtml(url);
   const target = linkTarget(url);
   const link = (html: string) =>
