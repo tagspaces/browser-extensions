@@ -26,37 +26,64 @@ const LANGUAGES = readdirSync('_locales').filter((name) => !name.startsWith('.')
 const messagesOf = (language: string): Messages =>
   JSON.parse(readFileSync(`_locales/${language}/messages.json`, 'utf8'));
 
-const sources = ['wxt.config.ts']
-  .concat(readdirSync('src', { recursive: true, encoding: 'utf8' }).map((file) => `src/${file}`))
-  .filter((file) => /\.(ts|html)$/.test(file))
+const code = readdirSync('src', { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && /\.(ts|html)$/.test(entry.name))
+  .map((entry) => `${entry.parentPath}/${entry.name}`)
+  .concat('wxt.config.ts')
   .map((file) => readFileSync(file, 'utf8'))
-  .join('\n');
+  .join('\n')
+  .replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, '');
+// t('key'), labelKey: 'key', data-i18n="key", data-i18n-title="key" and __MSG_key__
+const USES = /\bt\('(\w+)'|\blabelKey: '(\w+)'|\bdata-i18n(?:-title)?="(\w+)"|__MSG_(\w+?)__/g;
+const used = new Set(Array.from(code.matchAll(USES), (use) => use.slice(1).find(Boolean)!));
+
+// Texts that can be the same as in English
+const SAME = [
+  'appName',
+  'modeMarkdown',
+  'optionsExperimental',
+  'optionsSectionTags',
+  'optionsTutorialLink',
+];
 
 it('has 35 languages', () => {
   expect(LANGUAGES).toHaveLength(35);
 });
 
-it.each(Object.keys(en))('uses the text %s', (key) => {
-  expect(sources).toMatch(new RegExp(`['"]${key}['"]|__MSG_${key}__`));
+it('has exactly the texts that the code uses', () => {
+  expect(Object.keys(en).sort()).toEqual([...used].sort());
 });
 
 describe.each(LANGUAGES)('%s', (language) => {
   const texts = messagesOf(language);
+  const keysOf = (matches: (text: string, key: string) => boolean) =>
+    Object.keys(texts).filter((key) => matches(texts[key]!.message, key));
 
   it('has a text for exactly the English keys', () => {
     expect(Object.keys(texts).sort()).toEqual(Object.keys(en).sort());
   });
 
   it('has no empty text', () => {
-    const empty = Object.keys(texts).filter((key) => !texts[key]!.message.trim());
-    expect(empty).toEqual([]);
+    expect(keysOf((text) => !text.trim())).toEqual([]);
+  });
+
+  // Chrome loads no extension with a placeholder that is not declared, in any language.
+  it('has no placeholders and no HTML', () => {
+    expect(keysOf((text) => /[$<>]|&#?\w+;/.test(text))).toEqual([]);
   });
 
   it('has texts for the right-click menu that fit into it', () => {
-    const long = Object.entries(texts)
-      .filter(([key, { message }]) => key.startsWith('menu') && [...message].length > 60)
-      .map(([key]) => key);
-    expect(long).toEqual([]);
+    expect(keysOf((text, key) => key.startsWith('menu') && [...text].length > 60)).toEqual([]);
+  });
+
+  it('has a description that Chrome accepts', () => {
+    expect([...texts.appDesc!.message].length).toBeLessThanOrEqual(132);
+  });
+
+  it.skipIf(language === 'en')('has no English text left', () => {
+    const english: Messages = en;
+    const same = keysOf((text, key) => text.trim() === english[key]?.message.trim());
+    expect(same.filter((key) => !SAME.includes(key))).toEqual([]);
   });
 });
 
