@@ -17,20 +17,18 @@
  */
 
 // The screen of the clipper: one state, and one function that shows it.
-import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
+import { inspectPage } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { missingAccess } from '../background/access';
 import type { Content } from '../background/jobs';
 import { isSamePage, readClicked, readPage } from '../background/page-reader';
-import { fromBase64 } from '../shared/base64';
 import { t, translatePage } from '../shared/i18n';
 import type { BackgroundMessage } from '../shared/messages';
-import { detailOf, REASONS, reasonOf, withCauses } from '../shared/reasons';
+import { detailOf, reasonOf, withCauses } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
   OwnError,
-  type CapturedFile,
   type CapturedPage,
   type ClipAction,
   type ClipErrorCode,
@@ -55,6 +53,7 @@ import {
   type ClipperMode,
   type ClipperState,
 } from './clipper-state';
+import { createPreview } from './preview';
 
 /** The buttons that save, by their ID. */
 const ACTIONS: Record<string, ClipAction> = {
@@ -464,149 +463,6 @@ function showStatus(element: HTMLElement, state: ClipperState): void {
     name.textContent = saved;
     element.replaceChildren(label, ' ', name);
   } else element.textContent = '';
-}
-
-// ------------------------------------------------------------------------- the preview
-
-/** Returns the function that shows what a state saves, and why there is nothing to show. */
-function createPreview(box: HTMLElement) {
-  const reason = box.querySelector<HTMLElement>('#previewMessage')!;
-  const frame = box.querySelector<HTMLIFrameElement>('#preview')!;
-  const picture = box.querySelector<HTMLElement>('#previewPicture')!;
-  const address = box.querySelector<HTMLElement>('#previewAddress')!;
-  let shown: Pick<ClipperState, 'page' | 'base' | 'markdown'> | undefined;
-  /** Of what is shown last: that it is empty, or can't be converted or shown. */
-  let problem = '';
-
-  function showMessage(state: ClipperState): void {
-    const { page, notice } = state;
-    const kind = previewKind(state);
-    // Firefox can show a page without access to its site, but then lacks the images.
-    const onlyImages = page && notice === 'noAccess';
-    // Nothing to show at all is worse than that.
-    const text = onlyImages
-      ? problem || t('noticeImagesNoAccess')
-      : notice
-        ? REASONS[notice]()
-        : problem;
-    // Reading it again every time would be a nuisance with a screen reader.
-    if (reason.textContent !== text) reason.textContent = text;
-    // Not `hidden`: screen readers only read out what changes in a place they know.
-    reason.parentElement!.classList.toggle('is-empty', !text);
-    frame.hidden = kind !== 'page' || !page || !!problem;
-    picture.hidden = kind !== 'picture' || !!problem;
-    address.hidden = kind !== 'address';
-    box.ariaBusy = String(kind === 'page' && !page && !notice);
-  }
-
-  function showPicture(state: ClipperState): void {
-    if (picture.firstChild) return;
-    const { file, source } = state;
-    const image = document.createElement('img');
-    image.alt = '';
-    image.addEventListener('error', () => {
-      problem = t('noImagePreview');
-      showMessage(state);
-    });
-    // Nothing in an SVG runs or loads in here.
-    image.src = file ? addressOf(file) : (source.targetUrl ?? '');
-    picture.append(image);
-  }
-
-  return (state: ClipperState): void => {
-    const { page, base, markdown } = state;
-    const kind = previewKind(state);
-    if (kind !== 'page') {
-      if (kind === 'picture') showPicture(state);
-      else address.textContent = state.url;
-      showMessage(state);
-      return;
-    }
-    if (shown?.page === page && shown?.base === base && shown?.markdown === markdown) {
-      showMessage(state);
-      return;
-    }
-    const current = (shown = { page, base, markdown });
-    problem = '';
-    showMessage(state);
-    if (!page) {
-      frame.srcdoc = '';
-      return;
-    }
-    void previewOf(page, base, markdown).then(
-      (html) => {
-        if (shown !== current) return;
-        frame.srcdoc = html ? (isPrivateElsewhere(state) ? offline(html) : html) : '';
-        problem = html ? '' : t('noContentExtracted');
-        showMessage(state);
-      },
-      (error: unknown) => {
-        console.warn('The preview failed', error);
-        if (shown !== current) return;
-        problem = REASONS.convertFailed();
-        showMessage(state);
-      },
-    );
-  };
-}
-
-/**
- * Whether the page is from a private window, but the clipper is not in one, as in Chrome.
- * What it loads has the cookies of the normal windows then. Also true if nobody knows.
- */
-function isPrivateElsewhere({ source }: ClipperState): boolean {
-  return source.incognito !== false && !browser.extension.inIncognitoContext;
-}
-
-/** A document that asks the web for nothing. Its images show their alternative text. */
-function offline(html: string): string {
-  const policy = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'";
-  // In front of all there is, so nothing in the page can get around it. The browser puts
-  // it into the head, and ignores that the type comes twice.
-  return `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`;
-}
-
-/**
- * Where to load a picture from. In general that is the picture itself: opened on its own,
- * such an address is no part of the extension, unlike one with blob:. As the text of a very
- * large one takes too much memory, that is only avoided for SVG, which can have scripts.
- */
-function addressOf({ parts, mime }: CapturedFile): string {
-  if (parts.length === 1 || mime.includes('svg')) return `data:${mime};base64,${parts.join('')}`;
-  return URL.createObjectURL(new Blob(parts.map(fromBase64), { type: mime }));
-}
-
-/** The sanitized content as an HTML document, or null if there is none. */
-async function previewOf(
-  page: CapturedPage,
-  content: ClipperState['base'],
-  markdown: boolean,
-): Promise<string | null> {
-  const options = {
-    content,
-    fetchImage: async () => null,
-    embedImages: false,
-    fitImages: true,
-    createdWith: '',
-    clippedAt: '',
-  };
-  if (markdown) {
-    const doc = document.implementation.createHTMLDocument();
-    const text = await toMarkdown(page, options);
-    if (!text.trim()) return null;
-    const block = doc.createElement('pre');
-    block.style.cssText = 'white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;';
-    block.textContent = text;
-    doc.body.append(block);
-    return doc.documentElement.outerHTML;
-  }
-  const html = await toHtml(page, options);
-  // Only to look at it. Nothing runs or loads in a document that is not shown.
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll('style').forEach((style) => style.remove());
-  if (!doc.body.textContent!.trim() && !doc.querySelector('img, svg, video, audio')) return null;
-  // Its links would open in the preview, or keep the keyboard in there.
-  return html.replace('<body', '<body inert');
 }
 
 const LOGO = `
