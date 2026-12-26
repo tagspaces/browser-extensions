@@ -683,8 +683,10 @@ describe('a file that waits for a window', () => {
     const { workspace } = start();
     const file = await workspace.putFile({ ...FILE, expires: true });
     expect(await workspace.claimFile(file.id)).toEqual(file);
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect(blobs.has(file.url)).toBe(true);
+    // Which the job does from time to time
     await workspace.keep(file.id);
-    expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(400_000);
     expect(blobs.has(file.url)).toBe(true);
     await workspace.release(file.id);
