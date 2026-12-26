@@ -28,11 +28,15 @@ export interface SaveOptions {
   incognito: boolean;
 }
 
-/** Puts files on disk. A failure is a ClipError with the code `saveFailed`. */
+/** Puts files on disk. A failure is a ClipError with the reason, and what the browser says. */
 export interface Writer {
   /** Done when the file is complete. In any case, it releases the file's content. */
   writeFile(file: ReadyFile, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
-  /** Done when the file is complete, or when one from the web takes longer than 5 seconds. */
+  /**
+   * Done when the file is complete. One from the web is also done if it takes longer than 5
+   * seconds, not counting the time until the server answers and a place is chosen for it. If
+   * `ask` is set, there is no limit.
+   */
   writeUrl(url: string, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
 }
 

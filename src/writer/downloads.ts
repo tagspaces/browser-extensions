@@ -21,13 +21,19 @@ import { detailOf } from '../shared/reasons';
 import { ClipError, type ClipErrorCode } from '../shared/types';
 import type { SaveOptions, Writer } from './writer';
 
-// How long to wait for a file from the web
+// How long to wait for a file from the web, once the browser knows where it goes
 const LIMIT = 5_000;
+// Firefox says that a download was interrupted, and a moment later why.
+const REASON_WITHIN = 1_000;
 
-/** How a download ended. `error` is set if it was interrupted. */
-interface End {
-  state: string;
+/** What the browser tells of a download. */
+interface Progress {
+  state?: string;
   error?: string;
+  /** In Firefox, one that is paused is interrupted as well, as if the user had cancelled it. */
+  paused?: boolean;
+  /** Empty as long as the browser asks where to save. */
+  filename?: string;
 }
 
 /**
@@ -40,16 +46,16 @@ export function createDownloadsWriter(parts: {
   closeWorkspaceIfIdle(): Promise<void>;
 }): Writer {
   /** Downloads this background waits for, by their ID. */
-  const waiting = new Map<number, (end: End) => void>();
+  const waiting = new Map<number, (change: Progress) => void>();
   /** The addresses of the files this background is saving. */
   const saving = new Set<string>();
 
   // Safari has no downloads. Everything else still has to work there.
   browser.downloads?.onChanged.addListener(({ id, state, error }) => {
-    if (!state?.current || state.current === 'in_progress') return;
-    const end = waiting.get(id);
-    if (end) end({ state: state.current, error: error?.current });
-    else void cleanUpAfterRestart(id).catch(logFailedCleanUp);
+    const tell = waiting.get(id);
+    if (tell) tell({ state: state?.current, error: error?.current });
+    else if (state?.current && state.current !== 'in_progress')
+      void cleanUpAfterRestart(id).catch(logFailedCleanUp);
   });
 
   async function cleanUpAfterRestart(downloadId: number): Promise<void> {
@@ -70,18 +76,31 @@ export function createDownloadsWriter(parts: {
   /** Fails if the download does. After `limit`, it goes on without anybody waiting for it. */
   async function waitForEnd(id: number, limit?: number): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let secondLook: ReturnType<typeof setTimeout> | undefined;
     try {
-      const { state, error } = await new Promise<End>((resolve, reject) => {
-        waiting.set(id, resolve);
-        if (limit) timer = setTimeout(() => resolve({ state: 'in_progress' }), limit);
+      const { state, error } = await new Promise<Progress>((resolve, reject) => {
+        const look = async (change: Progress = {}, isLast = false) => {
+          const [item] = await browser.downloads.search({ id });
+          // Other extensions may have taken it out of the list already.
+          const now: Progress = item ?? change;
+          if (limit && now.filename) timer ??= setTimeout(() => resolve({}), limit);
+          if (now.state === 'complete') resolve(now);
+          if (now.state !== 'interrupted' || now.paused) return;
+          if (now.error || isLast) resolve(now);
+          else
+            secondLook ??= setTimeout(() => {
+              secondLook = undefined;
+              look(change, true).catch(reject);
+            }, REASON_WITHIN);
+        };
+        waiting.set(id, (change) => void look(change).catch(reject));
         // It may have ended before its ID was known here.
-        browser.downloads.search({ id }).then(([item]) => {
-          if (item && item.state !== 'in_progress') resolve(item);
-        }, reject);
+        look().catch(reject);
       });
       if (state === 'interrupted') throw new Error(error ?? state);
     } finally {
       clearTimeout(timer);
+      clearTimeout(secondLook);
       waiting.delete(id);
     }
   }
@@ -104,8 +123,8 @@ export function createDownloadsWriter(parts: {
       savedOrCancelled(async () => {
         const id = await start(url, name, options);
         // A local file takes no time. One from the web can take very long, but what is wrong
-        // with the folder or the address shows soon.
-        await waitForEnd(id, /^file:/i.test(url) ? undefined : LIMIT);
+        // with the folder or the address shows soon. Asked by us, the user may take longer.
+        await waitForEnd(id, /^file:/i.test(url) || options.ask ? undefined : LIMIT);
       }, options),
   };
 }
@@ -137,15 +156,16 @@ async function savedOrCancelled(
   }
 }
 
-// What can come from the folder, among other things. Firefox only says the last one if it
-// can't make the folder.
-const FOLDER_FAILED = /FILE_FAILED|FILE_ACCESS_DENIED|An unexpected error occurred/;
+// What Chrome says if it can't make the folder, among other things. It has the same codes
+// for a refused download as for one that it stopped later.
+const CHROME_FOLDER = /FILE_FAILED|FILE_ACCESS_DENIED/;
+// In Firefox, FILE_FAILED is for a file that can't be written, also if the disk is full.
+const FIREFOX_FOLDER = /An unexpected error occurred/;
 
-/** Chrome has the same codes for a refused download as for one that it stopped later. */
 function codeFor(detail = '', subfolder: string): ClipErrorCode {
-  // Firefox says FILE_FAILED for this as well.
   if (detail.includes('FILE_NO_SPACE')) return 'noSpace';
-  return subfolder && FOLDER_FAILED.test(detail) ? 'subfolderFailed' : 'saveFailed';
+  const folderFailed = import.meta.env.BROWSER === 'firefox' ? FIREFOX_FOLDER : CHROME_FOLDER;
+  return subfolder && folderFailed.test(detail) ? 'subfolderFailed' : 'saveFailed';
 }
 
 function logFailedCleanUp(error: unknown): void {
