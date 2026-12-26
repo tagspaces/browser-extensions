@@ -50,10 +50,34 @@ let applying: Promise<void> = Promise.resolve();
  * that is still there. Never rejects.
  */
 export function applyMenu(): Promise<void> {
-  applying = applying.then(build).catch((error: unknown) => {
+  return inTurn(build);
+}
+
+/**
+ * Builds the menu if it is gone. Chrome drops it when the extension is turned off, and only
+ * starts the background when it is turned on again. Firefox keeps it. Never rejects.
+ */
+export function restoreMenu(): Promise<void> {
+  if (import.meta.env.BROWSER === 'firefox') return Promise.resolve();
+  return inTurn(async () => {
+    if (!browser.contextMenus) return;
+    const [first] = menuItemsFor(await loadSettings());
+    if (first && !(await isThere(first))) await build();
+  });
+}
+
+function inTurn(work: () => Promise<void>): Promise<void> {
+  applying = applying.then(work).catch((error: unknown) => {
     console.warn('The right-click menu could not be built', error);
   });
   return applying;
+}
+
+/** Whether the browser has an item. It only says so when asked to change it. */
+function isThere({ id }: MenuItem): Promise<boolean> {
+  return new Promise((resolve) => {
+    browser.contextMenus.update(id, {}, () => resolve(!browser.runtime.lastError));
+  });
 }
 
 async function build(): Promise<void> {

@@ -22,7 +22,7 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { openInstead, watchWindows } from '../background/clipper-window';
 import { clearError, restoreFeedback, showProgress, showResult } from '../background/feedback';
 import { runJob, type Content } from '../background/jobs';
-import { applyMenu, toMenuRequest, type MenuClick } from '../background/menu';
+import { applyMenu, restoreMenu, toMenuRequest, type MenuClick } from '../background/menu';
 import { isOwnMessage, type BackgroundMessage } from '../shared/messages';
 import { MENU_ITEMS } from '../shared/menu-items';
 import { loadSettings, onSettingsChanged } from '../shared/settings';
@@ -66,7 +66,8 @@ export default defineBackground(() => {
   void restoreFeedback();
   watchWindows();
 
-  // The browser keeps the menu while the background is stopped.
+  // The browser keeps the menu while the background is stopped, but not always.
+  void restoreMenu();
   browser.runtime.onStartup.addListener(() => void applyMenu());
   onSettingsChanged(() => void applyMenu());
   // Not in Safari on an iPhone

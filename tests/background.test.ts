@@ -31,6 +31,8 @@ const RUN = {
 const { downloads, contextMenus } = fakeBrowser;
 let badge: string[];
 let menu: string[];
+/** How often the menu was built. */
+let builds: number;
 beforeEach(() => {
   fakeBrowser.reset();
   vi.resetModules();
@@ -48,13 +50,24 @@ beforeEach(() => {
   vi.spyOn(browser.action, 'setBadgeBackgroundColor').mockImplementation((async () => {}) as never);
   vi.spyOn(browser.action, 'setTitle').mockImplementation((async () => {}) as never);
   menu = [];
+  builds = 0;
   const clicked: ((info: object, tab?: object) => void)[] = [];
   Object.assign(fakeBrowser, {
     contextMenus: {
-      removeAll: async () => void (menu = []),
+      removeAll: async () => {
+        builds++;
+        menu = [];
+      },
       create: ({ id }: { id: string }, done: () => void) => {
         menu.push(id);
         done();
+      },
+      // Chrome says it like this if there is no such item.
+      update: (id: string, _changes: object, done: () => void) => {
+        const lastError = menu.includes(id) ? undefined : { message: `Cannot find menu item ${id}` };
+        Object.assign(fakeBrowser.runtime, { lastError });
+        done();
+        Object.assign(fakeBrowser.runtime, { lastError: undefined });
       },
       onClicked: {
         addListener: (listener: (typeof clicked)[0]) => clicked.push(listener),
@@ -107,11 +120,55 @@ describe('the menu', () => {
     ['updating', () => fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' } as never)],
     ['the start of the browser', () => fakeBrowser.runtime.onStartup.trigger()],
   ])('is built after %s', async (_when, happen) => {
+    menu = ['selection-html'];
     await startInSafari();
-    // The browser keeps it while the background is stopped, so it is not touched here.
-    expect(menu).toEqual([]);
     await happen();
     await vi.waitFor(() => expect(menu).toHaveLength(ALL));
+  });
+
+  /** Long enough for all that happens when the background starts. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('is not touched when the background starts, as the browser keeps it', async () => {
+    menu = ['page-html', 'page-markdown'];
+    await browser.storage.sync.set({
+      contextMenuHiddenItems: ['selection-html', 'selection-markdown', 'edit'],
+    });
+    await startInSafari();
+    await settled();
+    expect(builds).toBe(0);
+  });
+
+  it('is built when the background starts if it is gone, as in Chrome after turning the extension off and on', async () => {
+    await browser.storage.sync.set({ contextMenuHiddenItems: ['selection-html', 'edit'] });
+    await startInSafari();
+    await vi.waitFor(() => expect(menu).toHaveLength(ALL - 2));
+    expect(builds).toBe(1);
+  });
+
+  it('has each item once if it is gone at the moment of installing', async () => {
+    await startInSafari();
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never);
+    await settled();
+    expect(menu).toHaveLength(ALL);
+    expect(new Set(menu).size).toBe(ALL);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('is not built when the background starts if all items are hidden', async () => {
+    const { MENU_ITEMS } = await import('../src/shared/menu-items');
+    await browser.storage.sync.set({ contextMenuHiddenItems: MENU_ITEMS.map(({ id }) => id) });
+    await startInSafari();
+    await settled();
+    expect(builds).toBe(0);
+  });
+
+  it('is left to Firefox, which never loses it', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    await startInSafari();
+    await settled();
+    vi.unstubAllEnvs();
+    expect(builds).toBe(0);
   });
 
   it('follows the settings', async () => {

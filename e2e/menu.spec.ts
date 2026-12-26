@@ -730,6 +730,26 @@ test.describe('the menu', () => {
     await expect.poll(() => badge(extensionPage)).toEqual({ text: '', title: WAITING });
   });
 
+  // Chrome drops it then, and tells the extension of neither.
+  test('is there after the extension was turned off and on', async ({ context, worker, extensionPage }) => {
+    await setting(worker, { contextMenuHiddenItems: ['selection-html', 'edit'] });
+    const shown = ITEMS.filter((id) => id !== 'selection-html' && id !== 'edit');
+    await expect.poll(() => itemsIn(worker)).toEqual(shown);
+    const options = extensionPage.url();
+    const page = await context.newPage();
+    await page.goto('chrome://extensions');
+    // As the switch there does
+    await page.evaluate(async (id) => {
+      const { management } = chrome as unknown as {
+        management: { setEnabled(id: string, enabled: boolean): Promise<void> };
+      };
+      await management.setEnabled(id, false);
+      await management.setEnabled(id, true);
+    }, new URL(options).host);
+    await page.goto(options);
+    await expect.poll(() => itemsIn(page)).toEqual(shown);
+  });
+
   test.describe('when the browser starts again', () => {
     test.use({
       // Playwright requires the braces.

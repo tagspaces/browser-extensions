@@ -120,6 +120,7 @@ Every line starts like this: the icon is pinned, the extension has access to all
 
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu, with a real right-click, saves the right file
+- [ ] Turn the extension off and on again with its switch at `chrome://extensions`: on a website, the right-click menu still has all items
 - [ ] Turn on "Always ask where to save" in the settings and save a page. The system's window opens with the right name, and the file is where it was saved
 - [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
 - [ ] Unpin the icon, and take away the access to websites: `chrome://extensions`, "Details", "Site access", "On click". Open `/other`, right-click the picture and choose "Save image". A small window opens and says "The extension has no access to this website." Set "Site access" to "On all sites" again, and pin the icon again
