@@ -17,7 +17,7 @@
     "build:firefox": "wxt build -b firefox",
     "build:safari": "wxt build -b safari",
     "build:e2e": "wxt build -b chrome --mode e2e",
-    "package": "wxt zip -b chrome && wxt zip -b firefox",
+    "package": "npm run typecheck && wxt zip -b chrome && wxt zip -b firefox",
     "safari-xcode": "npm run build:safari && xcrun safari-web-extension-converter build/safari --project-location safari-xcode --app-name \"TagSpaces Web Clipper\" --bundle-identifier org.tagspaces.webclipper --swift --no-open && sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Automatic;\\n\\t\\t\\t\\tDEVELOPMENT_TEAM = \"\";/' \"safari-xcode/TagSpaces Web Clipper/TagSpaces Web Clipper.xcodeproj/project.pbxproj\"",
     "lint": "eslint .",
     "typecheck": "wxt prepare && tsc --noEmit",
