@@ -16,7 +16,7 @@
  *
  */
 
-import { buildFileName, geoTagFromUrl, toHtmlBookmark, toUrlShortcut } from '@tagspaces/clip-core';
+import { buildFileName, geoTagFromUrl, toHtmlBookmark } from '@tagspaces/clip-core';
 import { toBase64 } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import {
@@ -145,17 +145,15 @@ async function saveBookmark(job: Job): Promise<Outcome> {
   return writeFile(job, await makeBookmark(job.workspace, { title, url, screenshot }), name);
 }
 
-/** The file of a bookmark, in the format that this browser can save. */
+/** The file of a bookmark. */
 async function makeBookmark(
   workspace: Workspace,
   bookmark: { title: string; url: string; screenshot?: string },
 ): Promise<ReadyFile> {
-  const put = async (content: string, extension: string) =>
-    workspace.putFile({ base64: await toBase64(new Blob([content])), mime: '', extension });
-  // Firefox refuses every file name that ends in .url.
-  if (import.meta.env.BROWSER !== 'firefox') return put(toUrlShortcut(bookmark), 'url');
   const clippedAt = new Date().toISOString();
-  return put(toHtmlBookmark({ ...bookmark, createdWith: createdWith(), clippedAt }), 'html');
+  const content = toHtmlBookmark({ ...bookmark, createdWith: createdWith(), clippedAt });
+  const base64 = await toBase64(new Blob([content]));
+  return workspace.putFile({ base64, mime: '', extension: 'html' });
 }
 
 async function saveFinished(job: Job, make: (job: Job) => Promise<Finished>): Promise<Outcome> {

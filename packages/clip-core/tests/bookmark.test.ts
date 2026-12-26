@@ -17,21 +17,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { toHtmlBookmark, toUrlShortcut } from '../src/shortcut';
-
-describe('toUrlShortcut', () => {
-  it('keeps line breaks in the address from adding entries', () => {
-    expect(toUrlShortcut({ url: 'https://e.com/\r\nX=1' })).toBe(
-      '[InternetShortcut]\r\nURL=https://e.com/X=1\r\n',
-    );
-  });
-
-  it('stores the screenshot as the comment', () => {
-    expect(toUrlShortcut({ url: 'https://e.com', screenshot: 'data:x' })).toBe(
-      '[InternetShortcut]\r\nURL=https://e.com\r\nCOMMENT=data:x\r\n',
-    );
-  });
-});
+import { toHtmlBookmark } from '../src/bookmark';
 
 describe('toHtmlBookmark', () => {
   const PICTURE = 'data:image/jpeg;base64,U0hPVA==';

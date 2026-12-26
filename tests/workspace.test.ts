@@ -341,15 +341,13 @@ describe('files', () => {
     const made = [
       await workspace.convert(id, options()),
       await workspace.convert(id, options({ as: 'markdown' })),
-      // What the browser calls these would make Chrome change the extension.
-      await workspace.putFile({ base64: '', mime: 'text/plain', extension: 'url' }),
+      // What the browser calls this would make Chrome change the extension.
       await workspace.putFile({ base64: '', mime: 'message/rfc822', extension: 'mhtml' }),
       await workspace.putFile({ base64: '', mime: 'image/webp', extension: 'webp' }),
     ];
     expect(made.map((file) => [file.extension, blobs.get(file.url)!.type])).toEqual([
       ['html', 'text/html'],
       ['md', 'text/markdown'],
-      ['url', 'application/octet-stream'],
       ['mhtml', 'application/octet-stream'],
       ['webp', 'image/webp'],
     ]);

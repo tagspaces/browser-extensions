@@ -108,7 +108,7 @@ test.describe('"Edit and save…"', () => {
     expect(text).toContain('## Choosing a format');
     // It stays for more.
     await window.locator('#saveAsBookmark').click();
-    await expect(window.locator('#status')).toContainText('.url');
+    await expect(window.locator('#status')).toContainText('My own title [later reading].html');
     await expect.poll(() => leftBehind(worker)).toEqual(CLEAN);
   });
 
@@ -132,8 +132,10 @@ test.describe('"Edit and save…"', () => {
     for (const id of ['#saveScreenshot', '#saveFullScreenshot', '#saveAsMhtml'])
       await expect(window.locator(id)).toBeDisabled();
     await window.locator('#saveAsBookmark').click();
-    await expect(window.locator('#status')).toContainText('Mine [later].url');
-    expect((await savedFiles(worker))[1]!.content.toString()).toContain('article.html');
+    await expect.poll(async () => (await savedFiles(worker)).length).toBe(2);
+    const bookmark = (await savedFiles(worker))[1]!;
+    expect(bookmark.name).toBe('Mine [later].html');
+    expect(bookmark.content.toString()).toMatch(/<h1 dir="auto"><a href="[^"]+\/article\.html">/);
   });
 
   test('takes pictures of the page behind it', async ({ context, worker, site }) => {
@@ -341,10 +343,10 @@ test.describe('asking first', () => {
       await type(window, 'Mine', 'later');
       await window.locator('#saveConfirmed').click();
       const { name, text } = await onlyFile(worker);
-      expect(name).toBe('Mine [later].url');
-      expect(text).toContain(`URL=${url}`);
+      expect(name).toBe('Mine [later].html');
+      expect(text).toContain(`<h1 dir="auto"><a href="${url}">`);
       // The page is not on screen any more. The picture was taken before.
-      expect(text.includes('COMMENT=data:image/jpeg')).toBe(item === 'page-bookmark');
+      expect(text.includes('data-screenshot="data:image/jpeg')).toBe(item === 'page-bookmark');
     });
 
   for (const how of ['Cancel', 'Escape', 'Escape in the preview', 'its own button'])

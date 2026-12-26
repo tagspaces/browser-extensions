@@ -227,7 +227,7 @@ test.describe('each action saves its file', () => {
   for (const [button, extension, content] of [
     ['#saveWholePageAsHtml', 'html', '<h2>Choosing a format</h2>'],
     ['#saveAsMhtml', 'mhtml', 'Snapshot-Content-Location: '],
-    ['#saveAsBookmark', 'url', '[InternetShortcut]\r\nURL='],
+    ['#saveAsBookmark', 'html', '<h1 dir="auto"><a href="http'],
   ] as const)
     test(button, async ({ context, worker, site }) => {
       const page = await context.newPage();
@@ -367,7 +367,7 @@ test.describe('a popup that closes with the press', () => {
       document.getElementById('saveAsBookmark')!.click();
       window.close();
     });
-    await expect.poll(() => names(worker)).toEqual(['Large.url']);
+    await expect.poll(() => names(worker)).toEqual(['Large.html']);
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
   });
 
@@ -470,12 +470,14 @@ test.describe('while the page is read', () => {
     await popup.locator('#saveWholePageAsHtml').dblclick();
     await expect(status(popup)).toHaveText(en.savingLabel.message);
     await expect(popup.locator('#saveAsBookmark')).toHaveCSS('opacity', '1');
-    expect(await save(popup, '#saveAsBookmark')).toBe('Mine.url');
+    expect(await save(popup, '#saveAsBookmark')).toBe('Mine.html');
     finish();
     await expect(popup.locator('#fullPreview')).toBeEnabled();
     // What was given up does not come after all.
     await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
-    expect(await names(worker)).toEqual(['Mine.url']);
+    const [file, ...others] = await savedFiles(worker);
+    expect(others).toEqual([]);
+    expect(file!.content.toString()).toContain('<h1 dir="auto"><a href="http');
     expect(await save(popup, '#saveWholePageAsHtml')).toBe('Mine.html');
   });
 });
@@ -512,8 +514,8 @@ test.describe('one press after another', () => {
     await popup.locator('#saveAsBookmark').click();
     await expect(status(popup)).toHaveText('');
     await expect(popup.locator('#saveAsBookmark')).toHaveAttribute('aria-disabled', 'false');
-    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.url`);
-    expect(await names(worker)).toEqual([`${TITLE}.html`, `${TITLE}.url`]);
+    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.html`);
+    expect(await names(worker)).toEqual([`${TITLE}.html`, `${TITLE}.html`]);
   });
 
   test('saves the new page if the tab went on', async ({ context, worker, site }) => {
@@ -582,7 +584,7 @@ test.describe('a page', () => {
     expect(await popup.evaluate(() => 'hacked' in globalThis)).toBe(false);
     expect(requests).toBe(0);
 
-    const name = '-img src=x onerror=-hacked = true-- & -quoted-.url';
+    const name = '-img src=x onerror=-hacked = true-- & -quoted-.html';
     expect(await save(popup, '#saveAsBookmark')).toBe(name);
     await expect(violations).toHaveCount(0);
   });
@@ -596,7 +598,7 @@ test.describe('a page', () => {
     await expect(popup.locator('#grantAccess')).toBeHidden();
     for (const button of ['saveWholePageAsHtml', 'saveAsMhtml', 'saveFullScreenshot', 'fullPreview'])
       await expect(popup.locator(`#${button}`)).toBeDisabled();
-    expect(await save(popup, '#saveAsBookmark')).toMatch(/\.url$/);
+    expect(await save(popup, '#saveAsBookmark')).toMatch(/\.html$/);
     await expect(popup.locator('#previewMessage')).toHaveText(en.errorRestrictedPage.message);
   });
 
@@ -610,9 +612,9 @@ test.describe('a page', () => {
     await expect(status(popup)).toHaveText(en.errorTabChanged.message);
     expect(await names(worker)).toEqual([]);
     await expect(popup.locator('#title')).toHaveValue(TITLE);
-    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.url`);
+    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.html`);
     const [file] = await savedFiles(worker);
-    expect(file!.content.toString()).toContain(`URL=${page.url()}\r\n`);
+    expect(file!.content.toString()).toContain(`<h1 dir="auto"><a href="${page.url()}">`);
   });
 
   test('with only a paragraph break selected is saved as if nothing was', async ({ context, worker, site }) => {

@@ -119,7 +119,6 @@ export interface Workspace {
 const TYPES: Record<string, string> = {
   html: 'text/html',
   md: 'text/markdown',
-  url: 'application/octet-stream',
   mhtml: 'application/octet-stream',
 };
 

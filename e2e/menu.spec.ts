@@ -111,7 +111,7 @@ test.describe('a page', () => {
     ['page-html', `${TITLE}.html`, ['<h2>Choosing a format</h2>', 'data-screenshot="data:image/jpeg']],
     ['page-markdown', `${TITLE}.md`, ['---\nurl: "', '## Choosing a format', '](data:image/png;base64,']],
     ['page-complete', `${TITLE}.mhtml`, ['Snapshot-Content-Location: ', 'Content-Type: image/png']],
-    ['page-bookmark', `${TITLE}.url`, ['[InternetShortcut]\r\nURL=', 'COMMENT=data:image/jpeg']],
+    ['page-bookmark', `${TITLE}.html`, ['<h1 dir="auto"><a href="http', 'data-screenshot="data:image/jpeg']],
   ] as const)
     test(`is saved with ${item}`, async ({ context, worker, site }) => {
       const page = await context.newPage();
@@ -240,7 +240,7 @@ test.describe('a selection', () => {
       const selection = await saveWith(worker, page, 'selection-markdown', { frameId });
       expect(selection.text).toContain(`Picked [this **link**](${linkUrl})`);
       expect(selection.text).not.toContain('Around');
-      expect((await saveWith(worker, page, 'link-bookmark', { frameId, linkUrl })).name).toBe('this link.url');
+      expect((await saveWith(worker, page, 'link-bookmark', { frameId, linkUrl })).name).toBe('this link.html');
       expect((await saveWith(worker, page, 'image-save', { frameId, srcUrl })).name).toBe('Useful links.svg');
     });
 
@@ -439,8 +439,9 @@ test.describe('a link', () => {
     await setting(worker, { enableAutoTagging: true });
     const linkUrl = 'https://example.com/markdown';
     const file = await saveWith(worker, page, 'link-bookmark', { linkUrl });
-    expect(file.name).toBe('Markdown.url');
-    expect(file.text).toBe(`[InternetShortcut]\r\nURL=${linkUrl}\r\n`);
+    expect(file.name).toBe('Markdown.html');
+    expect(file.text).toContain(`<h1 dir="auto"><a href="${linkUrl}">Markdown</a></h1>`);
+    expect(file.text).not.toContain('data:image');
   });
 
   test('in a frame of another site has the text that is on screen there', async ({ context, worker, site }) => {
@@ -465,8 +466,9 @@ test.describe('a link', () => {
     const { tabId } = await sourceOf(worker, page);
     const frameId = await frameIdOf(worker, tabId, 'localhost');
     const file = await saveWith(worker, page, 'link-bookmark', { linkUrl, frameId });
-    expect(file.name).toBe('First -line- 👩👧 second line.url');
-    expect(file.text).toBe(`[InternetShortcut]\r\nURL=${linkUrl}\r\n`);
+    expect(file.name).toBe('First -line- 👩👧 second line.html');
+    expect(file.text).toContain(`<a href="${linkUrl.replace('&', '&amp;')}">First &lt;line&gt; 👩‍👧 second line</a>`);
+    expect(file.text).not.toContain('data:image');
   });
 
   test('to a local file is not saved from a website', async ({ context, worker, site }) => {
@@ -481,7 +483,7 @@ test.describe('a link', () => {
     await page.goto(site.url('plain.html'));
     const linkUrl = 'https://example.com/shelf/one.html';
     const file = await saveWith(worker, page, 'link-bookmark', { linkUrl });
-    expect(file.name).toBe('example.com-shelf-one.html.url');
+    expect(file.name).toBe('example.com-shelf-one.html.html');
   });
 });
 

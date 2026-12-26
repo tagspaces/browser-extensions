@@ -16,19 +16,12 @@
  *
  */
 
-/** The content of a .url bookmark file. */
-export function toUrlShortcut({ url, screenshot }: { url: string; screenshot?: string }): string {
-  // A line break in the address would add entries to the file.
-  const comment = screenshot ? `COMMENT=${screenshot}\r\n` : '';
-  return `[InternetShortcut]\r\nURL=${url.replace(/[\r\n]/g, '')}\r\n${comment}`;
-}
-
 // What a click on a bookmark may open. Anything else could be a script.
 const LINKED_PROTOCOLS = ['http:', 'https:', 'file:', 'ftp:'];
 
 /**
- * A bookmark as a small HTML file, for browsers that can't save .url files. It
- * describes itself in the same attributes as the pages of `toHtml`.
+ * A bookmark as a small HTML file, as Chrome and Firefox let no extension save .url
+ * files. It describes itself in the same attributes as the pages of `toHtml`.
  */
 export function toHtmlBookmark(bookmark: {
   title: string;

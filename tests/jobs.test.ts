@@ -23,7 +23,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { runJob } from '../src/background/jobs';
 import { captureFullPage } from '../src/background/screenshots';
 import { saveSetting } from '../src/shared/settings';
-import type { CapturedPage, ClipRequest } from '../src/shared/types';
+import type { CapturedPage, ClipAction, ClipRequest, ClipSource } from '../src/shared/types';
 import { ClipError } from '../src/shared/types';
 import { createWorkspace } from '../src/workspace/workspace';
 import type { SaveOptions, Writer } from '../src/writer/writer';
@@ -47,6 +47,15 @@ interface Saved {
   extension?: string;
   content?: string;
   url?: string;
+}
+
+/** What a file with a bookmark links to, and the picture in it. */
+function bookmarkIn(content = ''): { address?: string | null; picture?: string | null } {
+  const doc = new DOMParser().parseFromString(content, 'text/html');
+  return {
+    address: doc.querySelector('h1 > a')?.getAttribute('href'),
+    picture: doc.querySelector('img')?.getAttribute('src'),
+  };
 }
 
 const utf8 = (base64: string) => Buffer.from(base64, 'base64').toString('utf8');
@@ -201,6 +210,47 @@ describe('name', () => {
   });
 });
 
+describe('a name that Chrome refuses, as it does names with these four endings', () => {
+  const REFUSED = ['url', 'lnk', 'scf', 'local'];
+  // All of them, with what else each needs
+  const SOURCES: Record<ClipAction, Partial<ClipSource>> = {
+    html: {},
+    markdown: {},
+    complete: {},
+    screenshot: {},
+    fullScreenshot: {},
+    bookmark: {},
+    image: { targetUrl: 'https://e.com/image.url' },
+    linkBookmark: { targetUrl: 'https://e.com/link.url' },
+    download: {},
+  };
+
+  it.each(Object.keys(SOURCES) as ClipAction[])('is given to no file (%s)', async (action) => {
+    const parts = fakeParts();
+    vi.mocked(captureFullPage).mockImplementation(async () => 'stitch');
+    const png = { base64: 'UE5H', mime: 'image/png', extension: 'png' };
+    vi.spyOn(parts.workspace, 'finishStitch').mockImplementation(() => parts.workspace.putFile(png));
+    parts.workspace.fetchImage = () => parts.workspace.putFile(png);
+    vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation(
+      (async () => 'data:image/png;base64,UE5H') as never,
+    );
+    Object.assign(fakeBrowser, {
+      pageCapture: { saveAsMHTML: (_: object, done: (mhtml: Blob) => void) => done(new Blob(['MHTML'])) },
+    });
+    for (const ending of REFUSED) {
+      const title = `Links.${ending}`;
+      // The popup offers to download only what has a known ending, such as this.
+      const url = action === 'download' ? 'https://e.com/film.mp4' : `https://e.com/page.${ending}`;
+      openPage(`<html><head><title>${title}</title></head><body><p>Text</p></body></html>`, { url });
+      const source = { ...SOURCE, linkText: title, ...SOURCES[action] };
+      for (const more of [{}, { title, tags: [] }, { title, tags: [`tag.${ending}`] }])
+        expect((await runJob(request({ action, source, ...more }), parts)).ok).toBe(true);
+    }
+    expect(parts.saved).toHaveLength(12);
+    for (const { name } of parts.saved) expect(name).not.toMatch(/\.(url|lnk|scf|local)\.?$/i);
+  });
+});
+
 describe('page', () => {
   const PICK = '<html><head><title>Pick</title></head><body><p>Around</p><div id="pick"><p>Only <b>this</b></p></div></body></html>';
   const select = () => getSelection()!.selectAllChildren(document.getElementById('pick')!);
@@ -322,11 +372,12 @@ describe('bookmark', () => {
     await runJob(request({ action: 'bookmark' }), parts);
     await saveSetting('enableScreenshotEmbedding', false);
     await runJob(request({ action: 'bookmark' }), parts);
-    const start = '[InternetShortcut]\r\nURL=https://e.com/a/page.html\r\n';
-    expect(parts.saved).toMatchObject([
-      { name: 'How to keep web pages.url', content: `${start}COMMENT=${SHOT}\r\n` },
-      { name: 'How to keep web pages.url', content: start },
-    ]);
+    const [full, plain] = parts.saved;
+    const address = 'https://e.com/a/page.html';
+    expect(bookmarkIn(full!.content)).toEqual({ address, picture: SHOT });
+    expect(bookmarkIn(plain!.content)).toEqual({ address, picture: undefined });
+    expect(plain!.content).not.toContain('data:image');
+    for (const { name } of parts.saved) expect(name).toBe('How to keep web pages.html');
     expect(capture.mock.calls).toEqual([[3, { format: 'jpeg', quality: 95 }]]);
   });
 
@@ -336,51 +387,44 @@ describe('bookmark', () => {
     takePicture().mockRejectedValue(new Error('No access'));
     const result = await runJob(request({ action: 'bookmark' }), parts);
     expect(result.ok).toBe(true);
-    expect(parts.saved[0]!.content).toBe('[InternetShortcut]\r\nURL=https://e.com/a/page.html\r\n');
+    expect(bookmarkIn(parts.saved[0]!.content)).toEqual({ address: 'https://e.com/a/page.html' });
   });
 
   it("has the tab's title on a protected page", async () => {
     const parts = fakeParts();
     protectPage('chrome://version/', 'About Version');
     const result = await runJob(request({ action: 'bookmark' }), parts);
-    expect(result).toEqual({ ok: true, fileName: 'About Version.url' });
-    expect(parts.saved[0]!.content).toContain('URL=chrome://version/\r\n');
+    expect(result).toEqual({ ok: true, fileName: 'About Version.html' });
+    expect(parts.saved[0]!.content).toContain('<p>chrome://version/</p>');
   });
 
   it('keeps characters outside Latin', async () => {
     const parts = fakeParts();
     openPage(ARTICLE, { url: 'https://e.com/猫' });
     await runJob(request({ action: 'bookmark' }), parts);
-    expect(parts.saved[0]!.content).toContain('URL=https://e.com/猫\r\n');
+    expect(parts.saved[0]!.content).toContain('<p>https://e.com/猫</p>');
   });
 
-  // Firefox refuses to save any .url file.
-  it('is a small page in Firefox', async () => {
-    vi.stubEnv('BROWSER', 'firefox');
+  // Chrome and Firefox refuse to save any .url file.
+  it.each([
+    ['chrome', 'Chrome'],
+    ['firefox', 'Firefox'],
+  ])('is a small page that describes itself (%s)', async (name, shown) => {
+    vi.stubEnv('BROWSER', name);
     const parts = fakeParts();
     openPage(ARTICLE, { url: 'https://e.com/猫' });
     const result = await runJob(request({ action: 'bookmark', title: 'Mine', tags: ['a1'] }), parts);
     expect(result).toEqual({ ok: true, fileName: 'Mine [a1].html' });
     await runJob(request({ action: 'bookmark' }), parts);
-    await saveSetting('enableScreenshotEmbedding', false);
-    await runJob(request({ action: 'bookmark' }), parts);
-    const [, full, plain] = parts.saved.map(({ content }) =>
-      new DOMParser().parseFromString(content!, 'text/html'),
-    );
-    expect(parts.saved.slice(1).map(({ name }) => name)).toEqual([
-      'How to keep web pages.html',
-      'How to keep web pages.html',
-    ]);
-    const { createdwith, sourceurl, scrappedon, screenshot } = full!.body.dataset;
-    expect(createdwith).toBe('TagSpaces Web Clipper (Firefox)');
+    const { content } = parts.saved[1]!;
+    const { body } = new DOMParser().parseFromString(content!, 'text/html');
+    const { createdwith, sourceurl, scrappedon, screenshot } = body.dataset;
+    expect(createdwith).toBe(`TagSpaces Web Clipper (${shown})`);
     expect(sourceurl).toBe('https://e.com/猫');
     expect(new Date(scrappedon!).toISOString()).toBe(scrappedon);
     expect(screenshot).toBe(SHOT);
-    expect(full!.querySelector('h1 > a')!.textContent).toBe('How to keep web pages');
-    expect(full!.querySelector('h1 > a')!.getAttribute('href')).toBe('https://e.com/%E7%8C%AB');
-    expect(full!.querySelector('a > img')!.getAttribute('src')).toBe(SHOT);
-    expect(plain!.querySelector('h1 > a')).not.toBeNull();
-    expect(parts.saved[2]!.content).not.toContain('data:image');
+    expect(body.querySelector('h1 > a')!.textContent).toBe('How to keep web pages');
+    expect(bookmarkIn(content)).toEqual({ address: 'https://e.com/%E7%8C%AB', picture: SHOT });
   });
 });
 
@@ -738,7 +782,7 @@ describe('a page that cannot be examined', () => {
     openPage(PLAIN);
     vi.spyOn(parts.workspace, 'inspect').mockRejectedValue(new Error('Broken page'));
     const result = await runJob(request({ action: 'bookmark' }), parts);
-    expect(result).toEqual({ ok: true, fileName: 'Real title.url' });
+    expect(result).toEqual({ ok: true, fileName: 'Real title.html' });
   });
 });
 
@@ -801,8 +845,8 @@ describe('a tab that goes on to another page', () => {
     expect(parts.saved[0]!.content).toContain('data-sourceurl="https://e.com/canonical"');
     page.state.url = 'https://e.com/loading';
     await runJob(request({ action: 'bookmark' }), parts);
-    expect(parts.saved[1]!.name).toBe('Real title.url');
-    expect(parts.saved[1]!.content).toContain('URL=https://e.com/canonical\r\n');
+    expect(parts.saved[1]!.name).toBe('Real title.html');
+    expect(parts.saved[1]!.content).toContain('<p>https://e.com/canonical</p>');
   });
 
   it.each(['bookmark', 'screenshot', 'fullScreenshot', 'download', 'html', 'complete'] as const)(
@@ -826,7 +870,7 @@ describe('a tab that goes on to another page', () => {
     openPage(ARTICLE, { url: 'https://e.com/a#two' });
     const seen = request({ action: 'bookmark', url: 'https://e.com/a#one' });
     expect((await runJob(seen, parts)).ok).toBe(true);
-    expect(parts.saved[0]!.content).toContain('URL=https://e.com/a#two\r\n');
+    expect(parts.saved[0]!.content).toContain('<p>https://e.com/a#two</p>');
   });
 
   it('is not waited for if a bookmark has a title and tags', async () => {
@@ -834,7 +878,7 @@ describe('a tab that goes on to another page', () => {
     const page = openPage(ARTICLE);
     await runJob(request({ action: 'bookmark', title: 'Mine', tags: [] }), parts);
     expect(page.run).not.toHaveBeenCalled();
-    expect(parts.saved[0]!.name).toBe('Mine.url');
+    expect(parts.saved[0]!.name).toBe('Mine.html');
   });
 
   it('does not change the bookmark of a page read before', async () => {
@@ -843,7 +887,7 @@ describe('a tab that goes on to another page', () => {
     const page = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
     const captured = { id: await parts.workspace.putPage(page), kind: 'page' } as const;
     await runJob(request({ action: 'bookmark', captured, title: 'Mine', tags: [] }), parts);
-    expect(parts.saved[0]!.content).toContain('URL=https://e.com/before\r\n');
+    expect(parts.saved[0]!.content).toContain('<p>https://e.com/before</p>');
   });
 
   it('gets a bookmark with the title and address of one page', async () => {
@@ -851,10 +895,8 @@ describe('a tab that goes on to another page', () => {
     goOnAfter(openPage(ARTICLE));
     await runJob(request({ action: 'bookmark' }), parts);
     // Those from when it was asked for
-    expect(parts.saved[0]!.name).toBe('How to keep web pages.url');
-    expect(parts.saved[0]!.content).toBe(
-      '[InternetShortcut]\r\nURL=https://e.com/a/page.html\r\n',
-    );
+    expect(parts.saved[0]!.name).toBe('How to keep web pages.html');
+    expect(parts.saved[0]!.content).toContain('<p>https://e.com/a/page.html</p>');
   });
 
   it('is not captured in place of the page read before', async () => {
@@ -1146,10 +1188,9 @@ describe('link', () => {
     const capture = takePicture();
     openPage(`<html><body><a href="${TARGET}">Read <i>more</i></a></body></html>`);
     const result = await runJob(link({ targetUrl: TARGET }), parts);
-    expect(result).toEqual({ ok: true, fileName: 'Read more.url' });
-    expect(parts.saved).toMatchObject([
-      { content: `[InternetShortcut]\r\nURL=${TARGET}\r\n`, options: SAVED_AT },
-    ]);
+    expect(result).toEqual({ ok: true, fileName: 'Read more.html' });
+    expect(parts.saved).toMatchObject([{ options: SAVED_AT }]);
+    expect(bookmarkIn(parts.saved[0]!.content)).toEqual({ address: TARGET });
     expect(capture).not.toHaveBeenCalled();
     expect(parts.idleWhenClosing).toEqual([true]);
   });
@@ -1159,13 +1200,13 @@ describe('link', () => {
     const { run } = openPage(`<html><body><a href="${TARGET}">Other</a></body></html>`);
     const linkText = ' Line one\n\tline <b>two</b> ';
     await runJob(link({ targetUrl: TARGET, linkText }), parts);
-    expect(parts.saved[0]!.name).toBe('Line one line -b-two--b-.url');
+    expect(parts.saved[0]!.name).toBe('Line one line -b-two--b-.html');
     expect(run).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['example.com', 'example.com.url'],
-    ['Release 5.0', 'Release 5.0.url'],
+    ['example.com', 'example.com.html'],
+    ['Release 5.0', 'Release 5.0.html'],
   ])('keeps all of the text "%s"', async (linkText, name) => {
     const parts = fakeParts();
     openPage(ARTICLE);
@@ -1180,7 +1221,7 @@ describe('link', () => {
     expect(parts.saved).toEqual([]);
     openPage(ARTICLE, { url: 'file:///a/page.html' });
     const own = link({ targetUrl: 'file:///a/next.html', linkText: 'Next' });
-    expect(await runJob(own, parts)).toEqual({ ok: true, fileName: 'Next.url' });
+    expect(await runJob(own, parts)).toEqual({ ok: true, fileName: 'Next.html' });
   });
 
   it('has no tags of the page, but the place its target shows', async () => {
@@ -1192,9 +1233,9 @@ describe('link', () => {
     await runJob(link({ targetUrl: MAP_URL, linkText: 'Map' }), parts);
     await runJob(link({ targetUrl: MAP_URL, linkText: 'Map' }, { title: 'Mine', tags: ['a1'] }), parts);
     expect(parts.saved.map(({ name }) => name)).toEqual([
-      'Plain.url',
-      'Map [8FWH4HRF+37].url',
-      'Mine [a1].url',
+      'Plain.html',
+      'Map [8FWH4HRF+37].html',
+      'Mine [a1].html',
     ]);
   });
 
@@ -1272,7 +1313,7 @@ describe('a page that never finishes loading', () => {
     const { pass, saving } = await save({ action: 'bookmark' });
     await pass(5_000);
     vi.useRealTimers();
-    expect(await saving).toEqual({ ok: true, fileName: 'Tab title.url' });
+    expect(await saving).toEqual({ ok: true, fileName: 'Tab title.html' });
   });
 
   it('gives a reason after 2 minutes if its content is needed', async () => {
@@ -1514,9 +1555,9 @@ describe('what was captured for a window', () => {
       const source = { ...SOURCE, incognito: false };
       await runJob(request({ action: 'linkBookmark', source, captured, title: 'Mine', tags: ['a1'] }), parts);
     }
-    expect(parts.saved.map(({ name }) => name)).toEqual(['Mine [a1].url', 'Mine [a1].url']);
-    expect(parts.saved[0]!.content).toBe('[InternetShortcut]\r\nURL=https://other.org/b\r\n');
-    expect(parts.saved[1]!.content).toContain('URL=file:///b.html\r\n');
+    expect(parts.saved.map(({ name }) => name)).toEqual(['Mine [a1].html', 'Mine [a1].html']);
+    expect(parts.saved[0]!.content).toContain('<p>https://other.org/b</p>');
+    expect(parts.saved[1]!.content).toContain('<p>file:///b.html</p>');
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -1563,7 +1604,7 @@ describe('a page sent along', () => {
   });
 
   it.each([
-    ['bookmark', /^Mine \[a1\]\.url$/],
+    ['bookmark', /^Mine \[a1\]\.html$/],
     ['screenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
     ['fullScreenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
     ['download', /^Mine \[a1\]\.html$/],

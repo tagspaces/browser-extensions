@@ -18,7 +18,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 ### Changed
 
 - "Download File" and Chrome's full-page screenshot follow the settings for the save location. Before, they always asked where to save
-- Bookmarks in Firefox are small `.html` files, because Firefox no longer lets extensions save `.url` files
+- Bookmarks are small `.html` files instead of `.url` files, because current versions of Chrome and Firefox don't let extensions save `.url` files
 - "Markdown" saves the whole page if "full" was chosen before it. Before, it always saved the main article
 - Tags taken from a page are kept in every script, for example Greek or Arabic, and can be a single character in Chinese and Japanese
 - The settings open in their own tab

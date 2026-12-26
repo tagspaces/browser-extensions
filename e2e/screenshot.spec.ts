@@ -137,7 +137,7 @@ test.describe('the visible area', () => {
     const files = await savedFiles(worker);
     expect(files).toHaveLength(4);
     for (const { content } of files)
-      expect(/(data-screenshot="|COMMENT=)data:image\/jpeg/.test(content.toString())).toBe(true);
+      expect(content.toString().includes('data-screenshot="data:image/jpeg')).toBe(true);
   });
 });
 

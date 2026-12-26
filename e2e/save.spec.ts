@@ -84,10 +84,12 @@ test.describe('an article', () => {
     const source = await sourceOf(worker, page);
     await sendJob(extensionPage, { action: 'bookmark', source });
     const [file] = await savedFiles(worker);
-    expect(file!.name).toBe(`${TITLE}.url`);
-    const [section, address, comment] = file!.content.toString().split('\r\n');
-    expect([section, address]).toEqual(['[InternetShortcut]', `URL=${page.url()}`]);
-    expect(comment!.startsWith(`COMMENT=${JPEG}`)).toBe(true);
+    expect(file!.name).toBe(`${TITLE}.html`);
+    const bookmark = readable(file!.content);
+    expect(bookmark).toContain(`<h1 dir="auto"><a href="${page.url()}">${TITLE}</a></h1>`);
+    expect(bookmark).toContain(`data-sourceurl="${page.url()}"`);
+    expect(bookmark).toContain(`data-screenshot="${JPEG}`);
+    expect(bookmark).toContain(`<img src="${JPEG}`);
   });
 
   test('complete', async ({ context, worker, extensionPage, site }) => {
@@ -300,7 +302,7 @@ test.describe('without Playwright renaming the files', () => {
     },
   });
 
-  test('the .url and .mhtml extensions survive', async ({ context, profile, worker, extensionPage, site }) => {
+  test('the .html, .md and .mhtml extensions survive', async ({ context, profile, worker, extensionPage, site }) => {
     const page = await context.newPage();
     // Nothing may end up in the real Downloads folder.
     const folder = path.join(profile, 'downloads');
@@ -311,13 +313,16 @@ test.describe('without Playwright renaming the files', () => {
     await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
     await page.goto(site.url('article.html'));
     const source = await sourceOf(worker, page);
-    const actions = ['bookmark', 'complete', 'html', 'markdown'] as const;
+    const actions = ['complete', 'html', 'markdown'] as const;
     for (const action of actions)
       expect((await sendJob(extensionPage, { action, source })).ok).toBe(true);
-    const names = ['html', 'md', 'mhtml', 'url'].map((extension) => `${TITLE}.${extension}`);
-    expect((await readdir(folder)).sort()).toEqual(names);
-    const bookmark = await readFile(path.join(folder, `${TITLE}.url`), 'utf8');
-    expect(bookmark.startsWith(`[InternetShortcut]\r\nURL=${page.url()}\r\n`)).toBe(true);
+    // Under a title of its own, as a page and its bookmark both end in .html
+    const named = { source, title: 'Bookmark', tags: [] };
+    expect((await sendJob(extensionPage, { action: 'bookmark', ...named })).ok).toBe(true);
+    const names = ['html', 'md', 'mhtml'].map((extension) => `${TITLE}.${extension}`);
+    expect((await readdir(folder)).sort()).toEqual(['Bookmark.html', ...names]);
+    const bookmark = await readFile(path.join(folder, 'Bookmark.html'), 'utf8');
+    expect(bookmark).toContain(`<h1 dir="auto"><a href="${page.url()}">`);
   });
 });
 

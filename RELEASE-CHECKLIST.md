@@ -32,7 +32,7 @@ What "saves the right file" means below. The file opens, shows what was on the p
 | Save complete page | Save complete page | `.mhtml` | `.pdf`, and the browser always asks where to save it |
 | Take Screenshot | Screenshot: visible area | `.png`, or `.webp` or `.jpg` if chosen in the settings | the same |
 | Full-Page Screenshot | Screenshot: full page | as above | as above |
-| Create Bookmark | Save bookmark, Save link as bookmark | `.url` | `.html` |
+| Create Bookmark | Save bookmark, Save link as bookmark | `.html`, a small page with the title as a link | the same |
 | Download File, only there if the tab shows a file such as an image or a PDF | none | the format of the file | the same |
 | none | Save image | the format of the image | the same |
 | none | Edit and save… | opens a window with preview, title, tags and the buttons of the popup | the same |

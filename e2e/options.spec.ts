@@ -429,7 +429,7 @@ test.describe('the subfolder', () => {
   test('is not stored if it is none, and stays with the reason', async ({ context, worker }) => {
     await store(worker, { downloadSubfolder: 'Clips' });
     const page = await openOptions(context, worker);
-    for (const text of ['..', '/abs', 'C:\\x', 'a//b', 'Clips.url', 'x.DESKTOP', 'CON']) {
+    for (const text of ['..', '/abs', 'C:\\x', 'a//b', 'Clips.url', 'a/x.lnk', 'x.DESKTOP', 'CON']) {
       await type(page, text);
       await expect(problems(page)).toHaveText(en.optionsSubfolderInvalid.message);
       await expect(folder(page)).toHaveValue(text);
@@ -467,7 +467,7 @@ test.describe('the subfolder', () => {
     await expect(problems(options)).toHaveCount(1);
     expect(await sendJob(options, { action: 'html', source })).toMatchObject({ ok: true });
     expect((await savedFiles(worker)).map(({ name }) => name)).toEqual([
-      `Clips/記事/${TITLE}.url`,
+      `Clips/記事/${TITLE}.html`,
       `Clips/記事/${TITLE}.html`,
     ]);
   });

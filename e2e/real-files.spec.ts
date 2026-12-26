@@ -49,27 +49,32 @@ const withoutDay = (names: string[]) => names.map((name) => name.replace(/ \d{8}
 const isFinished = (name: string) =>
   !name.endsWith('.crdownload') && !path.basename(name).startsWith('.');
 
+const BOOKMARK = '<h1 dir="auto"><a href="http';
+
 /** What each kind of file has to start with or contain. */
-async function expectContent(folder: string): Promise<void> {
+async function expectContent(folder: string, bookmark: string): Promise<void> {
   const names = await filesIn(folder);
+  const others = names.filter((name) => name !== bookmark);
   for (const [ending, part] of [
     ['.html', '<h2>Choosing a format</h2>'],
     ['.md', '## Choosing a format'],
-    ['.url', '[InternetShortcut]\r\nURL=http'],
     ['.mhtml', 'Snapshot-Content-Location: '],
     ['].png', '\x89PNG'],
   ] as const) {
-    const name = names.find((each) => each.endsWith(ending))!;
+    const name = others.find((each) => each.endsWith(ending))!;
     expect(await readFile(path.join(folder, name), 'latin1')).toContain(part);
   }
+  expect(await readFile(path.join(folder, bookmark), 'utf8')).toContain(BOOKMARK);
 }
 
+// The page and its bookmark have the same name.
+const SECOND = `${TITLE} (1).html`;
 const NAMES = [
+  SECOND,
   `${TITLE} [screenshot 127.0.0.1 DAY].png`,
   `${TITLE}.html`,
   `${TITLE}.md`,
   `${TITLE}.mhtml`,
-  `${TITLE}.url`,
 ];
 
 // A folder that is not there yet, in another one that is not there either
@@ -93,7 +98,7 @@ for (const subfolder of ['', 'Clips/New ones']) {
       await save(popup, '#saveWholePageAsHtml');
       const folder = path.join(downloads, subfolder);
       expect(withoutDay(await filesIn(folder))).toEqual(NAMES);
-      await expectContent(folder);
+      await expectContent(folder, SECOND);
 
       await page.goto(site.url('images/shelf.png'));
       const other = await openPopup(context, worker, page);
@@ -122,9 +127,8 @@ for (const subfolder of ['', 'Clips/New ones']) {
       await expect.poll(async () => (await badge(worker)).text).toBe('✓');
       const folder = path.join(downloads, subfolder);
       // The image has no name of its own.
-      const names = [`${TITLE}.html`, `${TITLE}.md`, `${TITLE}.mhtml`, `${TITLE}.png`, `${TITLE}.url`];
-      expect(withoutDay(await filesIn(folder))).toEqual([NAMES[0], ...names]);
-      await expectContent(folder);
+      expect(withoutDay(await filesIn(folder))).toEqual([...NAMES, `${TITLE}.png`]);
+      await expectContent(folder, SECOND);
       expect(await readFile(path.join(folder, `${TITLE}.png`))).toEqual(PNG);
       expect(await filesIn(downloads)).toHaveLength(6);
     });
@@ -150,14 +154,32 @@ for (const subfolder of ['', 'Clips/New ones']) {
       const folder = path.join(downloads, subfolder);
       expect(withoutDay(await filesIn(folder))).toEqual([
         'image-save.png',
-        'page-bookmark.url',
+        'page-bookmark.html',
         'page-complete.mhtml',
         'page-html.html',
         'page-markdown.md',
         'page-screenshot [screenshot 127.0.0.1 DAY].png',
       ]);
-      await expectContent(folder);
+      await expectContent(folder, 'page-bookmark.html');
       expect(await filesIn(downloads)).toHaveLength(6);
+    });
+
+    // Chrome refuses some file names, such as those of the .url files that bookmarks once were.
+    test('a page and a link are saved as bookmarks', async ({ context, worker, downloads }) => {
+      const popup = await openPopup(context, worker, page);
+      await popup.locator('#title').fill('The page');
+      await save(popup, '#saveAsBookmark');
+      await page.bringToFront();
+      const linkUrl = 'https://example.com/a?b=1&c=2';
+      await clickMenu(worker, page, 'link-bookmark', { linkUrl, linkText: 'The link' });
+      const folder = path.join(downloads, subfolder);
+      await expect.poll(() => filesIn(folder)).toEqual(['The link.html', 'The page.html']);
+      const contentOf = (name: string) => readFile(path.join(folder, name), 'utf8');
+      expect(await contentOf('The page.html')).toContain(`<h1 dir="auto"><a href="${page.url()}">`);
+      expect(await contentOf('The link.html')).toContain(
+        '<h1 dir="auto"><a href="https://example.com/a?b=1&amp;c=2">The link</a></h1>',
+      );
+      await expect.poll(async () => (await badge(worker)).text).toBe('✓');
     });
   });
 }
@@ -181,11 +203,11 @@ test.describe('the name of a file', () => {
     const title = '👩‍👩‍👧 News: a/b | "quoted" \u201cand\u201d <more>? 🎉';
     const popup = await openPopup(context, worker, await open(context, site.url('plain.html'), title));
     await expect(popup.locator('#title')).toHaveValue(title);
-    for (const button of ['#saveWholePageAsHtml', '#saveAsMhtml', '#saveAsBookmark']) await save(popup, button);
+    for (const button of ['#saveWholePageAsHtml', '#saveAsBookmark', '#saveAsMhtml']) await save(popup, button);
     const names = await filesIn(path.join(downloads, 'Clips/New'));
-    expect(names.map((name) => path.extname(name))).toEqual(['.html', '.mhtml', '.url']);
+    expect(names.map((name) => path.extname(name))).toEqual(['.html', '.html', '.mhtml']);
     for (const name of names) {
-      expect(name).toMatch(/News.*a.b.*quoted.*and.*more.*🎉\.\w+$/u);
+      expect(name).toMatch(/News.*a.b.*quoted.*and.*more.*🎉( \(1\))?\.\w+$/u);
       expect(name).not.toMatch(/[:|"<>?/]/);
     }
     // It is the one that the user is told.
@@ -205,7 +227,7 @@ test.describe('the name of a file', () => {
     await popup.locator('#tags').fill(`b${'\u0301'.repeat(40)}`);
     await save(popup, '#saveAsBookmark');
     const [name] = await filesIn(downloads);
-    expect(name!.normalize('NFD')).toMatch(/^Zalgo a\u0301{10} end \[b\u0301{10}\]\.url$/);
+    expect(name!.normalize('NFD')).toMatch(/^Zalgo a\u0301{10} end \[b\u0301{10}\]\.html$/);
   });
 
   test('is cut if it is very long', async ({ context, worker, downloads, site }) => {
@@ -214,7 +236,7 @@ test.describe('the name of a file', () => {
     await expect(popup.locator('#title')).toHaveValue(/^Ein langer Titel/);
     for (const button of ['#saveWholePageAsHtml', '#saveAsMhtml', '#saveAsBookmark']) await save(popup, button);
     const names = await filesIn(downloads);
-    expect(names.map((name) => path.extname(name)).sort()).toEqual(['.html', '.mhtml', '.url']);
+    expect(names.map((name) => path.extname(name)).sort()).toEqual(['.html', '.html', '.mhtml']);
     for (const name of names) expect(name).toMatch(/^(Ein langer Titel 🎉 ){5}/u);
   });
 
@@ -267,7 +289,7 @@ test.describe('a file in the way of the subfolder', () => {
     await rm(path.join(downloads, 'Clips'));
     await clickMenu(worker, page, 'page-bookmark');
     await expect.poll(async () => (await badge(worker)).text).toBe('✓');
-    expect(await filesIn(downloads)).toEqual([`Clips/${TITLE}.url`]);
+    expect(await filesIn(downloads)).toEqual([`Clips/${TITLE}.html`]);
   });
 
   test('is the reason in the small window', async ({ context, worker, site }) => {
@@ -289,7 +311,7 @@ test.describe('a file in the way of the subfolder', () => {
     const closed = window.waitForEvent('close');
     await window.locator('#saveConfirmed').click();
     await closed;
-    expect(await filesIn(downloads)).toEqual([`Clips/${TITLE}.url`]);
+    expect(await filesIn(downloads)).toEqual([`Clips/${TITLE}.html`]);
   });
 });
 

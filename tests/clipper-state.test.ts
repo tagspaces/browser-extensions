@@ -445,6 +445,11 @@ describe('canDownload', () => {
     'https://e.com/',
     'https://e.com/a.html',
     'https://e.com/a.tiff',
+    // Chrome lets no extension save these.
+    'https://e.com/a.url',
+    'https://e.com/a.lnk',
+    'https://e.com/a.scf',
+    'https://e.com/a.local',
     'https://e.com/png',
     'https://e.com/a.png/',
     'https://e.com/a?file=b.png',
