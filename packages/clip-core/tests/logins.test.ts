@@ -26,6 +26,7 @@ import {
   toMarkdown,
   withoutLogin,
 } from '../src';
+import { removeLogins } from '../src/logins';
 import type { ClipOptions, PageSource } from '../src';
 
 const LOGIN = 'anna:pa55wort';
@@ -109,6 +110,107 @@ describe('withoutLogin', () => {
   });
 });
 
+describe('removeLogins', () => {
+  const clean = (value: string, name = 'data-x', protocol = 'http:') => {
+    const element = document.createElement('div');
+    element.setAttribute(name, value);
+    const root = document.createElement('div');
+    root.append(element);
+    removeLogins(root, protocol);
+    return element.getAttribute(name);
+  };
+
+  it.each([
+    // One address
+    ["http://n:pa(55)'wort@h/x", 'http://h/x'],
+    ['http://n:p"w@h/x', 'http://h/x'],
+    ['http://n:p w@h/x', 'http://h/x'],
+    ['http://n:p,w;x|y<z@h/x', 'http://h/x'],
+    ['http:n:p@h/x', 'http:h/x'],
+    ['ht\ttp://n:p@h/x', 'http://h/x'],
+    ['http:\\\\n:p@h/x', 'http:\\\\h/x'],
+    ["//n:pa(55)'wort@h/x", '//h/x'],
+    ['https://n@h', 'https://h'],
+    // Several ones
+    ["http://n:pa(55)'wort@h/a 1x, http://n:pa(55)'wort@h/b 2x", 'http://h/a 1x, http://h/b 2x'],
+    ["a.png 1x,http://n:pa(55)'wort@h/b 2x", 'a.png 1x,http://h/b 2x'],
+    ['http://n:p@h,a@b.c', 'http://b.c'],
+    ['http://n@h,a@b.c', 'http://h,a@b.c'],
+    ['http://n:p@h;mailto:a@b.c', 'http://h;mailto:a@b.c'],
+    // In other text
+    ['url(http://n:pa(55)w@h/x) red', 'url(http://h/x) red'],
+    ["url('http://n:pa(5'5)w@h/x') red", "url('http://h/x') red"],
+    ['url(http://n@h/x)', 'url(http://h/x)'],
+    ['url=http://n:p@h', 'url=http://h'],
+    ['[http://n:p@h/a]', '[http://h/a]'],
+    ['a;http://n:p@h', 'a;http://h'],
+    ['a|ftp://n:p@h', 'a|ftp://h'],
+    ['<a href=http://n:p@h>x</a>', '<a href=http://h>x</a>'],
+    ['{"a":"http:\\/\\/n:p@h"}', '{"a":"http:\\/\\/h"}'],
+    ['{"a":"\\/\\/n:p@h"}', '{"a":"\\/\\/h"}'],
+    ['{\\"a\\":\\"http:\\\\\\/\\\\\\/n:p@h\\"}', '{\\"a\\":\\"http:\\\\\\/\\\\\\/h\\"}'],
+    ['{"a":"b http://n:p(w\'@h","m":"a@b.c"}', '{"a":"b http://h","m":"a@b.c"}'],
+  ])('makes %j into %j', (value, expected) => {
+    expect(clean(value)).toBe(expected);
+  });
+
+  it.each([
+    // Mail addresses
+    ...[',', ';', '|', '<br>', ' ', '\n', ', '].map((between) => `http://h${between}a@b.c`),
+    'http://h;mailto:a@b.c',
+    'https://h Write to: a@b.c',
+    'http://localhost:3000 a@b.c',
+    '"http://h","a@b.c"',
+    '{"text":"see http://h","mail":"a@b.c"}',
+    '{"text":"see http://h:80","mail":"a@b.c"}',
+    '["http://h:80","a@b.c"]',
+    "{'text':'http://h','mail':'x:a@b.c'}",
+    "['http://h:80','a@b.c']",
+    // Styles
+    "url(http://h);content:'@'",
+    "url(http://h:80);content:'@'",
+    'url(http://h:80),url(a@2x.png)',
+    // Patterns
+    '{"pattern":"\\\\w+@\\\\w+"}',
+    '\\\\w+@\\\\w+',
+    '//\\w+@x',
+    '^http:\\/\\/\\w+@\\w+$',
+    '//div[@class="x"]',
+    '{"path":"//a[contains(@href, \'x\')]"}',
+    // Others
+    'http:page@2x.html',
+    'https://example.com/@anna 1x, https://example.com/b@2x.png 2x',
+    'sftp://n:p@h',
+    'a://n@h',
+  ])('leaves %j as it is', (value) => {
+    expect(clean(value)).toBe(value);
+  });
+
+  it.each(['usemap', 'aria-details', 'aria-label', 'style'])('looks at %s as well', (name) => {
+    expect(clean('http://n:p@h/#m', name)).toBe('http://h/#m');
+  });
+
+  it('knows a relative address with the protocol of the page', () => {
+    for (const name of ['href', 'action', 'data-src']) {
+      expect(clean('http:page@2x.html', name)).toBe('http:page@2x.html');
+      expect(clean('http:n:p@h', name)).toBe('http:h');
+      expect(clean('http:n@h', name, 'https:')).toBe('http:h');
+    }
+  });
+
+  it.each([
+    'http://', 'http:', '//', '\\', '\\/', ',//', "'http://a", '"//', '(http://', '(//a,', "(//a'",
+    'http://a:', 'http://a@', ' http://a:1', 'mailto:', 'http://mailto:a', '\t', 'http:\\/',
+  ])('reads many %j quickly', (text) => {
+    const start = performance.now();
+    for (const end of ['', '@', '?@']) {
+      clean(text.repeat(100_000) + end);
+      clean(`http://${text.repeat(100_000)}${end}`);
+    }
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
 describe('the address of the page', () => {
   it('is saved without the login', async () => {
     expect((await savedBody('<p>x</p>')).getAttribute('data-sourceurl')).toBe(URL_WITHOUT);
@@ -152,6 +254,25 @@ describe('the address of the page', () => {
   ])('is not looked for in the title %j', (title) => {
     expect(inspectPage(page('', { title })).title).toBe(title);
     expect(toHtmlBookmark({ title, url: '', createdWith: '', clippedAt: '' })).toContain(title);
+  });
+
+  it.each([{ content: 'full' }, { content: 'simplified' }] as const)(
+    'is so as the title that is kept with the head, with %j',
+    async (more) => {
+      const html = `<head><title>${URL_WITH_LOGIN}</title></head><body>${paragraph.repeat(3)}</body>`;
+      const source = page(html, { title: undefined });
+      const all = options({ keepHead: true, ...more });
+      const saved = await toHtml(source, all);
+      expect(saved).toContain(`<title>${URL_WITHOUT}</title>`);
+      expect(saved).not.toMatch(/anna|pa55/);
+      expect(await toMarkdown(source, all)).not.toMatch(/anna|pa55/);
+    },
+  );
+
+  it('is so as the title of an article', async () => {
+    const html = `<body><title>${URL_WITH_LOGIN}</title><article>${paragraph.repeat(3)}</article></body>`;
+    expect(inspectPage(page(html)).title).toBe(URL_WITHOUT);
+    expect(await toMarkdown(page(html), options({ content: 'simplified' }))).not.toMatch(/anna|pa55/);
   });
 
   it('gives no tags', () => {
@@ -247,6 +368,9 @@ describe('addresses in the content', () => {
     '<a href="HTTPS://Example.com:443/a/../%7eb?q=@c&amp;token=abc">x</a>',
     '<a href="https://web.archive.org/web/http://anna:x@e.com/">x</a>',
     '<form action="https://example.com/@anna"></form>',
+    '<a href="http:page@2x.html">x</a>',
+    `<svg><title>${URL_WITH_LOGIN}</title></svg>`,
+    '<p>x</p><style>a::before { content: "\\\\a@b" }</style>',
     '<p style="background: url(https://example.com/@anna/a.png)">x</p>',
     '<p style="background: url(http://example.com); content: \'@\'">x</p>',
     '<p>x</p><style>@media print { a { color: red } } @import "https://example.com/@a.css";</style>',

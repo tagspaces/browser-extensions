@@ -19,6 +19,7 @@
 import { isProbablyReaderable } from '@mozilla/readability';
 import { findArticle } from './article';
 import { buildContentDocument, pageTitle, parseHtml } from './document';
+import { titleWithoutLogin } from './logins';
 import { extractPageTags, geoTagFromUrl } from './page-tags';
 import type { PageInspection, PageSource } from './types';
 
@@ -30,7 +31,7 @@ export function inspectPage(source: PageSource): PageInspection {
   const geoTag = geoTagFromUrl(source.url);
   return {
     readable: isProbablyReaderable(doc),
-    title: articleTitle || pageTitle(source),
+    title: titleWithoutLogin(articleTitle || pageTitle(source)),
     // From the raw page: sanitizing removes the places tags are read from.
     tags: extractPageTags(parseHtml(source.html)),
     ...(geoTag && { geoTag }),

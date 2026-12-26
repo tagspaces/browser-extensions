@@ -28,12 +28,15 @@ import images from './images.json' with { type: 'json' };
 declare const chrome: typeof browser;
 
 // Long enough not to be in the text of a picture by chance
-const [NAME, PASSWORD] = ['annabelle', 'pa55wort'];
+const NAME = 'annabelle';
+// Browsers leave these characters in an address as they are.
+const PASSWORD = 'pa55(wo)(rt!';
 const AUTHORIZATION = `Basic ${Buffer.from(`${NAME}:${PASSWORD}`).toString('base64')}`;
+const PARAGRAPH = `<p>${'Readable words, with commas, in a long sentence. '.repeat(12)}</p>`;
 const SHELF = images['/images/shelf.png'];
 
 /** Where a text has the name or the password in it. -1 if nowhere. */
-const placeIn = (text: string) => text.search(new RegExp(`${NAME}|${PASSWORD}`));
+const placeIn = (text: string) => text.search(new RegExp(`${NAME}|pa55.{0,3}wo`));
 
 /** The host of the server. */
 const test = base.extend<{ host: string }>({
@@ -56,7 +59,17 @@ const test = base.extend<{ host: string }>({
         <form action="${own}/send"><button>Send</button></form>
         <svg width="600" height="400" viewBox="0 0 600 400">
           <a href="${own}/linked"><text y="50">2026</text></a><image href="${own}/part.png"></image>
-        </svg>`);
+        </svg>
+        ${request.url === '/docs/article' ? PARAGRAPH.repeat(3) : ''}
+        <script>
+          for (const { dataset } of document.querySelectorAll('p, img')) {
+            dataset.url = document.URL;
+            dataset.base = document.baseURI;
+            dataset.link = document.links[0].href;
+            dataset.srcset = document.links[0].href + ' 1x, ' + document.links[1].href + ' 2x';
+            dataset.json = JSON.stringify({ url: document.URL, mail: 'info@example.com' });
+          }
+        </script>`);
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -66,7 +79,7 @@ const test = base.extend<{ host: string }>({
   },
 });
 
-for (const path of ['titled', 'untitled'])
+for (const path of ['titled', 'untitled', 'article'])
   test(`the name and the password in an address are in no file (${path})`, async ({
     context,
     worker,
@@ -82,10 +95,13 @@ for (const path of ['titled', 'untitled'])
 
     const targetUrl = `http://${NAME}:${PASSWORD}@${host}/docs/next`;
     for (const request of [
-      { action: 'html', source },
-      { action: 'markdown', source },
+      { action: 'html', content: 'full', source },
+      { action: 'markdown', content: 'full', source },
       { action: 'bookmark', source },
       { action: 'linkBookmark', source: { ...source, targetUrl } },
+      // Without an article, that is the whole page.
+      { action: 'html', content: 'simplified', source },
+      { action: 'markdown', content: 'simplified', source },
     ] as const)
       expect(await sendJob(extensionPage, request)).toMatchObject({ ok: true });
 
@@ -99,12 +115,18 @@ for (const path of ['titled', 'untitled'])
         expect(placeIn(Buffer.from(data!, 'base64').toString('latin1'))).toBe(-1);
     }
 
-    const [html, markdown, bookmark, link] = files.map(({ content }) => content.toString());
+    const [html, markdown, bookmark, link, simplified] = files.map(({ content }) => content.toString());
     const address = `http://${host}/docs/${path}`;
     expect(html).toContain(`data-sourceurl="${address}"`);
     expect(html).toContain(`<a href="http://${host}/docs/next">a link</a>`);
     expect(html).toContain(`<form action="http://${host}/send">`);
     expect(html!.split(`<img src="data:image/png;base64,${SHELF}"`)).toHaveLength(3);
+    for (const saved of [html, simplified]) {
+      expect(saved).toContain(`data-url="${address}"`);
+      expect(saved).toContain(`data-srcset="http://${host}/docs/next 1x, http://${host}/other 2x"`);
+      expect(saved).toContain(`{&quot;url&quot;:&quot;${address}&quot;,&quot;mail&quot;:&quot;info@example.com&quot;}`);
+    }
+    expect(simplified!.includes('<form')).toBe(path !== 'article');
     expect(markdown).toContain(`url: "${address}"\n`);
     expect(markdown).toContain(`[another](http://${host}/other)`);
     expect(markdown).toContain(`![Shelf](data:image/png;base64,${SHELF})`);

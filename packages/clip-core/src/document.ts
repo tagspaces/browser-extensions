@@ -54,7 +54,7 @@ export function buildContentDocument(
   if (!selection && (content === 'auto' || content === 'simplified')) {
     const article = findArticle(doc, base);
     if (article) {
-      const title = article.title || pageTitle(source).trim();
+      const title = titleWithoutLogin(article.title) || pageTitle(source).trim();
       addLeftOut(doc, article, title, base);
       doc.body.innerHTML = sanitize(article.root.innerHTML);
       // Readability can bring back a <source srcset>.
@@ -149,7 +149,7 @@ function tidyAddresses(doc: Document, base: string): void {
     img.setAttribute('srcset', absoluteSrcset(img.getAttribute('srcset')!, resolve));
   });
   doc.querySelectorAll('source').forEach((el) => el.setAttribute('srcset', ''));
-  removeLogins(doc);
+  removeLogins(doc, new URL(base).protocol);
 }
 
 // Leaves alone what is absolute already, points into this page or is not an address.
