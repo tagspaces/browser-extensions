@@ -29,6 +29,10 @@ const ICONS = {
 // Where `npm run package` puts its files, seen from here
 const PACKAGES = '../builds';
 
+// Chrome only knows these languages without the country. The folders have the names that
+// Transifex uses, so the build has them under both.
+const SHORT_NAMES = { da_DK: 'da', id_ID: 'id', nl_NL: 'nl', sk_SK: 'sk' };
+
 // The libraries in the build, and where their licenses are. That of the icons is in public/.
 const LICENSES = {
   dompurify: 'dompurify/LICENSE',
@@ -127,6 +131,11 @@ export default defineConfig({
         recursive: true,
         filter: (source) => !path.basename(source).startsWith('.'),
       });
+      for (const [folder, name] of Object.entries(SHORT_NAMES))
+        await cp(
+          path.join('_locales', folder, 'messages.json'),
+          path.join(wxt.config.outDir, '_locales', name, 'messages.json'),
+        );
       await cp('LICENSE', path.join(wxt.config.outDir, 'LICENSE'));
       for (const [library, license] of Object.entries(LICENSES))
         await cp(

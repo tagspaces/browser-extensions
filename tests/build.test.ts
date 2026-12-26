@@ -49,8 +49,17 @@ describe.each(['chrome', 'firefox', 'safari'])('%s build', (target) => {
     expect(manifest(target).options_ui).toEqual({ page: 'options.html', open_in_tab: true }));
   it('has the translated toolbar title', () =>
     expect(manifest(target).action.default_title).toBe('__MSG_appLauncher__'));
-  it('ships all 35 languages', () =>
-    expect(readdirSync(`build/${target}/_locales`)).toHaveLength(35));
+  it('ships all 35 languages, four of them under two names', () =>
+    expect(readdirSync(`build/${target}/_locales`)).toHaveLength(39));
+  it.each([
+    ['da', 'da_DK'],
+    ['id', 'id_ID'],
+    ['nl', 'nl_NL'],
+    ['sk', 'sk_SK'],
+  ])('has the language %s under the name that Chrome knows', (name, folder) =>
+    expect(readFileSync(`build/${target}/_locales/${name}/messages.json`, 'utf8')).toBe(
+      readFileSync(`_locales/${folder}/messages.json`, 'utf8'),
+    ));
   it('has exactly the agreed permissions', () =>
     expect([...manifest(target).permissions].sort()).toEqual(PERMISSIONS[target]));
   it('has exactly the agreed site access', () =>

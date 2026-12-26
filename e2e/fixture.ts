@@ -21,7 +21,14 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { test as base, chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import {
+  test as base,
+  chromium,
+  type BrowserContext,
+  type LaunchOptions,
+  type Page,
+  type Worker,
+} from '@playwright/test';
 import images from './images.json' with { type: 'json' };
 import { recordDownloads, showButton } from './helpers';
 
@@ -51,7 +58,11 @@ interface Fixtures {
 }
 
 /** Starts a browser with the extension. The caller has to close it. */
-export function openBrowser(profile: string, scale = 1): Promise<BrowserContext> {
+export function openBrowser(
+  profile: string,
+  scale = 1,
+  options: LaunchOptions = {},
+): Promise<BrowserContext> {
   if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
   return chromium.launchPersistentContext(profile, {
     channel: 'chromium',
@@ -64,6 +75,7 @@ export function openBrowser(profile: string, scale = 1): Promise<BrowserContext>
       `--load-extension=${EXTENSION}`,
       `--force-device-scale-factor=${scale}`,
     ],
+    ...options,
   });
 }
 
