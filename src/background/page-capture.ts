@@ -163,5 +163,6 @@ export function preparePage() {
     screen,
     height: Math.max(screen, ...scrolled.map((element) => element?.scrollHeight ?? 0)),
     dpr: devicePixelRatio,
+    innerWidth,
   };
 }

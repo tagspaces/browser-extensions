@@ -165,15 +165,17 @@ export function captureFullPage(
       // Reading the error keeps the browser from logging it when the page goes away.
       port.onDisconnect.addListener(() => void browser.runtime.lastError);
       const { width, height, screen, dpr } = size;
-      // The screen's height is rounded, and with some zoom levels it is a bit less.
-      const distance = screen - (Number.isInteger(dpr) ? 0 : 1);
+      // The screen's height is rounded, and with some zoom levels it is a bit less. In
+      // Firefox, only the first picture shows for sure whether this is one of them.
+      const isExact = Number.isInteger(dpr) && import.meta.env.BROWSER !== 'firefox';
+      const distance = screen - (isExact ? 0 : 1);
       if (1 + Math.ceil((height - screen) / distance) > MAX_SCREENS)
         throw new ClipError('tooLarge');
-      id = await workspace.beginStitch({ width, height, dpr });
-      await captureScreens(page, { height, screen, distance }, (picture, y) =>
-        workspace.addTile(id!, picture, y),
-      );
-      return id;
+      await captureScreens(page, { height, screen, distance }, async (picture, y) => {
+        id ??= await workspace.beginStitch({ width, height, dpr: ratioOf(picture, size) });
+        await workspace.addTile(id, picture, y);
+      });
+      return id!;
     } catch (error) {
       if (id) await workspace.release(id).catch(() => {});
       throw await (page ? page.reasonFor(error) : reasonFor(error, tabId, url));
@@ -183,6 +185,20 @@ export function captureFullPage(
       port?.disconnect();
     }
   });
+}
+
+/**
+ * How many pixels of a picture make a CSS pixel. To protect its users from being recognized
+ * (`privacy.resistFingerprinting`), Firefox tells pages a false number. The width of a picture
+ * shows the true one, up to rounding: in Firefox, it is 60 divided by a whole number.
+ */
+function ratioOf(picture: string, page: { dpr: number; innerWidth: number }): number {
+  if (import.meta.env.BROWSER !== 'firefox') return page.dpr;
+  // A PNG has its width in the bytes 16 to 19.
+  const start = picture.indexOf(',') + 1;
+  const bytes = atob(picture.slice(start, start + 28));
+  const width = [16, 17, 18, 19].reduce((sum, at) => sum * 256 + bytes.charCodeAt(at), 0);
+  return 60 / Math.round((60 * page.innerWidth) / width);
 }
 
 type FollowedPage = ReturnType<typeof followPage>;

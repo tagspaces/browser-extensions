@@ -174,6 +174,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -404,14 +405,36 @@ describe('the whole page', () => {
 
   it('that would take minutes is refused before capturing anything', async () => {
     layout.view = 200;
-    layout.height = 200 * 250;
+    layout.height = 200 * 250 + 1;
     const parts = workspace();
     parts.beginStitch.mockRejectedValue(new Error('Asked for'));
-    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
-    layout.height++;
     expect(await hurry(codeOf(fullPage(parts)))).toBe('tooLarge');
-    expect(parts.beginStitch).toHaveBeenCalledTimes(1);
     expect(captureTab()).not.toHaveBeenCalled();
+    layout.height--;
+    expect(await hurry(codeOf(fullPage(parts)))).toBe('captureFailed');
+    expect(parts.beginStitch).toHaveBeenCalledTimes(1);
+  });
+
+  // With privacy.resistFingerprinting, Firefox tells pages 2 times the zoom.
+  it.each([
+    ['on a normal screen', 1000, 2, 1],
+    ['on a large one', 1500, 2, 1.5],
+    ['zoomed, where the width is rounded', 1090, 2.2222222222222223, 60 / 55],
+    ['if Firefox tells the truth', 1333, 60 / 45, 60 / 45],
+  ])('has the size that its pictures have in Firefox (%s)', async (_where, width, dpr, ratio) => {
+    vi.stubEnv('BROWSER', 'firefox');
+    vi.stubGlobal('innerWidth', 1000);
+    // The scroll bar takes some of it.
+    Object.assign(layout, { width: 985, dpr });
+    const header = Buffer.alloc(33);
+    header.write('\x89PNG\r\n\x1a\n', 'latin1');
+    header.writeUInt32BE(width, 16);
+    captureTab().mockResolvedValue(`data:image/png;base64,${header.toString('base64')}`);
+    const parts = workspace();
+    await hurry(fullPage(parts));
+    expect(parts.beginStitch.mock.calls).toEqual([[{ width: 985, height: 1700, dpr: ratio }]]);
+    // They overlap, as nobody knows yet whether that is a whole number.
+    expect(parts.addTile.mock.calls.map(([, , y]) => y)).toEqual([0, 499, 998, 1200]);
   });
 
   it('is refused if the workspace finds it too large', async () => {
@@ -419,7 +442,7 @@ describe('the whole page', () => {
     const { ClipError: Failure } = await import('../src/shared/types');
     parts.beginStitch.mockRejectedValue(new Failure('tooLarge'));
     expect(await hurry(codeOf(fullPage(parts)))).toBe('tooLarge');
-    expect(captureTab()).not.toHaveBeenCalled();
+    expect(captureTab()).toHaveBeenCalledTimes(1);
     pageIsRestored();
   });
 
