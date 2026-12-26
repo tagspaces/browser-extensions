@@ -17,6 +17,8 @@
  */
 
 import { readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
@@ -288,5 +290,47 @@ test.describe('a file in the way of the subfolder', () => {
     await window.locator('#saveConfirmed').click();
     await closed;
     expect(await filesIn(downloads)).toEqual([`Clips/${TITLE}.url`]);
+  });
+});
+
+test.describe('a file from the web that comes slowly', () => {
+  let address: string;
+  let stop: () => Promise<unknown>;
+  test.beforeEach(async () => {
+    let asked = 0;
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      // The tab gets all of it, the download only the beginning.
+      if (++asked === 1) response.end(PNG);
+      else response.write(Buffer.alloc(100_000));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/film.png`;
+    stop = () => {
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    };
+  });
+  test.afterEach(() => stop());
+
+  test('can be paused and then cancelled, without a message', async ({ context, worker, downloads }) => {
+    const page = await context.newPage();
+    await page.goto(address);
+    const popup = await openPopup(context, worker, page);
+    await popup.locator('#downloadFile').click();
+    const newest = () =>
+      worker.evaluate(async () => (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }))[0]);
+    await expect.poll(async () => (await newest())?.bytesReceived).toBe(100_000);
+    const { id } = (await newest())!;
+    await worker.evaluate((id) => chrome.downloads.pause(id), id);
+    await expect(popup.locator('#downloadFile')).toHaveClass(/is-saving/);
+    await worker.evaluate((id) => chrome.downloads.cancel(id), id);
+    // Chrome still calls it paused.
+    expect(await newest()).toMatchObject({ state: 'interrupted', paused: true, error: 'USER_CANCELED' });
+    // Sooner than the 5 seconds after which a file counts as saved
+    await expect(popup.locator('#downloadFile')).not.toHaveClass(/is-saving/, { timeout: 2_000 });
+    await expect(popup.locator('#status')).toHaveText('');
+    expect((await badge(worker)).text).toBe('');
+    expect(await filesIn(downloads)).toEqual([]);
   });
 });

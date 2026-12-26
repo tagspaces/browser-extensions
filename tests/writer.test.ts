@@ -40,8 +40,10 @@ interface Item {
 function fakeDownloads() {
   const items = new Map<number, Item>();
   let listeners: ((delta: object) => void)[] = [];
+  let eraseListeners: ((id: number) => void)[] = [];
+  let lastId = 0;
   const download = vi.fn(async (options: { url: string }) => {
-    const id = items.size + 1;
+    const id = ++lastId;
     items.set(id, { id, url: options.url, state: 'in_progress', filename: '/Downloads/Name' });
     return id;
   });
@@ -53,15 +55,29 @@ function fakeDownloads() {
   const end = (id: number, state: Item['state'], error?: string) =>
     change(id, { state, ...(error && { error }) });
   /** Takes it out of the list, as other extensions do as soon as it has ended. */
-  const remove = (id: number) => void items.delete(id);
+  const remove = (id: number) => {
+    items.delete(id);
+    for (const listener of eraseListeners) listener(id);
+  };
+  /** The items as they are at the moment of the question. */
+  const search = vi.fn(async (query: { id?: number; url?: string }) =>
+    [...items.values()]
+      .filter(({ id, url }) => id === (query.id ?? id) && url === (query.url ?? url))
+      .map((item) => ({ ...item })),
+  );
   Object.assign(fakeBrowser, {
     downloads: {
       download,
-      search: async ({ id }: { id: number }) => (items.has(id) ? [items.get(id)] : []),
+      search,
       onChanged: { addListener: (listener: (delta: object) => void) => listeners.push(listener) },
+      onErased: { addListener: (listener: (id: number) => void) => eraseListeners.push(listener) },
     },
   });
-  return { download, change, end, remove, stopBackground: () => (listeners = []) };
+  const stopBackground = () => {
+    listeners = [];
+    eraseListeners = [];
+  };
+  return { download, search, change, end, remove, stopBackground };
 }
 
 function start() {
@@ -85,6 +101,7 @@ afterEach(() => {
 });
 
 const started = () => vi.waitFor(() => expect(downloads.download).toHaveBeenCalled());
+const aMoment = () => new Promise((resolve) => setTimeout(resolve, 5));
 const nothingRecorded = async () => expect(await browser.storage.session.get()).toEqual({});
 
 describe('writeFile', () => {
@@ -198,7 +215,25 @@ describe('writeFile', () => {
     expect(await saving).toBe(outcome);
   });
 
+  it.each([
+    ['USER_CANCELED', 'cancelled'],
+    ['NETWORK_FAILED', 'saveFailed'],
+  ])('notices that a paused one ends in Chrome, which calls it paused then too: %s', async (error, outcome) => {
+    const { writer, release } = start();
+    const saving = writer
+      .writeFile(FILE, 'Name.html', PLAIN)
+      .catch(({ code }: ClipError) => code);
+    await started();
+    downloads.change(1, { paused: true });
+    await aMoment();
+    expect(release).not.toHaveBeenCalled();
+    downloads.change(1, { state: 'interrupted', error });
+    expect(await saving).toBe(outcome);
+    expect(release.mock.calls).toEqual([['file-1']]);
+  });
+
   it('is not saved while the user has paused it in Firefox', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
     const { writer, release } = start();
     const saving = writer.writeFile(FILE, 'Name.html', PLAIN);
     await started();
@@ -209,6 +244,86 @@ describe('writeFile', () => {
     downloads.change(1, { state: 'in_progress', paused: false, error: undefined });
     downloads.end(1, 'complete');
     expect(await saving).toBe('saved');
+  });
+
+  describe('that is taken out of the list', () => {
+    it.each([
+      ['while it is running', []],
+      ['while it is paused in Chrome', [{ paused: true }]],
+      ['while it is paused in Firefox', [{ state: 'interrupted', paused: true }, { error: 'USER_CANCELED' }]],
+      ['before Firefox has said why it stopped', [{ state: 'interrupted' }]],
+    ] as const)('is cancelled %s', async (when, changes) => {
+      vi.stubEnv('BROWSER', when.includes('Firefox') ? 'firefox' : 'chrome');
+      const { writer, release } = start();
+      const saving = writer.writeFile(FILE, 'Name.html', PLAIN);
+      await started();
+      await aMoment();
+      for (const change of changes) downloads.change(1, change);
+      await aMoment();
+      expect(release).not.toHaveBeenCalled();
+      downloads.remove(1);
+      expect(await saving).toBe('cancelled');
+      expect(release.mock.calls).toEqual([['file-1']]);
+      await nothingRecorded();
+    });
+
+    it('is not cancelled by the removal of another one', async () => {
+      const { writer } = start();
+      await downloads.download({ url: 'https://e.com/x.zip' });
+      const saving = writer.writeFile(FILE, 'Name.html', PLAIN);
+      await vi.waitFor(() => expect(downloads.download).toHaveBeenCalledTimes(2));
+      downloads.remove(1);
+      await aMoment();
+      downloads.end(2, 'complete');
+      expect(await saving).toBe('saved');
+    });
+
+    // The browser's answer to the first question comes late, and knows nothing of the end yet.
+    it.each([
+      ['complete', undefined, 'saved'],
+      ['interrupted', 'NETWORK_FAILED', 'saveFailed'],
+      ['interrupted', 'USER_CANCELED', 'cancelled'],
+    ] as const)('keeps an end that came just before: %s, %s', async (state, error, outcome) => {
+      for (const found of [true, false]) {
+        const { writer } = start();
+        const search = downloads.search.getMockImplementation()!;
+        let answer = () => {};
+        downloads.search.mockImplementationOnce(async (query) => {
+          const items = await search(query);
+          await new Promise<void>((resolve) => (answer = resolve));
+          return found ? items : [];
+        });
+        const saving = writer
+          .writeFile(FILE, 'Name.html', PLAIN)
+          .catch(({ code }: ClipError) => code);
+        await vi.waitFor(() => expect(downloads.search).toHaveBeenCalled());
+        await aMoment();
+        const id = downloads.download.mock.calls.length;
+        downloads.end(id, state, error);
+        downloads.remove(id);
+        answer();
+        expect(await saving).toBe(outcome);
+        downloads.search.mockClear();
+      }
+    });
+
+    it.each(['before anybody could wait for it', 'during the first look'])('is saved if that was %s', async (when) => {
+      const { writer, release } = start();
+      if (when.startsWith('before'))
+        downloads.download.mockImplementationOnce(async (options) => {
+          const id = await downloads.download(options);
+          downloads.end(id, 'complete');
+          downloads.remove(id);
+          return id;
+        });
+      else
+        downloads.search.mockImplementationOnce(async () => {
+          downloads.remove(1);
+          return [];
+        });
+      expect(await writer.writeFile(FILE, 'Name.html', PLAIN)).toBe('saved');
+      expect(release.mock.calls).toEqual([['file-1']]);
+    });
   });
 
   it('keeps two downloads apart', async () => {
@@ -305,10 +420,50 @@ describe('after the background was restarted while saving', () => {
     await nothingRecorded();
   });
 
+  it.each([
+    ['running', undefined],
+    ['complete', 'complete'],
+  ] as const)('releases the content of a download that is removed while %s', async (_how, state) => {
+    const before = start();
+    void before.writer.writeFile(FILE, 'Name.html', PLAIN);
+    await started();
+    await aMoment();
+    downloads.stopBackground();
+    const { release, closeWorkspaceIfIdle } = start();
+    // It is out of the list before anybody can look.
+    if (state) downloads.search.mockImplementation(async () => []);
+    if (state) downloads.end(1, state);
+    downloads.remove(1);
+    await vi.waitFor(() => expect(closeWorkspaceIfIdle).toHaveBeenCalled());
+    expect(release.mock.calls).toEqual([['file-1']]);
+    await nothingRecorded();
+  });
+
+  it('keeps what is still needed when another download ends or is removed', async () => {
+    const before = start();
+    void before.writer.writeFile(FILE, 'Name.html', PLAIN);
+    await started();
+    await aMoment();
+    downloads.stopBackground();
+    const { writer, release } = start();
+    // Its download has not begun yet.
+    downloads.download.mockImplementationOnce(() => new Promise(() => {}));
+    void writer.writeFile({ ...FILE, id: 'file-2', url: 'blob:x/2' }, 'Two.html', PLAIN);
+    const others = { lastError: { error: 'saveFailed' }, 'blob:x/1': 'file-1', 'blob:x/2': 'file-2' };
+    await browser.storage.session.set({ lastError: others.lastError });
+    for (const id of [2, 3]) await downloads.download({ url: `https://e.com/${id}.zip` });
+    downloads.end(2, 'complete');
+    downloads.remove(3);
+    await aMoment();
+    expect(release).not.toHaveBeenCalled();
+    expect(await browser.storage.session.get()).toEqual(others);
+  });
+
   it('ignores the downloads of others', async () => {
     const { release, closeWorkspaceIfIdle } = start();
     await downloads.download({ url: 'https://e.com/x.zip' });
     downloads.end(1, 'complete');
+    downloads.remove(1);
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(release).not.toHaveBeenCalled();
     expect(closeWorkspaceIfIdle).not.toHaveBeenCalled();
@@ -371,6 +526,16 @@ describe('writeUrl', () => {
       await vi.advanceTimersByTimeAsync(10);
     });
 
+    it('is cancelled in Chrome if it is paused first', async () => {
+      const { result } = await startLong();
+      downloads.change(1, { paused: true });
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(result.outcome).toBeUndefined();
+      downloads.end(1, 'interrupted', 'USER_CANCELED');
+      await vi.advanceTimersByTimeAsync(5);
+      expect(result.outcome).toBe('cancelled');
+    });
+
     // What Firefox reports, one after the other
     const PAUSED = [{ state: 'interrupted', paused: true }, { error: 'USER_CANCELED' }] as const;
 
@@ -378,6 +543,7 @@ describe('writeUrl', () => {
       ['with a part of the file', [...PAUSED, { paused: false }]],
       ['before anything has come', [{ state: 'interrupted' }, { error: 'USER_CANCELED' }]],
     ] as const)('can be cancelled in Firefox %s', async (_when, changes) => {
+      vi.stubEnv('BROWSER', 'firefox');
       const { result } = await startLong();
       for (const change of changes) {
         expect(result.outcome).toBeUndefined();
@@ -387,7 +553,8 @@ describe('writeUrl', () => {
       expect(result.outcome).toBe('cancelled');
     });
 
-    it('can be paused, which is no end', async () => {
+    it('can be paused in Firefox, which is no end', async () => {
+      vi.stubEnv('BROWSER', 'firefox');
       const { result } = await startLong();
       for (const change of PAUSED) downloads.change(1, change);
       await vi.advanceTimersByTimeAsync(4_900);
@@ -396,7 +563,8 @@ describe('writeUrl', () => {
       expect(result.outcome).toBe('saved');
     });
 
-    it('can fail or be complete after a pause', async () => {
+    it('can fail or be complete after a pause in Firefox', async () => {
+      vi.stubEnv('BROWSER', 'firefox');
       for (const [last, outcome] of [
         [{ state: 'complete' }, 'saved'],
         [{ state: 'interrupted', error: 'NETWORK_FAILED' }, 'saveFailed (NETWORK_FAILED)'],
@@ -423,9 +591,14 @@ describe('writeUrl', () => {
       expect(result.outcome).toBe('saveFailed (interrupted)');
     });
 
-    it('is given its time only once the user has chosen a place, if the browser asks', async () => {
-      const { result } = await startLong(PLAIN, { filename: '' });
+    it.each([
+      ['the browser asks', PLAIN],
+    ])('is given its time only once the user has chosen a place, if %s', async (_who, options) => {
+      const { writer, result } = await startLong(options, { filename: '' });
+      const other = writer.writeFile(FILE, 'Other.html', PLAIN);
       await vi.advanceTimersByTimeAsync(60_000);
+      downloads.end(2, 'complete');
+      expect(await other).toBe('saved');
       expect(result.outcome).toBeUndefined();
       downloads.change(1, { filename: '/Downloads/Film.mp4' });
       await vi.advanceTimersByTimeAsync(4_900);
@@ -434,20 +607,20 @@ describe('writeUrl', () => {
       expect(result.outcome).toBe('saved');
     });
 
-    it.each([
-      ['cancelled', 'cancelled'],
-      ['complete', 'saved'],
-    ])('has no limit if the extension asks, and others are saved meanwhile (%s)', async (how, outcome) => {
-      const { writer, result } = await startLong({ ...PLAIN, ask: true });
-      const other = writer.writeFile(FILE, 'Other.html', PLAIN);
+    it('can be cancelled while the user is asked for a place', async () => {
+      const { result } = await startLong({ ...PLAIN, ask: true }, { filename: '' });
       await vi.advanceTimersByTimeAsync(60_000);
-      downloads.end(2, 'complete');
-      expect(await other).toBe('saved');
-      expect(result.outcome).toBeUndefined();
-      if (how === 'complete') downloads.end(1, 'complete');
-      else downloads.end(1, 'interrupted', 'USER_CANCELED');
+      downloads.end(1, 'interrupted', 'USER_CANCELED');
       await vi.advanceTimersByTimeAsync(5);
-      expect(result.outcome).toBe(outcome);
+      expect(result.outcome).toBe('cancelled');
+    });
+
+    it('has no limit if it is a local file', async () => {
+      const { writer } = start();
+      const settled = vi.fn();
+      void writer.writeUrl('file:///a/b.png', 'b.png', { ...PLAIN, ask: true }).then(settled);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(settled).not.toHaveBeenCalled();
     });
   });
 

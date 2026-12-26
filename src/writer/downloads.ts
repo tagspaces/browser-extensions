@@ -30,11 +30,17 @@ const REASON_WITHIN = 1_000;
 interface Progress {
   state?: string;
   error?: string;
-  /** In Firefox, one that is paused is interrupted as well, as if the user had cancelled it. */
+  /** Chrome leaves this set if one that is paused fails or is cancelled. */
   paused?: boolean;
   /** Empty as long as the browser asks where to save. */
   filename?: string;
 }
+
+/** One that is taken out of the list before its end will never have one. */
+const REMOVED: Progress = { state: 'interrupted', error: 'USER_CANCELED' };
+
+/** In Firefox, a paused download is interrupted as well, as if the user had cancelled it. */
+const isOnlyPaused = ({ paused }: Progress) => paused && import.meta.env.BROWSER === 'firefox';
 
 /**
  * Saves with the browser's download function. The browser goes on with a
@@ -46,26 +52,39 @@ export function createDownloadsWriter(parts: {
   closeWorkspaceIfIdle(): Promise<void>;
 }): Writer {
   /** Downloads this background waits for, by their ID. */
-  const waiting = new Map<number, (change: Progress) => void>();
-  /** The addresses of the files this background is saving. */
+  const waiting = new Map<number, { change(news: Progress): void; removed(): void }>();
+  /** The addresses of the files this background is saving, or has freed for an earlier one. */
   const saving = new Set<string>();
 
   // Safari has no downloads. Everything else still has to work there.
-  browser.downloads?.onChanged.addListener(({ id, state, error }) => {
-    const tell = waiting.get(id);
-    if (tell) tell({ state: state?.current, error: error?.current });
-    else if (state?.current && state.current !== 'in_progress')
-      void cleanUpAfterRestart(id).catch(logFailedCleanUp);
+  browser.downloads?.onChanged.addListener(({ id, ...changes }) => {
+    const news: Progress = Object.fromEntries(
+      Object.entries(changes).map(([key, { current }]) => [key, current ?? undefined]),
+    );
+    const download = waiting.get(id);
+    if (download) download.change(news);
+    else if (news.state && news.state !== 'in_progress')
+      void cleanUpAfterRestart().catch(logFailedCleanUp);
+  });
+  // From the list of downloads, by the user or by another extension
+  browser.downloads?.onErased.addListener((id) => {
+    const download = waiting.get(id);
+    if (download) download.removed();
+    else void cleanUpAfterRestart().catch(logFailedCleanUp);
   });
 
-  async function cleanUpAfterRestart(downloadId: number): Promise<void> {
-    const [item] = await browser.downloads.search({ id: downloadId });
-    // Someone else's download, or one of ours whose ID is not known yet
-    if (!item || saving.has(item.url)) return;
-    const { [item.url]: contentId } = await browser.storage.session.get(item.url);
-    if (typeof contentId !== 'string') return;
-    await cleanUp(item.url, contentId);
-    await parts.closeWorkspaceIfIdle();
+  /** Frees what an earlier background was saving, unless its download is still running. */
+  async function cleanUpAfterRestart(): Promise<void> {
+    let cleaned = false;
+    for (const [url, contentId] of Object.entries(await browser.storage.session.get())) {
+      if (!url.startsWith('blob:') || saving.has(url)) continue;
+      const [item] = await browser.downloads.search({ url });
+      if (item?.state === 'in_progress' || saving.has(url)) continue;
+      saving.add(url);
+      await cleanUp(url, contentId as string);
+      cleaned = true;
+    }
+    if (cleaned) await parts.closeWorkspaceIfIdle();
   }
 
   async function cleanUp(url: string, contentId: string): Promise<void> {
@@ -76,31 +95,35 @@ export function createDownloadsWriter(parts: {
   /** Fails if the download does. After `limit`, it goes on without anybody waiting for it. */
   async function waitForEnd(id: number, limit?: number): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let secondLook: ReturnType<typeof setTimeout> | undefined;
+    let noReason: ReturnType<typeof setTimeout> | undefined;
     try {
       const { state, error } = await new Promise<Progress>((resolve, reject) => {
-        const look = async (change: Progress = {}, isLast = false) => {
-          const [item] = await browser.downloads.search({ id });
-          // Other extensions may have taken it out of the list already.
-          const now: Progress = item ?? change;
+        let known: Progress | undefined;
+        const change = (news: Progress) => {
+          const now = (known = { ...known, ...news });
           if (limit && now.filename) timer ??= setTimeout(() => resolve({}), limit);
+          clearTimeout(noReason);
           if (now.state === 'complete') resolve(now);
-          if (now.state !== 'interrupted' || now.paused) return;
-          if (now.error || isLast) resolve(now);
-          else
-            secondLook ??= setTimeout(() => {
-              secondLook = undefined;
-              look(change, true).catch(reject);
-            }, REASON_WITHIN);
+          if (now.state !== 'interrupted' || isOnlyPaused(now)) return;
+          if (now.error) resolve(now);
+          else noReason = setTimeout(() => resolve(now), REASON_WITHIN);
         };
-        waiting.set(id, (change) => void look(change).catch(reject));
         // It may have ended before its ID was known here.
-        look().catch(reject);
+        const firstLook = browser.downloads.search({ id }).then(([item]) => {
+          // What came meanwhile is newer.
+          if (item) change({ ...item, ...known });
+          // Another extension has taken it out of the list as soon as it was complete.
+          else if (!known) resolve({});
+        });
+        firstLook.catch(reject);
+        // Nothing changes any more if it had ended before.
+        const removed = () => void firstLook.then(() => resolve(REMOVED), reject);
+        waiting.set(id, { change, removed });
       });
       if (state === 'interrupted') throw new Error(error ?? state);
     } finally {
       clearTimeout(timer);
-      clearTimeout(secondLook);
+      clearTimeout(noReason);
       waiting.delete(id);
     }
   }

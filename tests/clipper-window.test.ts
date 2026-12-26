@@ -94,6 +94,7 @@ beforeEach(async () => {
   vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => true) as never);
   // Everything that saves listens to it.
   vi.spyOn(browser.downloads.onChanged, 'addListener').mockImplementation(() => {});
+  vi.spyOn(browser.downloads.onErased, 'addListener').mockImplementation(() => {});
   vi.spyOn(browser.runtime, 'getPlatformInfo').mockImplementation((async () => ({})) as never);
   vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation((async () => {
     events.push('capture');
