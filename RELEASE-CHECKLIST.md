@@ -122,8 +122,11 @@ Every line starts like this: the icon is pinned, the extension has access to all
 - [ ] Every item of the right-click menu, with a real right-click, saves the right file
 - [ ] Turn the extension off and on again with its switch at `chrome://extensions`: on a website, the right-click menu still has all items
 - [ ] Turn on "Always ask where to save" in the settings and save a page. The system's window opens with the right name, and the file is where it was saved
+- [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
 - [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
 - [ ] Unpin the icon, and take away the access to websites: `chrome://extensions`, "Details", "Site access", "On click". Open `/other`, right-click the picture and choose "Save image". A small window opens and says "The extension has no access to this website." Set "Site access" to "On all sites" again, and pin the icon again
+- [ ] Set "Site access" to "On click" in the same way and open `/other`. Above the preview, the popup says "Without access to this website, its images can't be included in the file." "Save editable page" saves the page, with only a link to the picture. Press "Allow access" and agree, and open the popup again if it has closed: the text is gone, and the picture is in the file now. Check that "Site access" is "On all sites" again
+- [ ] Open two pages next to each other in Chrome's split view (right-click a link, then "Open link in split view"). Click into the left page: "Take Screenshot" and "Full-Page Screenshot" each save a picture of that page alone. Do the same with the right page
 - [ ] `/large`: "Save editable page" and "Save complete page" each save a file of about 155 MB that opens with all pictures
 - [ ] `/tall`, "Full-Page Screenshot": takes about a minute. On a normal screen, the picture is 60,000 pixels high and has all numbers up to 59000. On a high-resolution screen such as Retina, the popup says "The page is too large to save this way.", because the picture would have more than 65,535 pixels
 
@@ -143,6 +146,7 @@ Every line starts like this: the button is pinned, the extension has access to a
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu saves the right file
 - [ ] Turn on "Always ask where to save" in the settings and save a page as HTML. The system's window opens with the right name, and the file is where it was saved
+- [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
 - [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
 - [ ] "Save complete page" in the popup: the browser suggests the title of the page with `.pdf`, the popup stays open, and the PDF shows the page
 - [ ] "Save complete page" in the right-click menu: the PDF shows the page
