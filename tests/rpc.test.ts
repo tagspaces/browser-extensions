@@ -140,6 +140,30 @@ it('takes files there and back without a text of the whole file', async () => {
   expect(await workspace.isIdle()).toBe(true);
 }, 30_000);
 
+it.each(['putFile', 'joinFiles'] as const)(
+  'frees the parts of a file at once if it cannot be handed over (%s)',
+  async (method) => {
+    const workspace = createWorkspace({ fetch: vi.fn(), now: () => new Date() });
+    const original = workspace[method] as (...args: unknown[]) => Promise<never>;
+    let calls = 0;
+    vi.spyOn(workspace, method).mockImplementation(async (...args: unknown[]) => {
+      // The third part, or the end
+      if (++calls === (method === 'putFile' ? 3 : 1)) throw new Error('No room');
+      return original(...args);
+    });
+    // What was the matter counts, not what goes wrong after that.
+    const free = workspace.release;
+    const release = vi.spyOn(workspace, 'release').mockImplementationOnce(async (id) => {
+      await free(id);
+      throw new Error('Not there');
+    });
+    const file = { parts: ['QUJD', 'REVG', 'R0hJ'], mime: 'image/png', extension: 'png' };
+    await expect(storeFile(workspace, file)).rejects.toThrow('No room');
+    expect(release).toHaveBeenCalledTimes(method === 'putFile' ? 2 : 3);
+    expect(await workspace.isIdle()).toBe(true);
+  },
+);
+
 /** Sends only the first of two pieces, as a popup does that is closed too early. */
 async function sendHalf(hidden: ReturnType<typeof hiddenPage>) {
   await hidden.open();

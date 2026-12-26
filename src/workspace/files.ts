@@ -37,8 +37,14 @@ export async function storeFile(
   if (parts.length === 1)
     return workspace.putFile({ base64: parts[0]!, mime, extension, ...options });
   const ids: string[] = [];
-  for (const base64 of parts)
-    // The page that has the rest may be gone before that is there.
-    ids.push((await workspace.putFile({ base64, mime: '', extension, expires: true })).id);
-  return workspace.joinFiles(ids, { mime, extension, ...options });
+  try {
+    for (const base64 of parts)
+      // The page that has the rest may be gone before that is there.
+      ids.push((await workspace.putFile({ base64, mime: '', extension, expires: true })).id);
+    return await workspace.joinFiles(ids, { mime, extension, ...options });
+  } catch (error) {
+    // They would take up memory until they expire.
+    await Promise.allSettled(ids.map((id) => workspace.release(id)));
+    throw error;
+  }
 }

@@ -180,6 +180,14 @@ describe('toHtml', () => {
     expect(attributes(doc, 'a', 'href')).toEqual(['https://cdn.com/y']);
   });
 
+  it('resolves addresses in the page if the selection is empty', async () => {
+    const empty = { selectionHtml: '', selectionBaseUrl: 'https://frame.com/a/' };
+    const href = async (source: Partial<PageSource>) =>
+      attributes(await clip('<a href="y">y</a>', {}, { ...empty, ...source }), 'a', 'href');
+    expect(await href({})).toEqual(['https://e.com/a/y']);
+    expect(await href({ baseUrl: 'https://cdn.com/' })).toEqual(['https://cdn.com/y']);
+  });
+
   const inArticle = (html: string) => `<article>${paragraph}${html}${paragraph}${paragraph}</article>`;
   const placeholder = 'data:image/gif;base64,R0lGOD';
 

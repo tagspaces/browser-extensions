@@ -41,7 +41,7 @@ export function buildContentDocument(
   const selection =
     content === 'auto' || content === 'selection' ? source.selectionHtml : undefined;
   const base = usableBase(
-    (selection && source.selectionBaseUrl) ??
+    (selection ? source.selectionBaseUrl : undefined) ??
       source.baseUrl ??
       (selection ? source.url : baseElementAddress(source)),
   );
