@@ -196,7 +196,8 @@ function readableAddress(url: string): string {
 
 // ------------------------------------------------------------------------ in the page
 
-// The browser sends these there as text, so they can't use anything outside.
+// The browser sends these there as text, so they can't use anything outside, and what two
+// of them need is there twice.
 
 function selectedInField() {
   let field = document.activeElement;
@@ -209,6 +210,13 @@ function selectedInField() {
   const { value, selectionStart, selectionEnd } = input;
   const text = value.slice(selectionStart ?? 0, selectionEnd ?? 0);
   if (!text.trim()) return null;
+  /** An attribute of the nearest element with it, also outside the shadow tree of the node. */
+  const nearest = (node: Node | null, name: string, selector: string): string => {
+    if (!node) return '';
+    const element = node instanceof Element ? node : node.parentElement;
+    const { host = null } = node.getRootNode() as Partial<ShadowRoot>;
+    return element?.closest(selector)?.getAttribute(name) ?? nearest(host, name, selector);
+  };
   const container = document.createElement('div');
   for (const paragraph of text.split(/\n{2,}/)) {
     const element = document.createElement('p');
@@ -220,8 +228,9 @@ function selectedInField() {
   }
   return {
     selectionHtml: container.innerHTML,
-    selectionDir: input.closest('[dir]')?.getAttribute('dir') ?? '',
-    selectionLang: input.closest('[lang]')?.getAttribute('lang') ?? '',
+    // Browsers ignore any other `dir`.
+    selectionDir: nearest(input, 'dir', '[dir=ltr i], [dir=rtl i], [dir=auto i]'),
+    selectionLang: nearest(input, 'lang', '[lang]'),
   };
 }
 
@@ -276,7 +285,13 @@ function readDocument(withSelection: boolean) {
   const hasSelection =
     !!visible.textContent!.trim() || !!visible.querySelector('img, svg, video, audio');
   const around = hasSelection ? selection!.getRangeAt(0).commonAncestorContainer : null;
-  const element = around instanceof Element ? around : around?.parentElement;
+  /** An attribute of the nearest element with it, also outside the shadow tree of the node. */
+  const nearest = (node: Node | null, name: string, selector: string): string => {
+    if (!node) return '';
+    const element = node instanceof Element ? node : node.parentElement;
+    const { host = null } = node.getRootNode() as Partial<ShadowRoot>;
+    return element?.closest(selector)?.getAttribute(name) ?? nearest(host, name, selector);
+  };
   return {
     html: document.documentElement.outerHTML,
     url: location.href,
@@ -285,8 +300,9 @@ function readDocument(withSelection: boolean) {
     type: document.contentType,
     ...(hasSelection && {
       selectionHtml: container.innerHTML,
-      selectionDir: element?.closest('[dir]')?.getAttribute('dir') ?? '',
-      selectionLang: element?.closest('[lang]')?.getAttribute('lang') ?? '',
+      // Browsers ignore any other `dir`.
+      selectionDir: nearest(around, 'dir', '[dir=ltr i], [dir=rtl i], [dir=auto i]'),
+      selectionLang: nearest(around, 'lang', '[lang]'),
     }),
   };
 }

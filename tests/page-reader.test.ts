@@ -102,6 +102,16 @@ describe('readFieldSelection', () => {
     expect(selected).toEqual({ selectionHtml: '<p>One</p>', selectionDir: 'rtl', selectionLang: 'he' });
   });
 
+  it('has those from outside a shadow tree, and no direction that is none', async () => {
+    document.body.innerHTML = '<div dir="RTL" lang="he"><p dir="sideways"><span dir=""></span></p></div>';
+    const root = document.querySelector('span')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<textarea>One</textarea>';
+    const field = root.querySelector('textarea')!;
+    field.focus();
+    field.select();
+    expect(await readFieldSelection(source(URL_B))).toMatchObject({ selectionDir: 'RTL', selectionLang: 'he' });
+  });
+
   it('is nothing in an empty field, and never a password', async () => {
     select('<input value="">');
     expect(await readFieldSelection(source(URL_B))).toBeUndefined();
@@ -128,6 +138,9 @@ describe('a selection in the page', () => {
     ['the element around it', '<div dir="rtl" lang="ar"><p id="pick">One <b>two</b></p></div>', 'rtl', 'ar'],
     ['its own element', '<p id="pick" dir="ltr">One</p>', 'ltr', 'fa'],
     ['the page', '<p id="pick">One</p><p dir="ltr" lang="en">Two</p>', 'rtl', 'fa'],
+    ['the element that has a valid one', '<div dir="ltr" lang="en"><p dir=""><b id="pick" dir="up">One</b></p></div>', 'ltr', 'en'],
+    // Which says that the language is not known
+    ['an element with an empty one', '<div lang="en"><p id="pick" lang="">One</p></div>', 'rtl', ''],
   ])('has the direction and the language of %s', async (_where, html, selectionDir, selectionLang) => {
     const { documentElement: root } = document;
     Object.assign(root, { dir: 'rtl', lang: 'fa' });
@@ -173,6 +186,28 @@ describe('a selection in the page', () => {
     getSelection()!.selectAllChildren(document.body);
     const page = await readPage({ tabId: 7, windowId: 3 }, { selection: true });
     expect(page).toMatchObject({ selectionDir: '', selectionLang: '' });
+  });
+});
+
+describe('a selection in a shadow tree', () => {
+  // Firefox gives such a selection to the page.
+  it.each(['rtl', ''])('has the direction and the language from around it (dir="%s" inside)', async (dir) => {
+    document.body.innerHTML = '<div dir="ltr" lang="fa"></div>';
+    const root = document.querySelector('div')!.attachShadow({ mode: 'open' });
+    root.innerHTML = `Just text<p dir="${dir}">One</p>`;
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: location.href, title: 'T' })) as never);
+    const read = async (node: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = { rangeCount: 1, getRangeAt: () => range };
+      vi.spyOn(globalThis, 'getSelection').mockReturnValue(selection as never);
+      return readPage({ tabId: 7, windowId: 3 }, { selection: true });
+    };
+    const inside = { selectionDir: dir || 'ltr', selectionLang: 'fa' };
+    expect(await read(root.querySelector('p')!)).toMatchObject({ selectionHtml: 'One', ...inside });
+    const around = { selectionDir: 'ltr', selectionLang: 'fa' };
+    expect(await read(root.firstChild!)).toMatchObject({ selectionHtml: 'Just text', ...around });
+    expect(await read(root)).toMatchObject(around);
   });
 });
 
