@@ -456,8 +456,10 @@ describe('several figures in one element', () => {
   const fig = (name: string, more = '') =>
     `<figure><img src="${name}.png"><figcaption>Caption ${name}</figcaption>${more}</figure>`;
   const linked = (name: string) => `<figure><a href="/other"><img src="${name}.png"></a></figure>`;
-  const teaser = (title: string) =>
-    `<figure><img src="t.png"><figcaption>${title} ${'What the other article is about. '.repeat(4)}</figcaption></figure>`;
+  /** Enough text for Readability not to mind the link. */
+  const teaser = (before: string, after = '', beside = '') =>
+    `<figure><img src="t.png">${beside}<figcaption>${before} ${'What the other article is about. '.repeat(4)}${after}</figcaption></figure>`;
+  const link = (text: string) => `<a href="/other">${text}</a>`;
   const around = (html: string) => `<div class="body">${ps('A', 4)}${html}${ps('B', 4)}</div>`;
   const images = async (html: string) =>
     order(await simplify(around(html)))
@@ -472,6 +474,7 @@ describe('several figures in one element', () => {
     ['with links to larger images', `<div>${fig('1')}${fig('2').replace(/(<img[^>]*>)/, '<a href="large.jpg">$1</a>')}</div>`, ['1', '2']],
     ['with several images in one', `<div><figure><img src="1.png"><img src="2.png"></figure>${fig('3')}</div>`, ['1', '2', '3']],
     ['with a drawing', `<div>${fig('1')}${fig('2')}${fig('3')}${figure()}</div>`, ['1', '2', '3', 'chart']],
+    ['with a credit that is a link', `<div>${fig('1')}${teaser(link('Jane'))}</div>`, ['1', 't']],
     ['with a link to the photographer', `<div>${fig('1')}${fig('2', '<p>Photo, taken in the morning: <a href="/jane">Jane</a></p>')}${fig('3')}</div>`, ['1', '2', '3']],
     ['with a harmless name', `<div class="media-row">${fig('1')}${fig('2')}</div>`, ['1', '2']],
   ])('are kept %s', async (_name, html, expected) => {
@@ -498,10 +501,24 @@ describe('several figures in one element', () => {
     ['a name for teasers', `<div class="teasers">${fig('1')}${fig('2')}</div>`],
     ['a name for teasers around them', `<div class="partners"><div>${fig('1')}${fig('2')}</div></div>`],
     ['a name for partners on one', `<div class="x">${fig('1')}${fig('2').replace('<figure', '<figure class="partners"')}</div>`],
-    ['titles that link to other pages', `<div>${teaser('<a href="/other">Title</a>')}${teaser('<a href="/other">Title</a>')}</div>`],
-    ['headings that link to other pages', `<div>${teaser('News <h3><a href="/other">Title</a></h3>')}${fig('2')}</div>`],
+    ['a link without text beside one', `<div>${fig('1')}${fig('2')}<div>${fig('3')}${link('')}</div></div>`],
+    ['a link without text over one', `<div>${fig('1')}${fig('2', link(''))}</div>`],
     ['articles with a title and a text', `<div class="x">${[1, 2, 3].map((n) => `<div>${linked(`${n}`)}<h3><a href="/other">Title</a></h3></div>`).join('')}</div>`],
   ])('are still left out with %s', async (_name, html) => {
     expect(await images(html)).toEqual([]);
+  });
+
+  it.each([
+    ['a link over each of them', teaser('<b>Title</b>', '', link(''))],
+    ['a title that is a link', teaser(link('Title'))],
+    ['a heading that is a link', teaser(`<h3>${link('Title')}</h3>`)],
+    ['a category before the title', teaser(`<span>News</span> ${link('Title')}`)],
+    ['a date before the title', teaser(`<time>May 4</time> ${link('Title')}`)],
+    ['a link to more at the end', teaser('<b>Title</b>', link('Read more'))],
+    ['a heading and a link to more at the end', teaser('<h3>Title</h3>', link('Read more'))],
+  ])('are still left out if they are teasers with %s', async (_name, item) => {
+    const grid = `<div class="grid">${item.repeat(3)}</div>`;
+    for (const html of [grid, `<h2>More stories</h2>${grid}`, `<div><h2>More stories</h2>${grid}</div>`])
+      expect(await images(html)).toEqual([]);
   });
 });

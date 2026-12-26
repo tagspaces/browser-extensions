@@ -18,7 +18,7 @@
 
 
 import type { PageImage } from './page-images';
-import { leadsElsewhere, LINKED_HEADING, textOf } from './surroundings';
+import { leadsElsewhere, textOf } from './surroundings';
 
 // Readability removes what has more than two images per paragraph, as it is often a list of
 // links. That also happens to a row of figures.
@@ -40,16 +40,17 @@ export function keepFigureBoxes(images: PageImage[]): void {
     if (inside.length < 2 || box.closest('figure')) continue;
     const figures = inside.map(({ element }) => element.closest('figure'));
     if (!inside.every((image, i) => image.isOfArticle && figures[i])) continue;
-    if ([...new Set(figures)].some((figure) => isTeaser(figure!))) continue;
+    if (hasTeasers(box)) continue;
     figures.forEach((figure) => figure!.append(box.ownerDocument.createElement('p')));
   }
 }
 
-/** Whether the caption has the title of another article. A link to a source comes at its end. */
-function isTeaser(figure: Element): boolean {
-  if (figure.querySelector(LINKED_HEADING)) return true;
-  const text = textOf(figure);
-  return Array.from(figure.querySelectorAll('a[href]')).some(
-    (link) => leadsElsewhere(link) && textOf(link) && text.startsWith(textOf(link)),
-  );
+/**
+ * Whether there are links to other pages beside the images, as in teasers. One of the figures
+ * can have a link to its source. A link without text is laid over all of a teaser.
+ */
+function hasTeasers(box: Element): boolean {
+  const links = Array.from(box.querySelectorAll('a[href]')).filter(leadsElsewhere);
+  const linked = new Set(links.map((link) => link.closest('figure')));
+  return linked.size > 1 || links.some((link) => !textOf(link));
 }
