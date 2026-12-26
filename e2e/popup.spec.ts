@@ -162,27 +162,47 @@ test.describe('the screen', () => {
     await closed;
   });
 
-  test('clears the last error, and keeps the background awake', async ({ context, worker, site }) => {
-    const page = await context.newPage();
-    await page.goto(site.url('article.html'));
+  const messagesOf = async (worker: Worker) => {
     const messages = await worker.evaluateHandle(() => {
       const types: string[] = [];
       chrome.runtime.onMessage.addListener((message) => void types.push(message.type));
       return types;
     });
-    const count = async (type: string) =>
+    return async (type: string) =>
       (await messages.jsonValue()).filter((each) => each === type).length;
+  };
+
+  test('clears the last error, and leaves nothing in the console', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const count = await messagesOf(worker);
     const popup = await openPopup(context, worker, page);
     await expect.poll(() => count('clear-error')).toBe(1);
-    await popup.clock.install();
     const problems: string[] = [];
     popup.on('console', (message) => problems.push(message.text()));
     popup.on('pageerror', (error) => problems.push(error.message));
     await popup.reload();
     await expect(popup.locator('#title')).toHaveValue(TITLE);
+    await expect(preview(popup)).toContainText('Pages on the web');
+    await expect.poll(() => count('clear-error')).toBe(2);
+    expect(problems).toEqual([]);
+  });
+
+  test('keeps the background awake', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const count = await messagesOf(worker);
+    const popup = await openPopup(context, worker, page);
+    // The clock also runs a script in the preview. Chrome refuses that there, and says so
+    // in the console, so only errors count here.
+    await popup.clock.install();
+    const errors: string[] = [];
+    popup.on('pageerror', (error) => errors.push(error.message));
+    await popup.reload();
+    await expect(popup.locator('#title')).toHaveValue(TITLE);
     await popup.clock.runFor(60_000);
     await expect.poll(() => count('stay-awake')).toBe(3);
-    expect(problems).toEqual([]);
+    expect(errors).toEqual([]);
   });
 });
 
