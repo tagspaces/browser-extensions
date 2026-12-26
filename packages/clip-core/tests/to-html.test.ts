@@ -422,6 +422,17 @@ describe('toHtml', () => {
         expect(await languageOf(html, { keepHead }, unknown)).toEqual([null, null]);
       expect(await languageOf(html, {}, { selectionHtml: PICKED })).toEqual(['rtl', 'ar']);
     });
+
+    it('and not another one between that and the selection', async () => {
+      const html = '<html><body dir="rtl" lang="ar" class="a">x';
+      const selected = { selectionHtml: PICKED, selectionDir: 'ltr', selectionLang: '' };
+      const { documentElement: root, body } = await clip(html, { keepHead: true }, selected);
+      expect([root.getAttribute('dir'), root.getAttribute('lang')]).toEqual(['ltr', null]);
+      expect([body.getAttribute('dir'), body.getAttribute('lang')]).toEqual([null, null]);
+      expect(body.className).toBe('a');
+      const whole = await clip(html, { keepHead: true, content: 'full' }, selected);
+      expect([whole.body.dir, whole.body.lang]).toEqual(['rtl', 'ar']);
+    });
   });
 
   it('escapes the article title', async () => {

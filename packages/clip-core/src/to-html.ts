@@ -61,7 +61,8 @@ function fitImages(doc: Document): void {
 /** Text direction and language, as the page has them where the content is from. */
 function setLanguage(doc: Document, source: PageSource, { content }: ClipOptions): void {
   const { selectionDir, selectionLang } = source;
-  const selected = selectionOf(source, content) ? { dir: selectionDir, lang: selectionLang } : {};
+  const isSelection = !!selectionOf(source, content);
+  const selected = isSelection ? { dir: selectionDir, lang: selectionLang } : {};
   const { documentElement, body } = parseHtml(source.html);
   for (const [name, valid] of Object.entries(LANGUAGE)) {
     const given = selected[name as keyof typeof LANGUAGE];
@@ -70,6 +71,8 @@ function setLanguage(doc: Document, source: PageSource, { content }: ClipOptions
     const value = values.find((each) => each && valid.test(each));
     if (value) doc.documentElement.setAttribute(name, value);
     else doc.documentElement.removeAttribute(name);
+    // That of the page, if its <body> was kept, would count more.
+    if (isSelection) doc.body.removeAttribute(name);
   }
 }
 
