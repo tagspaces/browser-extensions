@@ -35,7 +35,7 @@ What "saves the right file" means below. The file opens, shows what was on the p
 | Create Bookmark | Save bookmark, Save link as bookmark | `.html`, a small page with the title as a link | the same |
 | Download File, only there if the tab shows a file such as an image or a PDF | none | the format of the file | the same |
 | none | Save image | the format of the image | the same |
-| none | Edit and save… | opens the popup at the toolbar button, with what was clicked. In a window without a toolbar, a window of its own with the same content opens instead | the same |
+| none | Edit and save… | opens the popup at the toolbar button, with what was clicked. In a window without a toolbar, a window of its own with the same content opens instead | the same, and the window opens also over a page in full screen |
 
 An article in Wikipedia has all that this takes: text to select, links and pictures. For "Download File", open one of the pictures in its own tab.
 
@@ -124,6 +124,7 @@ Every line starts like this: the icon is pinned, the extension has access to all
 - [ ] Unpin the icon and choose "Edit and save…" again: the popup opens all the same. Pin the icon again
 - [ ] Set "Site access" to "On click" at `chrome://extensions`, "Details", and choose "Edit and save…" on a website: the popup shows the page, and "Take Screenshot" saves a picture. Set "Site access" to "On all sites" again
 - [ ] In the console of a website (F12), run `open('/', '', 'popup')`. In the window without a toolbar that opens, choose "Edit and save…": a window of its own opens with the page, and no popup
+- [ ] Put a video or a page in full screen with its own button, and choose "Edit and save…" there: the popup opens, or else a window of its own. Not both, and not nothing. The same with the window in full screen (F11, on a Mac the green button)
 - [ ] Turn the extension off and on again with its switch at `chrome://extensions`: on a website, the right-click menu still has all items
 - [ ] Turn on "Always ask where to save" in the settings and save a page. The system's window opens with the right name, and the file is where it was saved
 - [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
@@ -153,6 +154,7 @@ Every line starts like this: the button is pinned, the extension has access to a
 - [ ] "Edit and save…" on a page, on selected text, and on selected text in a frame: each time the popup opens at the toolbar button and shows that, and no other window opens. Close the popup, select something else and open it with the button: it shows what is selected now
 - [ ] Unpin the button and choose "Edit and save…" again: the popup opens all the same. Pin the button again
 - [ ] In the console of a website (F12), run `open('/', '', 'popup')`. In the window without a toolbar that opens, choose "Edit and save…": a window of its own opens with the page, and no popup stays open. "Save complete page" there: the PDF shows the page, not that window
+- [ ] Put a video or a page in full screen with its own button, not with F11, and choose "Edit and save…" there: a window of its own opens with the page, and no popup stays open. Then put the window in full screen with F11 (on a Mac, with the green button) and choose it again: now the popup opens, and no window
 - [ ] Turn on "Always ask where to save" in the settings and save a page as HTML. The system's window opens with the right name, and the file is where it was saved
 - [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
 - [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again

@@ -30,13 +30,15 @@ const CHECK_EVERY = 50;
 const OPENS_WITHIN = 1_000;
 /** After that, nobody gets to know any more what was clicked. */
 const LIFETIME = 5_000;
+/** How long a page may take to say whether it is in full screen. */
+const ANSWERS_WITHIN = 500;
 
 /** A click for which a popup is to open. */
 interface Click {
   request: ClipRequest;
   prepared: Promise<PendingClip>;
-  /** Whether its window can show the popup at all. */
-  hasToolbar: Promise<boolean>;
+  /** Whether its window can show the popup at all, as it was at the click. */
+  hasRoom: Promise<boolean>;
   /** The popup has asked for it. */
   asked: boolean;
   /** A window opens in place of the popup. */
@@ -72,7 +74,7 @@ export async function editClicked(request: ClipRequest): Promise<JobResult> {
   const click: Click = {
     request,
     prepared,
-    hasToolbar: hasToolbar(source.windowId),
+    hasRoom: hasRoom(source),
     asked: false,
     inWindow: false,
     done,
@@ -83,7 +85,7 @@ export async function editClicked(request: ClipRequest): Promise<JobResult> {
   const outcome = await watch(click, token, opening);
   // From now on, the button opens an ordinary popup again. The tab may be gone.
   browser.action.setPopup({ tabId: source.tabId, popup: POPUP }).catch(() => {});
-  if (outcome === 'refused' || !(await click.hasToolbar)) {
+  if (outcome === 'refused' || !(await click.hasRoom)) {
     click.inWindow = true;
     // Until then, a popup that comes late is told to close.
     setTimeout(() => clicks.delete(token), LIFETIME);
@@ -147,7 +149,7 @@ async function watch(
     if (seen && !isThere) return 'closed';
     seen ||= isThere;
     if (opening.answer === 'opened') {
-      if (!(await click.hasToolbar)) return 'refused';
+      if (!(await click.hasRoom)) return 'refused';
       openedAt ??= Date.now();
       // Chrome says so once the popup has loaded. That would have asked by now, so there is
       // none. Firefox says so earlier: there, the user was quick to close it.
@@ -156,6 +158,8 @@ async function watch(
     }
     await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY));
   }
+  // During the last wait
+  if (click.asked) return 'open';
   return seen ? 'closed' : 'refused';
 }
 
@@ -169,15 +173,36 @@ async function isOpen(token: string): Promise<boolean> {
 }
 
 /**
- * In a window without a toolbar, Firefox opens the popup and closes it at once, but says
- * that it is open. Other browsers refuse.
+ * In a window without a toolbar, and over a page in full screen, Firefox opens the popup and
+ * closes it at once, but says that it is open. Other browsers refuse.
  */
-async function hasToolbar(windowId: number): Promise<boolean> {
+async function hasRoom({ tabId, windowId }: ClipSource): Promise<boolean> {
   if (import.meta.env.BROWSER !== 'firefox') return true;
-  return browser.windows.get(windowId).then(
-    ({ type }) => type === 'normal',
-    () => true,
+  const { type, state } = await browser.windows
+    .get(windowId)
+    .catch(() => ({ type: 'normal', state: 'normal' }));
+  if (type !== 'normal') return false;
+  // It is the same if the user has put the window in full screen, but that has room.
+  return state !== 'fullscreen' || !(await isInFullScreen(tabId));
+}
+
+/** Also true if the page can't say. A window opens then, which is better than nothing. */
+async function isInFullScreen(tabId: number): Promise<boolean> {
+  const answer = browser.scripting
+    .executeScript({
+      target: { tabId },
+      // Not only once it has loaded
+      injectImmediately: true,
+      func: () => document.fullscreenElement !== null,
+    })
+    .then(
+      ([page]) => page?.result !== false,
+      () => true,
+    );
+  const noAnswer = new Promise<boolean>((resolve) =>
+    setTimeout(() => resolve(true), ANSWERS_WITHIN),
   );
+  return Promise.race([answer, noAnswer]);
 }
 
 /** Has to be called when the background starts. Tells popups what they were opened for. */
@@ -200,7 +225,7 @@ async function answer(port: Port, click: Click | undefined): Promise<void> {
   };
   click.asked = true;
   port.onDisconnect.addListener(() => click.end());
-  if (click.inWindow || !(await click.hasToolbar)) return send({ type: 'close' });
+  if (click.inWindow || !(await click.hasRoom)) return send({ type: 'close' });
   send({ type: 'clicked', request: click.request });
   // If the page can't be read, the popup finds out why.
   send({ type: 'read', pending: await click.prepared.catch(() => undefined) });

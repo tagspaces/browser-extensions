@@ -40,7 +40,7 @@ const PENDING: PendingClip = {
   request: { action: 'html', source: SOURCE, captured: { id: 'page-1', kind: 'page' } },
 };
 const CANCELLED = { ok: false, error: 'cancelled' };
-const { action, windows } = fakeBrowser;
+const { action, windows, scripting } = fakeBrowser;
 
 let editPopup: typeof import('../src/background/edit-popup');
 let connected: (port: object) => void;
@@ -49,8 +49,11 @@ let openPopup: ReturnType<typeof vi.fn>;
 let address: string;
 /** The addresses of the popups that are open. */
 let popups: string[];
-/** The type of the window that was clicked in. */
+/** The type and the state of the window that was clicked in. */
 let type: string;
+let state: string;
+/** Whether the page is in full screen, as it says itself. */
+let isFull: () => Promise<unknown>;
 const tokenOf = (popup = address) => popup.split('?')[1] ?? '';
 
 /** The popup asks what it was opened for. */
@@ -77,6 +80,8 @@ beforeEach(async () => {
   address = 'popup.html';
   popups = [];
   type = 'normal';
+  state = 'normal';
+  isFull = async () => false;
   vi.mocked(openInstead).mockReset().mockResolvedValue(CANCELLED as never);
   vi.mocked(prepareEdit).mockReset().mockResolvedValue(PENDING);
   openPopup = vi.fn(async () => {});
@@ -86,7 +91,8 @@ beforeEach(async () => {
       setPopup: vi.fn(async ({ popup }: { popup: string }) => void (address = popup)),
       getPopup: async () => address,
     },
-    windows: { get: async () => ({ type }) },
+    windows: { get: async () => ({ type, state }) },
+    scripting: { executeScript: vi.fn(async () => [{ result: await isFull() }]) },
   });
   vi.spyOn(browser.runtime.onConnect, 'addListener').mockImplementation(((listener: typeof connected) => {
     connected = listener;
@@ -99,7 +105,7 @@ beforeEach(async () => {
   editPopup.answerPopups();
 });
 afterEach(() => {
-  Object.assign(fakeBrowser, { action, windows });
+  Object.assign(fakeBrowser, { action, windows, scripting });
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -152,6 +158,32 @@ describe('the popup', () => {
     await wait(100);
     // The popup says what is wrong, so the button does not.
     expect(outcome.result).toEqual(CANCELLED);
+  });
+
+  it.each([
+    ['in a window that the user has put in full screen', 100, false],
+    ['just before nobody waits for it any more', 4_970, false],
+    ['just before that, and was seen already', 4_970, true],
+  ])('is the only one that opens if it asks %s', async (_, after, isSeen) => {
+    vi.stubEnv('BROWSER', 'firefox');
+    state = 'fullscreen';
+    if (after > 1_000) openPopup.mockReturnValue(new Promise(() => {}));
+    const outcome = edit();
+    if (isSeen) popups = [`moz-extension://id/popup.html?${tokenOf()}`];
+    await wait(after);
+    const { answers, leave } = ask();
+    await wait(2_000);
+    expect(answers).toEqual([
+      { type: 'clicked', request: REQUEST },
+      { type: 'read', pending: PENDING },
+    ]);
+    // It may still be fetching that.
+    expect(discarded).toEqual([]);
+    expect(outcome.result).toBeUndefined();
+    leave();
+    await wait(100);
+    expect(outcome.result).toEqual(CANCELLED);
+    expect(openInstead).not.toHaveBeenCalled();
   });
 
   it('is an ordinary one again when the user opens it after that', async () => {
@@ -264,6 +296,56 @@ describe('a window opens in its place', () => {
     await expectWindow(outcome);
   });
 
+  describe('in Firefox for a page in full screen, where the popup is gone at once', () => {
+    beforeEach(() => {
+      vi.stubEnv('BROWSER', 'firefox');
+      state = 'fullscreen';
+      isFull = async () => true;
+    });
+
+    it('also if it was never seen', async () => {
+      const outcome = edit();
+      await wait(200);
+      await expectWindow(outcome);
+      expect(browser.scripting.executeScript).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ target: { tabId: 7 }, injectImmediately: true }),
+      );
+    });
+
+    it('also if it was seen', async () => {
+      openPopup.mockReturnValue(new Promise(() => {}));
+      const outcome = edit();
+      popups = [`moz-extension://id/popup.html?${tokenOf()}`];
+      await wait(60);
+      popups = [];
+      await wait(200);
+      await expectWindow(outcome);
+    });
+
+    it('also if it has asked', async () => {
+      const outcome = edit();
+      const { answers, leave } = ask();
+      await wait(1);
+      leave();
+      await wait(200);
+      await expectWindow(outcome);
+      expect(answers).toEqual([{ type: 'close' }]);
+    });
+
+    it.each([
+      ['refuses to say whether it is', () => Promise.reject(new Error('Missing host permission'))],
+      ['never says it', () => new Promise(() => {})],
+      ['says neither', async () => undefined],
+    ])('also if the page %s', async (_, answer) => {
+      isFull = answer;
+      const outcome = edit();
+      const { answers } = ask();
+      await wait(1_000);
+      await expectWindow(outcome);
+      expect(answers).toEqual([{ type: 'close' }]);
+    });
+  });
+
   it('and a popup that comes too late closes itself', async () => {
     const outcome = edit();
     const token = tokenOf();
@@ -318,12 +400,17 @@ describe('nothing opens or is kept if the popup is closed', () => {
     expect(ask(token).answers).toEqual([]);
   });
 
-  it('before Firefox can tell that it was there', async () => {
-    vi.stubEnv('BROWSER', 'firefox');
-    const outcome = edit();
-    await wait(1_500);
-    await expectNothing(outcome);
-  });
+  // In full screen as with F11, but not the page
+  it.each(['normal', 'fullscreen'])(
+    'before Firefox can tell that it was there (%s)',
+    async (kind) => {
+      vi.stubEnv('BROWSER', 'firefox');
+      state = kind;
+      const outcome = edit();
+      await wait(1_500);
+      await expectNothing(outcome);
+    },
+  );
 
   it('or if it does not ask for a long time', async () => {
     const outcome = edit();
