@@ -74,6 +74,27 @@ const sending = (pieces: number, seconds: number, ends = true): Fetch => async (
   return new Response(body, { headers: { 'Content-Type': 'image/png' } });
 };
 const DEAD = sending(0, 0);
+/** A server that sends an image of this many MB, and counts them. */
+const large = (megabytes: number) => {
+  const sent = { megabytes: 0, aborted: false };
+  const piece = new Uint8Array(1_000_000);
+  piece.set(PNG_START);
+  const fetch: Fetch = async (_url, init) => {
+    init!.signal!.addEventListener('abort', () => (sent.aborted = true));
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(stream) {
+          if (sent.megabytes === megabytes) return stream.close();
+          sent.megabytes++;
+          stream.enqueue(piece);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    return new Response(body, { headers: { 'Content-Type': 'image/png' } });
+  };
+  return { sent, fetch };
+};
 /** Reading a blob takes real time, though little. */
 const settle = async () => {
   for (let i = 0; i < 10; i++) {
@@ -268,6 +289,18 @@ describe('convert', () => {
         expect((await text((await file).url)).includes('src="data:')).toBe(src === 'good');
       }
     });
+  });
+
+  it('embeds no image of more than 100 MB, and does not load the rest of one', async () => {
+    const huge = large(150);
+    const { workspace } = start(async (url, init) =>
+      String(url).endsWith('huge') ? huge.fetch(url, init) : image(),
+    );
+    const id = await workspace.putPage(page('<img src="huge"><img src="a.png">'));
+    const html = await text((await workspace.convert(id, options())).url);
+    expect(html).toContain('src="https://e.com/a/huge"');
+    expect(html).toContain('src="data:image/png;base64,');
+    expect(huge.sent).toEqual({ megabytes: 101, aborted: true });
   });
 
   it('embeds nothing for an empty answer', async () => {
@@ -476,6 +509,11 @@ describe('fetchImage', () => {
   ])('understands the type "%s"', async (type, extension) => {
     const { workspace } = start(async () => image(type, 200, 'not known here'));
     expect((await workspace.fetchImage('https://e.com/i', OPEN)).extension).toBe(extension);
+  });
+
+  it('saves an image of any size', async () => {
+    const { workspace } = start(large(101).fetch);
+    expect((await workspace.fetchImage('https://e.com/photo.png', OPEN)).size).toBe(101_000_000);
   });
 
   it('does not wait for the end of what is no image', async () => {

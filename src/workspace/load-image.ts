@@ -23,6 +23,8 @@ const NEXT_DATA = 30_000;
 const NEXT_DATA_OF_ANY = 60_000;
 // Nothing takes longer than this, whatever a server does to keep it going.
 const LATEST = 5 * 60_000;
+// Of one image in a page, in bytes. A larger one would hardly leave a file that opens.
+const MAX_EMBEDDED = 100_000_000;
 
 /** Aborts when nothing was received for a while, or at the latest after `LATEST`. */
 export interface TimeLimit {
@@ -57,7 +59,7 @@ export const limitForPage = () => timeLimit(NEXT_DATA_OF_ANY);
 /**
  * Loads an image, as long as data keeps coming. `request` has to use the signal. Fails for
  * what is no image, without waiting for its end. `format` is missing if it is one that is
- * not known here.
+ * not known here. With `page`, the image is to be embedded there, and must not be too large.
  */
 export async function loadImage(
   request: (signal: AbortSignal) => Promise<Response>,
@@ -86,6 +88,7 @@ export async function loadImage(
       pieces.push(read.value);
       const before = size;
       size += read.value.length;
+      if (page && size > MAX_EMBEDDED) throw new Error('Too large to embed');
       // Some never end, such as the pictures of a camera.
       if (before < BEGINNING_LENGTH && size >= BEGINNING_LENGTH) await look();
     }
