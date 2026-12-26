@@ -22,7 +22,7 @@ import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip
 import { fromBase64, toBase64, toDataUrl } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import { ClipError, type CapturedPage } from '../shared/types';
-import { limitForPage, loadImage, type TimeLimit } from './load-image';
+import { limitForPage, loadFile, loadImage, type TimeLimit } from './load-image';
 import { createStitch, encodeDataUrl, type Encoded, type Stitch } from './stitch';
 
 /** A file held by the workspace. `url` works until the file is released. */
@@ -86,6 +86,11 @@ export interface Workspace {
   claimFile(id: string): Promise<ReadyFile>;
   /** `incognito`: whether it is from a private window. */
   fetchImage(url: string, options: { incognito: boolean }): Promise<ReadyFile>;
+  /**
+   * Loads a file that a private window shows, without the cookies and the cache of the normal
+   * ones. Fails with `saveFailed`, also if there is a web page in its place.
+   */
+  fetchPrivately(url: string, extension: string): Promise<ReadyFile>;
   /**
    * Makes a file of a picture. If the browser can't encode the format, it is a JPEG,
    * or else a PNG. The same goes for `finishStitch`.
@@ -302,14 +307,23 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           const { content, format } = await loadImage(async (signal) => {
             // With cookies: the image may only be visible after a login.
             const access: RequestInit = incognito ? PRIVATELY : { credentials: 'include' };
-            const response = await fetch(url, { signal, ...access });
-            if (!response.ok) throw new Error(`Status ${response.status}`);
-            return response;
+            return expectOk(await fetch(url, { signal, ...access }));
           });
           if (!format) throw new Error(`Not an image: ${content.type}`);
           return addFile(content, format.extension, format.mime);
         } catch (error) {
           throw new ClipError('imageFailed', error);
+        }
+      }),
+    fetchPrivately: (url, extension) =>
+      busy(async () => {
+        try {
+          const content = await loadFile(async (signal) =>
+            expectOk(await fetch(url, { signal, ...PRIVATELY })),
+          );
+          return addFile(content, extension, content.type);
+        } catch (error) {
+          throw new ClipError('saveFailed', error);
         }
       }),
     encodeScreenshot: (dataUrl, format, quality) =>
@@ -330,6 +344,11 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
     release: async (id) => discard(id),
     isIdle: async () => !pages.size && !stitches.size && !files.size && !running,
   };
+}
+
+function expectOk(response: Response): Response {
+  if (!response.ok) throw new Error(`Status ${response.status}`);
+  return response;
 }
 
 function unknownContent(id: string): never {

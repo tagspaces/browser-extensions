@@ -162,6 +162,7 @@ Do each check in both browsers, with the extension as it is after the sections a
 - [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file. Close the private window
 - [ ] Open `/normal` in a normal window, then `/private` in a private one. Open the popup there with the toolbar button and save the page as HTML. From the moment `/private` was opened, the terminal never shows `window=normal`
 - [ ] Chrome: the preview in that popup shows the text, but not the picture
+- [ ] Chrome: in the private window, open the picture of `/private` in its own tab (right-click it, "Open image in new tab"). The terminal shows `window=private` for that. "Download File" in the popup saves the picture, and the terminal shows `none` for it
 - [ ] Firefox: the files are not in the list of downloads of the normal windows. In Chrome they can be, because it doesn't let extensions choose
 
 Then close both browsers. The folder with Firefox's profile can be deleted, and so can the new profile of Chrome.

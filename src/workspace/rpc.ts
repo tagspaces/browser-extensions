@@ -55,6 +55,7 @@ const METHODS: Record<keyof Workspace, true> = {
   letExpire: true,
   claimFile: true,
   fetchImage: true,
+  fetchPrivately: true,
   encodeScreenshot: true,
   beginStitch: true,
   addTile: true,

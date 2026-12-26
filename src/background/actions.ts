@@ -228,8 +228,20 @@ async function saveShownFile(job: Job): Promise<Outcome> {
   const page = await readIfPossible(job);
   const extension = /\.([a-z0-9]+)$/i.exec(new URL(page.url).pathname)?.[1] ?? '';
   const name = await chooseName(job, page);
+  // Chrome would download it with the cookies of the normal windows.
+  const isPrivate = job.options.incognito && import.meta.env.BROWSER !== 'firefox';
+  if (isPrivate && /^https?:/i.test(page.url))
+    return writeFile(job, await loadPrivately(job, page.url, extension.toLowerCase()), name);
   const fileName = buildFileName({ ...name, extension: extension.toLowerCase() });
   return { outcome: await job.writer.writeUrl(page.url, fileName, job.options), fileName };
+}
+
+async function loadPrivately({ workspace }: Job, url: string, extension: string) {
+  try {
+    return await workspace.fetchPrivately(url, extension);
+  } catch (error) {
+    throw new ClipError((await missingAccess(url)) ?? 'saveFailed', error);
+  }
 }
 
 /** The image that was clicked, as it is. */

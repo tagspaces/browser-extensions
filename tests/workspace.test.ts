@@ -584,6 +584,50 @@ describe('fetchImage', () => {
   });
 });
 
+describe('fetchPrivately', () => {
+  const url = 'https://e.com/a.pdf';
+
+  it('loads any file without the login and the cache of the normal windows', async () => {
+    const { workspace, fetch } = start(async () => image('application/pdf; x=y', 200, '%PDF'));
+    const file = await workspace.fetchPrivately(url, 'pdf');
+    expect(file).toMatchObject({ extension: 'pdf', size: 4 });
+    expect(blobs.get(file.url)!.type).toBe('application/pdf');
+    expect(await text(file.url)).toBe('%PDF');
+    expect(fetch.mock.calls).toEqual([
+      [url, { credentials: 'omit', cache: 'no-store', signal: expect.any(AbortSignal) }],
+    ]);
+  });
+
+  it.each<[string, Fetch]>([
+    ['status 403', async () => image('application/pdf', 403, '%PDF')],
+    ['a web page in its place, as for logging in', async () => image('text/html; charset=utf-8', 200, 'Log in')],
+    ['no connection', async () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['nothing at all', async () => image('application/pdf', 200, '')],
+  ])('rejects %s', async (_name, fetch) => {
+    const { workspace } = start(fetch);
+    await expect(workspace.fetchPrivately(url, 'pdf')).rejects.toMatchObject({ code: 'saveFailed' });
+    expect(await workspace.isIdle()).toBe(true);
+  });
+
+  it.each<[string, Fetch, number]>([
+    ['30 seconds after the last data', sending(2, 20, false), 70],
+    ['5 minutes in all', sending(1000, 20), 300],
+  ])('has the limits of an image: %s', async (_what, server, end) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { workspace } = start(server);
+      let error: unknown;
+      workspace.fetchPrivately(url, 'pdf').catch((reason: unknown) => (error = reason));
+      await pass(end - 1);
+      expect(error).toBeUndefined();
+      await pass(1);
+      expect(error).toMatchObject({ code: 'saveFailed' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('release', () => {
   it('frees content', async () => {
     const { workspace } = start();

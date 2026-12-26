@@ -1450,6 +1450,51 @@ describe('file shown in the tab', () => {
     const result = await runJob(request({ action: 'download' }), parts);
     expect(result).toEqual({ ok: true, fileName: `film.${ending}` });
   });
+
+  describe('in a private window', () => {
+    const URL_ = 'https://e.com/files/Report.PDF?page=1#2';
+    const PRIVATE = { ...SAVED_AT, incognito: true };
+    const download = request({ action: 'download' });
+    /** The workspace with this file on the web. */
+    function openPrivate(url = URL_) {
+      const parts = fakeParts();
+      const load = vi.spyOn(parts.workspace, 'fetchPrivately').mockImplementation((_url, extension) =>
+        parts.workspace.putFile({ base64: btoa('PDF'), mime: 'application/pdf', extension }),
+      );
+      protectPage(url, 'Report').state.incognito = true;
+      return { parts, load };
+    }
+
+    it('is loaded by the extension in Chrome, which has other cookies for downloads', async () => {
+      const { parts, load } = openPrivate();
+      expect(await runJob(download, parts)).toEqual({ ok: true, fileName: 'Report.pdf' });
+      expect(load.mock.calls).toEqual([[URL_, 'pdf']]);
+      expect(parts.saved).toEqual([
+        { name: 'Report.pdf', options: PRIVATE, extension: 'pdf', content: 'PDF' },
+      ]);
+      expect(parts.idleWhenClosing).toEqual([true]);
+    });
+
+    it('is never downloaded with them if that fails', async () => {
+      const { parts, load } = openPrivate();
+      load.mockRejectedValue(new ClipError('saveFailed'));
+      expect(await runJob(download, parts)).toEqual({ ok: false, error: 'saveFailed' });
+      vi.mocked(browser.permissions.contains).mockImplementation((async () => false) as never);
+      expect(await runJob(download, parts)).toEqual({ ok: false, error: 'noAccess' });
+      expect(parts.saved).toEqual([]);
+    });
+
+    it.each([
+      ['Firefox, which has the right ones', 'firefox', URL_],
+      ['Chrome if it is on the disk', 'chrome', 'file:///Users/me/Report.pdf'],
+    ])('is left to %s', async (_what, name, url) => {
+      vi.stubEnv('BROWSER', name);
+      const { parts, load } = openPrivate(url);
+      expect(await runJob(download, parts)).toEqual({ ok: true, fileName: 'Report.pdf' });
+      expect(load).not.toHaveBeenCalled();
+      expect(parts.saved).toEqual([{ url, name: 'Report.pdf', options: PRIVATE }]);
+    });
+  });
 });
 
 describe('result', () => {

@@ -18,10 +18,14 @@
 
 // What sites get to know of a private tab. Pages of the extension are not private in Chrome,
 // so they have the cookies of the normal windows.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
+import en from '../_locales/en/messages.json' with { type: 'json' };
 import { expect, test } from './fixture';
-import { allowPrivate, clickMenu, openPopup } from './helpers';
+import { allowPrivate, clickMenu, leftBehind, openPopup, savedFiles } from './helpers';
+import images from './images.json' with { type: 'json' };
 
 // In functions that run in the extension
 declare const chrome: typeof browser;
@@ -134,3 +138,90 @@ for (const incognito of [true, false])
       }
     });
   });
+
+test.describe('"Download File"', () => {
+  const PNG = Buffer.from(images['/images/shelf.png'], 'base64');
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
+  /** Every request, with the cookie that came along. */
+  let requests: string[];
+  let origin: string;
+  let server: ReturnType<typeof createServer>;
+
+  test.beforeAll(async () => {
+    server = createServer((request, response) => {
+      const { pathname } = new URL(request.url!, 'http://127.0.0.1');
+      const { cookie } = request.headers;
+      requests.push(`${pathname} ${cookie ?? 'none'}`);
+      const send = (status: number, type: string, content: string | Buffer, more = {}) =>
+        response.writeHead(status, { 'Content-Type': type, ...more }).end(content);
+      const as = /^\/be\/(\w+)$/.exec(pathname)?.[1];
+      if (as) return send(200, 'text/html', `Now ${as}`, { 'Set-Cookie': `window=${as}; Path=/` });
+      if (pathname === '/login') return send(200, 'text/html', '<title>Log in</title>');
+      if (pathname === '/redirected.png' && !cookie) return send(302, '', '', { Location: '/login' });
+      if (pathname === '/refused.png' && !cookie) return send(403, 'image/png', PNG);
+      if (pathname.endsWith('.png')) return send(200, 'image/png', PNG);
+      if (pathname.endsWith('.pdf')) return send(200, 'application/pdf', PDF);
+      send(404, 'text/plain', 'Not found');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  test.afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  /** Has a cookie in each kind of window, and opens a file in one of them. */
+  async function openFile(context: BrowserContext, path: string, incognito: boolean) {
+    requests = [];
+    const worker = await allowPrivate(context);
+    const open = async (url: string, isPrivate: boolean) => {
+      const id = await worker.evaluate(
+        async (options) => (await chrome.windows.create(options))!.tabs![0]!.id!,
+        { url, incognito: isPrivate },
+      );
+      const read = () => worker.evaluate(async (tabId) => (await chrome.tabs.get(tabId)).status, id);
+      await expect.poll(read).toBe('complete');
+      return id;
+    };
+    await open(`${origin}/be/normal`, false);
+    await open(`${origin}/be/private`, true);
+    const popup = await openPopup(context, worker, await open(origin + path, incognito));
+    await popup.locator('#title').fill('Mine');
+    // From here on, only what the extension asks for
+    requests = [];
+    await popup.locator('#downloadFile').click();
+    return { worker, popup };
+  }
+  const forFiles = () => requests.filter((request) => !request.startsWith('/favicon'));
+
+  for (const [path, name, content] of [
+    ['/photo.png', 'Mine.png', PNG],
+    ['/report.pdf?page=1', 'Mine.pdf', PDF],
+  ] as const)
+    test(`takes no cookies of the normal windows to a private one (${name})`, async ({ context }) => {
+      const { worker, popup } = await openFile(context, path, true);
+      await expect(popup.locator('#status')).toHaveText(`Saved ${name}`);
+      expect(await savedFiles(worker)).toMatchObject([{ name, content }]);
+      expect(forFiles()).toEqual([`${path.split('?')[0]} none`]);
+      await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+    });
+
+  for (const path of ['/refused.png', '/redirected.png'])
+    test(`says that it failed if a private file needs them (${path})`, async ({ context }) => {
+      const { worker, popup } = await openFile(context, path, true);
+      await expect(popup.locator('#status')).toHaveText(en.errorSaveFailed.message);
+      // Neither the page to log in, nor what only a normal window may see
+      expect(await savedFiles(worker)).toEqual([]);
+      for (const request of forFiles()) expect(request).toMatch(/ none$/);
+      await expect.poll(async () => (await leftBehind(worker)).hiddenPages).toBe(0);
+    });
+
+  test('is left to the browser in a normal window', async ({ context }) => {
+    const { worker, popup } = await openFile(context, '/refused.png', false);
+    await expect(popup.locator('#status')).toHaveText('Saved Mine.png');
+    expect(await savedFiles(worker)).toMatchObject([{ name: 'Mine.png', content: PNG }]);
+    // Also from the preview
+    for (const request of forFiles()) expect(request).toBe('/refused.png window=normal');
+  });
+});
