@@ -105,6 +105,40 @@ export function holdPage(extensionPage: Page, page: CapturedPage): Promise<strin
   }, page);
 }
 
+/**
+ * Lets the extension into private windows. That starts it again, so this comes first.
+ * Returns its background.
+ */
+export async function allowPrivate(context: BrowserContext): Promise<Worker> {
+  const [before] = context.serviceWorkers();
+  const id = new URL((before ?? (await context.waitForEvent('serviceworker'))).url()).host;
+  const page = await context.newPage();
+  await page.goto('chrome://extensions');
+  await page.evaluate(async (extensionId) => {
+    const { developerPrivate } = chrome as unknown as {
+      developerPrivate: Record<string, (options: object) => Promise<void>>;
+    };
+    await developerPrivate.updateProfileConfiguration!({ inDeveloperMode: true });
+    await developerPrivate.updateExtensionConfiguration!({ extensionId, incognitoAccess: true });
+  }, id);
+  // It is not there at first.
+  const address = `chrome-extension://${id}/options.html`;
+  const isAllowed = () =>
+    page
+      .goto(address)
+      .then(() => page.evaluate(() => chrome.extension.isAllowedIncognitoAccess()))
+      .catch(() => false);
+  while (!(await isAllowed())) await page.waitForTimeout(100);
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({ target: 'background', type: 'open-workspace' }),
+  );
+  await page.close();
+  const worker = context.serviceWorkers().at(-1)!;
+  await recordDownloads(worker);
+  await showButton(worker, true);
+  return worker;
+}
+
 /** The tab of a page, as the source of a job. No two tabs may have the same address. */
 export async function sourceOf(worker: Worker, page: Page): Promise<ClipSource> {
   const tabs = await worker.evaluate(async (url) => {
@@ -115,12 +149,20 @@ export async function sourceOf(worker: Worker, page: Page): Promise<ClipSource> 
   return { tabId: tabs[0]!.id!, windowId: tabs[0]!.windowId };
 }
 
+/** Playwright doesn't show private tabs, so tests have their IDs instead. */
+const tabIdOf = async (worker: Worker, page: Page | number) =>
+  typeof page === 'number' ? page : (await sourceOf(worker, page)).tabId;
+
 /**
  * Opens the popup for the tab of a page. It is in a window of its own, so that the tab
  * stays on screen, and is told which tab that is.
  */
-export async function openPopup(context: BrowserContext, worker: Worker, page: Page): Promise<Page> {
-  const { tabId } = await sourceOf(worker, page);
+export async function openPopup(
+  context: BrowserContext,
+  worker: Worker,
+  page: Page | number,
+): Promise<Page> {
+  const tabId = await tabIdOf(worker, page);
   const opened = context.waitForEvent('page');
   await worker.evaluate(() =>
     chrome.windows.create({ url: 'about:blank', type: 'popup', width: 560, height: 700 }),
@@ -201,11 +243,11 @@ export function frameIdOf(worker: Worker, tabId: number, address: string): Promi
  */
 export async function clickMenu(
   worker: Worker,
-  page: Page,
+  page: Page | number,
   menuItemId: string,
   info: Omit<MenuClick, 'menuItemId'> = {},
 ): Promise<void> {
-  const { tabId } = await sourceOf(worker, page);
+  const tabId = await tabIdOf(worker, page);
   await worker.evaluate(
     async ([id, click]) => {
       const { onClicked } = chrome.contextMenus as unknown as {

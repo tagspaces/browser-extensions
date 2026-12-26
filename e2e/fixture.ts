@@ -33,6 +33,8 @@ interface Site {
   url(page: string): string;
   /** Its content as the server sends it. */
   html(page: string): Promise<string>;
+  /** The paths of all requests that came from elsewhere, as from the extension. */
+  requests: string[];
 }
 
 interface Fixtures {
@@ -71,11 +73,13 @@ export const test = base.extend<Fixtures, { site: Site }>({
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
       let host = '';
+      const requests: string[] = [];
       // The sample pages have PORT where the port belongs.
       const html = async (page: string) =>
         (await readFile(path.join(PAGES, page), 'utf8')).replaceAll('127.0.0.1:PORT', host);
       const server = createServer((request, response) => {
         const { pathname } = new URL(request.url!, 'http://127.0.0.1');
+        if (request.headers['sec-fetch-site'] !== 'same-origin') requests.push(pathname);
         const image = (images as Record<string, string>)[pathname];
         const send = (status: number, type: string, content: string | Buffer) =>
           response.writeHead(status, { 'Content-Type': type }).end(content);
@@ -88,7 +92,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
       });
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
       host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
-      await use({ url: (page) => `http://${host}/${page}`, html });
+      await use({ url: (page) => `http://${host}/${page}`, html, requests });
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
     },

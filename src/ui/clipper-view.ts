@@ -500,7 +500,7 @@ function createPreview(box: HTMLElement) {
     void previewOf(page, base, markdown).then(
       (html) => {
         if (shown !== current) return;
-        frame.srcdoc = html ?? '';
+        frame.srcdoc = html ? (isPrivateElsewhere(state) ? offline(html) : html) : '';
         problem = html ? '' : t('noContentExtracted');
         showMessage(state);
       },
@@ -512,6 +512,22 @@ function createPreview(box: HTMLElement) {
       },
     );
   };
+}
+
+/**
+ * Whether the page is from a private window, but the clipper is not in one, as in Chrome.
+ * What it loads has the cookies of the normal windows then. Also true if nobody knows.
+ */
+function isPrivateElsewhere({ source }: ClipperState): boolean {
+  return source.incognito !== false && !browser.extension.inIncognitoContext;
+}
+
+/** A document that asks the web for nothing. Its images show their alternative text. */
+function offline(html: string): string {
+  const policy = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'";
+  // In front of all there is, so nothing in the page can get around it. The browser puts
+  // it into the head, and ignores that the type comes twice.
+  return `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`;
 }
 
 /** The sanitized content as an HTML document, or null if there is none. */

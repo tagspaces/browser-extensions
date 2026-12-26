@@ -70,6 +70,43 @@ afterEach(() => {
 
 const mount = (state = start()) => mountClipper(document.querySelector('main')!, state);
 
+describe('the preview', () => {
+  const POLICY = `default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'`;
+  // Trying to have the policy end up somewhere else
+  const html = '<html lang="<head>"><head></head><body><p>Text</p><img src="https://e.com/a.png">';
+
+  /** What is first in the head of the preview, and whether the image is there. */
+  async function shown(incognito: boolean | undefined, inPrivateWindow = false) {
+    Object.assign(browser.extension, { inIncognitoContext: inPrivateWindow });
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html });
+    const source = { tabId: 7, windowId: 3, incognito };
+    mount(initialState({ source, url: PAGE.url, tabTitle: '' }));
+    const frame = find<HTMLIFrameElement>('preview');
+    const policies = [];
+    for (const [mode, content] of [['fullPreview', 'https://e.com/a.png"'], ['markdownPreview', '<pre']] as const) {
+      await vi.waitFor(() => expect(find(mode).disabled).toBe(false));
+      find(mode).click();
+      await vi.waitFor(() => expect(frame.srcdoc).toContain(content));
+      const first = new DOMParser().parseFromString(frame.srcdoc, 'text/html').head.firstElementChild;
+      const isPolicy = first?.getAttribute('http-equiv') === 'Content-Security-Policy';
+      policies.push(isPolicy && first.getAttribute('content'));
+    }
+    return policies;
+  }
+
+  it.each([
+    ['is private', true],
+    ['may be private', undefined],
+  ])('loads nothing if the tab %s', async (_what, incognito) => {
+    expect(await shown(incognito)).toEqual([POLICY, POLICY]);
+  });
+
+  it('loads images if the tab is normal, or the window of the clipper private as well', async () => {
+    expect(await shown(false)).toEqual([false, false]);
+    expect(await shown(true, true)).toEqual([false, false]);
+  });
+});
+
 describe('site access', () => {
   const allow = (contained: boolean, granted = true) => {
     vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => contained) as never);

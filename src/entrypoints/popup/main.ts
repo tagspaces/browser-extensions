@@ -28,6 +28,7 @@ mountClipper(
     source: {
       tabId: tab?.id ?? browser.tabs.TAB_ID_NONE,
       windowId: tab?.windowId ?? browser.windows.WINDOW_ID_NONE,
+      incognito: tab?.incognito,
     },
     url: tab?.url ?? '',
     tabTitle: tab?.title ?? '',

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>All kinds of pictures</title>
+    <link rel="stylesheet" href="/seen/sheet.css" />
+    <link rel="preload" as="image" href="/seen/preload.png" />
+  </head>
+  <body background="/seen/body.png">
+    <article id="pick">
+      <h1>All kinds of pictures</h1>
+      <p style="background: url('http://127.0.0.1:PORT/seen/style.png')">
+        A page can show pictures in many ways, and each of them has the browser ask for a file. Whoever
+        reads this in a private window does not want the site to know them, so what they see before they
+        save must not ask for any of these files with the cookies of their other windows.
+      </p>
+      <p><img src="/seen/img.png" alt="A plain picture" width="40" height="40" /></p>
+      <p><img srcset="/seen/srcset.png 1x" alt="A picture with sizes" /></p>
+      <p>
+        <picture>
+          <source srcset="/seen/source.png" />
+          <img src="/seen/picture.png" alt="A picture with sources" />
+        </picture>
+      </p>
+      <p><video poster="/seen/poster.png" src="/seen/video.mp4" width="40" height="40" controls></video></p>
+      <p><audio src="/seen/audio.mp3" preload="auto" controls></audio></p>
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <image href="http://127.0.0.1:PORT/seen/svg.png" width="40" height="40" />
+      </svg>
+      <p>
+        This is the end of the text, which is long enough to be taken for an article: it has several
+        sentences, commas, and a few more words that say nothing at all, but that the browser counts.
+      </p>
+    </article>
+  </body>
+</html>
