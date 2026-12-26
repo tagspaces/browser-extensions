@@ -27,6 +27,9 @@ const RESERVED_NAME = /^(con|prn|aux|nul|clock\$|com[1-9]|lpt[1-9])(?=\.|$)/i;
 const REFUSED_FOLDER =
   /~$|\.(lnk|local|url|scf|desktop|\{[^.]*\})$|^(desktop\.ini|thumbs\.db)$/i;
 
+// macOS refuses 32 marks on a letter, where some count twice. No language needs 10.
+const TOO_MANY_MARKS = /(\p{M}{10})\p{M}+/gu;
+
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).length;
 
@@ -73,7 +76,9 @@ function cleanCharacters(text: string): string {
     // Firefox takes no other space than the ordinary one and the ideographic one.
     .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f]/g, ' ')
     .replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ')
-    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}]/gu, '')
+    // macOS refuses characters that Unicode has no meaning for (Cn).
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Cn}]/gu, '')
+    .replace(TOO_MANY_MARKS, '$1')
     .replace(/[/\\?%*:|"<>]/g, '-');
 }
 

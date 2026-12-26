@@ -92,6 +92,33 @@ describe('buildFileName', () => {
     },
   );
 
+  // macOS refuses these: characters that Unicode has no meaning for,
+  it.each(['\u0378', '\u{1FFFD}', '\u{E0080}'])('removes %j, which is unassigned', (character) => {
+    expect(html(`a${character}b`, [`c${character}d`])).toBe('ab [cd].html');
+  });
+
+  // and 32 marks or more on one letter, as in "Zalgo" text. A mark can count twice there.
+  it('limits the marks on a letter in title and tags', () => {
+    const marks = (count: number) => '\u0301\u0327'.repeat(count / 2);
+    const longest = `a${marks(10)}`;
+    expect(html(`${longest}b${longest}`, [longest])).toBe(`${longest}b${longest} [${longest}].html`);
+    expect(html(`a${marks(40)}b`, [`a${marks(12)}`])).toBe(`${longest}b [${longest}].html`);
+    // Characters that are removed don't part them.
+    expect(html(`a${marks(10)}\u200d${marks(10)}b`)).toBe(`${longest}b.html`);
+  });
+
+  it.each([
+    ['Vietnamese', 'Tiê\u0301ng Việt đẹp lắm'.normalize('NFD')],
+    ['Thai', 'ที่นี่มีน้ำและปู่'],
+    ['Hebrew with vowels and accents', 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים'],
+    ['Hindi', 'राष्ट्रीय क्षत्रिय हूँ र्त्स्न्यें'],
+    ['Tibetan', 'བསྒྲུབས་ ཧཱུྃ ཀྵྨླྺྻྂ'],
+    ['Arabic with vowels', 'اللَّهُمَّ إِنِّي'],
+    ['Burmese', 'မြန်မာကြွေးကြော်'],
+  ])('leaves %s as it is', (_language, title) => {
+    expect(html(title, [title])).toBe(`${title} [${title}].html`);
+  });
+
   // Firefox refuses these. A French title has one in front of a colon.
   it('makes special spaces ordinary ones in title and tags', () => {
     expect(html('Prix\u00a0: 6\u202f€', ['a\u00a0b'])).toBe('Prix - 6 € [a b].html');

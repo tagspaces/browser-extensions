@@ -190,6 +190,22 @@ test.describe('the name of a file', () => {
     await expect(popup.locator('#status bdi')).toHaveText(names.at(-1)!);
   });
 
+  test('has no unknown characters, and not too many marks on a letter', async ({
+    context,
+    worker,
+    downloads,
+    site,
+  }) => {
+    const title = `Zalgo a${'\u0301'.repeat(40)}\u0378 end`;
+    const page = await open(context, site.url('plain.html'), title);
+    const popup = await openPopup(context, worker, page);
+    await expect(popup.locator('#title')).toHaveValue(title);
+    await popup.locator('#tags').fill(`b${'\u0301'.repeat(40)}`);
+    await save(popup, '#saveAsBookmark');
+    const [name] = await filesIn(downloads);
+    expect(name!.normalize('NFD')).toMatch(/^Zalgo a\u0301{10} end \[b\u0301{10}\]\.url$/);
+  });
+
   test('is cut if it is very long', async ({ context, worker, downloads, site }) => {
     const page = await open(context, site.url('plain.html'), 'Ein langer Titel 🎉 '.repeat(50));
     const popup = await openPopup(context, worker, page);
