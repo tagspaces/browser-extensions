@@ -86,6 +86,8 @@ export function connectWorkspace(ensureOpen: () => Promise<void>): Workspace {
       const text = await exchange(split(JSON.stringify({ method, args })), ensureOpen);
       const { value, error } = JSON.parse(text) as Outcome;
       if (!error) return value;
+      // A message without a code can also be one of the browser, from inside the workspace.
+      // It counts as ours, as nobody can tell any more, and is only for the console.
       throw error.code
         ? new ClipError(error.code, new Error(error.message))
         : new OwnError(error.message);
