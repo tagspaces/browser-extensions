@@ -1,7 +1,9 @@
 [![firefox](https://img.shields.io/amo/v/tagspaces?style=flat-square&color=success)](https://addons.mozilla.org/firefox/addon/tagspaces/) 
 [![chrome](https://img.shields.io/chrome-web-store/v/ldalmgifdlgpiiadeccbcjojljeanhjk?style=flat-square&color=success)](https://chromewebstore.google.com/detail/tagspaces-web-clipper/ldalmgifdlgpiiadeccbcjojljeanhjk?pli=1)
 
-# TagSpaces web clipper for Chrome & Firefox
+# TagSpaces Web Clipper for Chrome, Edge & Firefox
+
+Saves web pages, selected text, screenshots, images and bookmarks as files on your computer.
 
 ## Downloads
 
@@ -9,12 +11,20 @@
 - Mozilla Firefox: [Add-ons for Firefox](https://addons.mozilla.org/en-US/firefox/addon/tagspaces/)
 - Microsoft Edge: [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tagspaces-web-clipper/dinjgbhjngaockabnagbonbfinanjpdn)
 
+It needs Chrome or Edge 116, or Firefox 128, or a newer version.
+
 ## Features
 
-- Saving complete web pages as HTML and MHTML(chrome only) files
-- Saving selected part of a web pages as HTML file
-- Saving a screenshot of the visible area of the current tab as PNG file
-- Saving a bookmark as URL files
+- Save a page as an editable HTML file: only its main article, or all of it
+- Save a page as Markdown, with its address, date and tags at the top if you like
+- Save a complete page as it looks: as MHTML, or as PDF in Firefox
+- Save only the selected text, as HTML or Markdown
+- Take a screenshot of the visible area or of the whole page, as PNG, WebP or JPEG
+- Save a page or a link as a bookmark file: `.url`, or `.html` in Firefox
+- Save a single image, or the file that is open in the tab
+- Change the title and add tags before saving. Tags become part of the file name, so that TagSpaces finds them
+- Do all this from the popup or from the right-click menu
+- Choose a subfolder in Downloads, or be asked for the place each time. Firefox always asks when it saves a PDF
 
 ## User manual
 
@@ -22,38 +32,92 @@ A user manual and tips are available in the TagSpaces' online [documentation](ht
 
 ## Known Issues
 
-Issue are tracked in the [issue tracker](https://github.com/tagspaces/browser-extensions/issues) of this GitHub repository
+Issues are tracked in the [issue tracker](https://github.com/tagspaces/browser-extensions/issues) of this GitHub repository
+
+## Building it from the source archive
+
+This section is for the reviewers of Mozilla's add-on store. It needs Node.js 22 or newer with npm, and an internet connection for the libraries. In the folder with this file, run:
+
+```
+npm ci
+npm run build:firefox
+```
+
+The extension is then in `build/firefox/`, and its files are identical to those in the submitted package.
+
+- The package was built on macOS with Node.js 22.24.0 and npm 11.21.1. Node.js 24.14.1 with npm 11.11.0 gives the same files
+- [WXT](https://wxt.dev) builds the extension. It uses Vite, which bundles and minifies the code
+- All tools and libraries are open source. `package-lock.json` has their exact versions
+- `wxt.config.ts` has the settings of the build and the contents of the manifest
 
 ## Development
+
+The commands in this section need the repository. The source archive has no tests.
 
 ### Install dependencies
 
 ```
-npm install
+npm ci
 ```
 
-### Build for Development
+### Build
 
 ```
 npm run build
 ```
 
-- Chrome Version: `build/chrome/`
-- Firefox Version: `build/firefox/`
+- Chrome, Edge and Brave: `build/chrome/`
+- Firefox: `build/firefox/`
 
-To debug in Chrome:
+`npm run build:safari` writes the version for Safari to `build/safari/`.
 
-- Go to Window Menu -> Extensions
-- Enable developer's mode
-- Click on the load unpacked extension and select the folder with the builded
+To try it in Chrome:
 
-To debug in Firefox:
+- Open `chrome://extensions`
+- Turn on "Developer mode"
+- Click "Load unpacked" and select `build/chrome/`
 
-- Go to Tools Menu
-- Click on Add-ons
-- Click the Gear Icon
-- Select Debug Add-ons
-- Click Load Temporary Add-on
+To try it in Firefox:
+
+- Open `about:debugging#/runtime/this-firefox`
+- Click "Load Temporary Add-on…" and select `build/firefox/manifest.json`
+
+### Test
+
+```
+npm run lint
+npm run typecheck
+npm run test:unit
+```
+
+The tests of the finished builds need all three builds:
+
+```
+npm run build && npm run build:safari
+npm run test:build
+```
+
+The browser tests need Playwright's Chromium, a test build and the normal build for Chrome:
+
+```
+npx playwright install chromium
+npm run build:e2e && npm run build:chrome
+npm run test:e2e
+```
+
+### Package
+
+```
+npm run package
+```
+
+This builds the extension and writes three files to `../builds/`, next to this folder. Files of the same version are replaced.
+
+- `tagspaces-chrome-<version>.zip` for the Chrome Web Store and Edge Add-ons
+- `tagspaces-firefox-<version>.zip` for Add-ons for Firefox
+- `tagspaces-firefox-<version>-sources.zip`, the sources for Mozilla's reviewers
+
+[RELEASE-CHECKLIST.md](https://github.com/tagspaces/browser-extensions/blob/master/RELEASE-CHECKLIST.md) lists what to do and to check before a release.
 
 ## License
 
