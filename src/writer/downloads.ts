@@ -146,8 +146,8 @@ export function createDownloadsWriter(parts: {
       savedOrCancelled(async () => {
         const id = await start(url, name, options);
         // A local file takes no time. One from the web can take very long, but what is wrong
-        // with the folder or the address shows soon. Asked by us, the user may take longer.
-        await waitForEnd(id, /^file:/i.test(url) || options.ask ? undefined : LIMIT);
+        // with the folder or the address shows soon.
+        await waitForEnd(id, /^file:/i.test(url) ? undefined : LIMIT);
       }, options),
   };
 }

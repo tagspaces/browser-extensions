@@ -34,8 +34,7 @@ export interface Writer {
   writeFile(file: ReadyFile, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
   /**
    * Done when the file is complete. One from the web is also done if it takes longer than 5
-   * seconds, not counting the time until the server answers and a place is chosen for it. If
-   * `ask` is set, there is no limit.
+   * seconds, not counting the time until the server answers and a place is chosen for it.
    */
   writeUrl(url: string, name: string, options: SaveOptions): Promise<'saved' | 'cancelled'>;
 }

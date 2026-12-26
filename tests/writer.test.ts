@@ -593,6 +593,7 @@ describe('writeUrl', () => {
 
     it.each([
       ['the browser asks', PLAIN],
+      ['the extension asks', { ...PLAIN, ask: true }],
     ])('is given its time only once the user has chosen a place, if %s', async (_who, options) => {
       const { writer, result } = await startLong(options, { filename: '' });
       const other = writer.writeFile(FILE, 'Other.html', PLAIN);
