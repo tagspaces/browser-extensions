@@ -118,6 +118,15 @@ describe('convert', () => {
     expect(html).not.toContain('<script');
   });
 
+  it('fails if the page gets too long for a text, for which Chrome gives an empty one', async () => {
+    const { workspace } = start();
+    const id = await workspace.putPage(page('<p>Long</p>'));
+    vi.spyOn(Element.prototype, 'outerHTML', 'get').mockReturnValue('');
+    const converting = workspace.convert(id, options());
+    await expect(converting).rejects.toMatchObject({ code: 'tooLarge' });
+    expect(blobs.size).toBe(0);
+  });
+
   it('writes HTML as the old extension did', async () => {
     const { workspace } = start(async () => image('text/plain'));
     const id = await workspace.putPage(sourceFor('article') as CapturedPage);

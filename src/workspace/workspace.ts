@@ -258,6 +258,10 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           return options.as === 'markdown'
             ? addFile(await toMarkdown(source, clip), 'md', '')
             : addFile(await toHtml(source, clip), 'html', '');
+        } catch (error) {
+          if (error instanceof RangeError && /string length/i.test(error.message))
+            throw new ClipError('tooLarge', error);
+          throw error;
         } finally {
           limit?.end();
         }

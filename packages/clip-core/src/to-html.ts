@@ -23,13 +23,16 @@ import type { ClipOptions, PageSource } from './types';
 const FIT_IMAGES =
   'img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }';
 
-/** The page as a self-contained HTML file without active content. */
+/** The page as a self-contained HTML file without active content. A RangeError if it gets too long. */
 export async function toHtml(source: PageSource, options: ClipOptions): Promise<string> {
   const doc = buildContentDocument(source, options);
   await embedImages(doc, options, source.url);
   if (options.fitImages) fitImages(doc);
   addMetadata(doc, source, options);
-  return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
+  const html = doc.documentElement.outerHTML;
+  // Where all other texts throw this, Chrome gives an empty one: from 537 million characters on.
+  if (!html) throw new RangeError('Invalid string length');
+  return `<!DOCTYPE html>\n${html}`;
 }
 
 function fitImages(doc: Document): void {
