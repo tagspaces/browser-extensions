@@ -33,8 +33,10 @@ const WHOLE = new RegExp(
   'iu',
 );
 
-// Or there are addresses in it. In JSON, a slash can have a \ in front.
-const START = `((?:(?<![a-z0-9])${WEB}(?:\\\\*/)+|(?<![\\w:/\\\\])(?://|\\\\/\\\\/)))`;
+// Or there are addresses in it. In JSON, a slash can have a \ in front. Without a protocol, it
+// has to begin where an address can: there is also // in paths and in the data of fonts.
+const START =
+  `((?:(?<![a-z0-9])${WEB}(?:\\\\*/)+|` + `(?<=^|[\\s"'(,;=[|>])(?://|\\\\/\\\\/)))`;
 // After a ' or a bracket, the next one ends the address, but not if it is in the password.
 const closedBy = (end: string) =>
   `(${other(`\\s"${end}:`)}*:(?!\\d+${end})${other('\\s"')}*|${other('\\s"\'()')}+)@`;
