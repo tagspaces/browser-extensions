@@ -22,7 +22,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - "Markdown" saves the whole page if "full" was chosen before it. Before, it always saved the main article
 - Tags taken from a page are kept in every script, for example Greek or Arabic, and can be a single character in Chinese and Japanese
 - The settings open in their own tab
-- Errors are shown in the popup, with a reason
+- Errors are shown in the popup, with a reason. If a file can't be saved, that includes what the browser says about it, for example that the disk is full
 - In private windows, images are loaded without your cookies. In Chrome, the preview of such a page loads nothing from the web, so it doesn't show images
 - Firefox no longer asks for access to all websites each time the popup opens
 - Chrome or Edge 116, or Firefox 128, is the oldest supported version

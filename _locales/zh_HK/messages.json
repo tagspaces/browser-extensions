@@ -275,6 +275,14 @@
         "message": "無法儲存檔案。",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "磁碟空間不足。",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "無法將檔案儲存到子資料夾。請在設定中檢查子資料夾的名稱：「下載」資料夾中可能有同名的檔案。",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "頁面太大，無法以這種方式儲存。",
         "description": "Reason why saving failed"

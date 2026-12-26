@@ -275,6 +275,14 @@
         "message": "Файлът не можа да бъде запазен.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "На диска няма достатъчно място.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Файлът не можа да бъде запазен в подпапката. Проверете името ѝ в настройките: възможно е файл в „Изтегляния“ да има същото име.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Страницата е твърде голяма, за да се запази по този начин.",
         "description": "Reason why saving failed"

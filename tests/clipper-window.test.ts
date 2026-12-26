@@ -182,7 +182,8 @@ describe('what a window leaves behind', () => {
   it.each(['html', 'image'] as const)('is freed if it cannot be opened (%s)', async (action) => {
     const pending = await prepare(action);
     create.mockRejectedValue(new Error('No window'));
-    await expect(clipper.openClipper(pending)).rejects.toThrow('saveFailed');
+    const failure = { code: 'saveFailed', detail: 'No window' };
+    await expect(clipper.openClipper(pending)).rejects.toMatchObject(failure);
     expect(await workspace.isIdle()).toBe(true);
     expect(await browser.storage.session.get()).toEqual({});
   });

@@ -275,6 +275,14 @@
         "message": "无法保存文件。",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "磁盘空间不足。",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "无法将文件保存到子文件夹。请在设置中检查子文件夹的名称：“下载”文件夹中可能有同名文件。",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "页面过大，无法以此方式保存。",
         "description": "Reason why saving failed"

@@ -275,6 +275,14 @@
         "message": "Dosya kaydedilemedi.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Diskte yeterli alan yok.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Dosya alt klasöre kaydedilemedi. Ayarlarda alt klasörün adını kontrol edin: İndirilenler içindeki bir dosya aynı ada sahip olabilir.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Sayfa bu şekilde kaydedilemeyecek kadar büyük.",
         "description": "Reason why saving failed"

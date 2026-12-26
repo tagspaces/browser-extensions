@@ -275,6 +275,14 @@
         "message": "Không thể lưu tệp.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Ổ đĩa không còn đủ dung lượng.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Không thể lưu tệp vào thư mục con. Hãy kiểm tra tên thư mục con trong cài đặt: có thể một tệp trong thư mục Tải xuống có cùng tên.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Trang quá lớn nên không thể lưu theo cách này.",
         "description": "Reason why saving failed"

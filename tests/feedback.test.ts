@@ -176,10 +176,19 @@ it('shows no progress of a job that ended with the background', async () => {
   expect(shown).toEqual(NOTHING);
 });
 
+it('tells what the browser said about it, also after the background was stopped', async () => {
+  await feedback.showProgress();
+  await feedback.showResult({ ok: false, error: 'saveFailed', detail: 'FILE_FAILED' });
+  const reason = { text: '!', title: 'errorSaveFailed (FILE_FAILED)' };
+  expect(shown).toEqual(reason);
+  await startBackground();
+  expect(shown).toEqual(reason);
+});
+
 it('keeps an error while the background is stopped, but only its code', async () => {
   await feedback.showProgress();
   await feedback.showResult(FAILED);
-  expect(Object.values(await browser.storage.session.get())).toEqual(['imageFailed']);
+  expect(Object.values(await browser.storage.session.get())).toEqual([{ error: 'imageFailed' }]);
   await startBackground();
   expect(shown).toEqual(REASON);
   await feedback.clearError();
@@ -188,9 +197,11 @@ it('keeps an error while the background is stopped, but only its code', async ()
 });
 
 it('ignores an error that this version does not know', async () => {
-  await browser.storage.session.set({ lastError: 'toString' });
-  await startBackground();
-  expect(shown).toEqual(NOTHING);
+  for (const lastError of ['imageFailed', { error: 'toString' }, null]) {
+    await browser.storage.session.set({ lastError });
+    await startBackground();
+    expect(shown).toEqual(NOTHING);
+  }
 });
 
 it('shows the job that has started the background', async () => {
@@ -239,6 +250,13 @@ describe('a button that nobody can see', () => {
     expect(openClipper.mock.calls).toEqual([
       [{ mode: 'edit', source: SOURCE, error: 'imageFailed' }],
     ]);
+    await end({ ok: false, error: 'saveFailed', detail: 'FILE_FAILED' }, SOURCE);
+    expect(openClipper).toHaveBeenLastCalledWith({
+      mode: 'edit',
+      source: SOURCE,
+      error: 'saveFailed',
+      detail: 'FILE_FAILED',
+    });
     // So it is no news in the popup, or when the button is back.
     expect(shown).toEqual(NOTHING);
     expect(await browser.storage.session.get()).toEqual({});

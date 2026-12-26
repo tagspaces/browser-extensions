@@ -275,6 +275,14 @@
         "message": "파일을 저장할 수 없습니다.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "디스크 공간이 부족합니다.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "하위 폴더에 파일을 저장할 수 없습니다. 설정에서 하위 폴더 이름을 확인하세요. 다운로드 폴더에 같은 이름의 파일이 있을 수 있습니다.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "페이지가 너무 커서 이 방식으로 저장할 수 없습니다.",
         "description": "Reason why saving failed"

@@ -275,6 +275,14 @@
         "message": "Det gick inte att spara filen.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Det finns inte tillräckligt med utrymme på disken.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Det gick inte att spara filen i undermappen. Kontrollera undermappens namn i inställningarna: en fil i Nedladdningar kan ha samma namn.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Sidan är för stor för att sparas på det här sättet.",
         "description": "Reason why saving failed"

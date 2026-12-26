@@ -275,6 +275,14 @@
         "message": "לא ניתן היה לשמור את הקובץ.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "אין מספיק מקום בדיסק.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "לא ניתן היה לשמור את הקובץ בתיקיית המשנה. יש לבדוק את שמה בהגדרות: ייתכן שלקובץ בתיקייה \"הורדות\" יש אותו שם.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "הדף גדול מכדי לשמור אותו בדרך הזו.",
         "description": "Reason why saving failed"

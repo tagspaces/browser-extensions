@@ -275,6 +275,14 @@
         "message": "Filen kunne ikke lagres.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Det er ikke nok plass på disken.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Filen kunne ikke lagres i undermappen. Kontroller navnet på undermappen i innstillingene: En fil i Nedlastinger kan ha samme navn.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Siden er for stor til å lagres på denne måten.",
         "description": "Reason why saving failed"

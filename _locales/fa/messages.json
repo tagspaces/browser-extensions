@@ -275,6 +275,14 @@
         "message": "فایل ذخیره نشد.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "فضای کافی روی دیسک وجود ندارد.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "فایل در زیرپوشه ذخیره نشد. نام زیرپوشه را در تنظیمات بررسی کنید: ممکن است فایلی در «بارگیری‌ها» همین نام را داشته باشد.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "صفحه برای ذخیره به این روش بیش از حد بزرگ است.",
         "description": "Reason why saving failed"

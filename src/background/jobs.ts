@@ -18,6 +18,7 @@
 
 import { closeWorkspaceIfIdle, getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
+import { withCauses } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
@@ -69,10 +70,12 @@ export async function runJob(
   }
 }
 
-/** The result of a job that failed. It only has a code, so the error is logged. */
+/** The result of a job that failed. It does not have all of the error, so that is logged. */
 export function failed({ action }: ClipRequest, error: unknown): JobResult {
-  console.warn(`Saving failed (${action})`, error);
-  return { ok: false, error: error instanceof ClipError ? error.code : 'convertFailed' };
+  console.warn(`Saving failed (${action}): ${withCauses(error)}`, error);
+  if (!(error instanceof ClipError)) return { ok: false, error: 'convertFailed' };
+  const { code, detail } = error;
+  return { ok: false, error: code, ...(detail && { detail }) };
 }
 
 /** Does work that belongs to a request, and cleans up behind it. Fails if the work does. */

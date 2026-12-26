@@ -57,8 +57,9 @@ export interface ClipperState {
   waits?: boolean;
   /** The name of the file saved last. */
   saved?: string;
-  /** Why the last save failed. */
+  /** Why the last save failed, as in a `Failure`. */
   error?: ClipErrorCode;
+  detail?: string;
   /** Why the page could not be read. If it could, what is missing nevertheless. */
   notice?: ClipErrorCode;
   /** In a window: it stays with the page it was opened for, whatever the tab shows. */
@@ -168,13 +169,14 @@ export function canPress({ busy, waits }: ClipperState, action: ClipAction): boo
 
 export function withPress(state: ClipperState, action: ClipAction): ClipperState {
   const waits = !state.page && NEEDS_CONTENT.includes(action);
-  return { ...state, busy: action, waits, saved: undefined, error: undefined };
+  return { ...state, busy: action, waits, saved: undefined, error: undefined, detail: undefined };
 }
 
 export function withResult(state: ClipperState, result: JobResult): ClipperState {
   const ended = { ...state, busy: undefined, waits: undefined };
   if (result.ok) return { ...ended, saved: result.fileName };
-  return result.error === 'cancelled' ? ended : { ...ended, error: result.error };
+  if (result.error === 'cancelled') return ended;
+  return { ...ended, error: result.error, detail: result.detail };
 }
 
 /** The button of the preview that is pressed. */

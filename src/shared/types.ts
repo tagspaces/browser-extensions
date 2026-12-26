@@ -73,20 +73,31 @@ export type ClipErrorCode =
   | 'convertFailed'
   | 'imageFailed'
   | 'localLink'
+  | 'noSpace'
   | 'pdfFailed'
   | 'saveFailed'
+  | 'subfolderFailed'
   | 'tooLarge';
 
 export class ClipError extends Error {
   constructor(
     readonly code: ClipErrorCode,
     cause?: unknown,
+    /** What the browser says about it, for the user. Made by `detailOf`. */
+    readonly detail?: string,
   ) {
     super(code, { cause });
     this.name = 'ClipError';
   }
 }
 
+/** Why something could not be saved. `detail` is what the browser says, if it says anything. */
+export interface Failure {
+  error: ClipErrorCode;
+  detail?: string;
+}
+
 export type JobResult =
   | { ok: true; fileName: string }
-  | { ok: false; error: ClipErrorCode | 'cancelled' };
+  | { ok: false; error: 'cancelled' }
+  | ({ ok: false } & Failure);

@@ -288,9 +288,11 @@ describe('what is offered', () => {
 
 describe('a save', () => {
   it('takes away the message of the one before', () => {
-    const failed = withResult(withPress(start(), 'html'), { ok: false, error: 'saveFailed' });
-    expect(failed).toMatchObject({ busy: undefined, error: 'saveFailed' });
-    expect(withPress(failed, 'bookmark')).toMatchObject({ busy: 'bookmark', error: undefined });
+    const failure = { ok: false, error: 'saveFailed', detail: 'FILE_FAILED' } as const;
+    const failed = withResult(withPress(start(), 'html'), failure);
+    expect(failed).toMatchObject({ busy: undefined, error: 'saveFailed', detail: 'FILE_FAILED' });
+    const next = withPress(failed, 'bookmark');
+    expect(next).toMatchObject({ busy: 'bookmark', error: undefined, detail: undefined });
     const saved = withResult(withPress(failed, 'html'), { ok: true, fileName: 'a.html' });
     expect(saved).toMatchObject({ busy: undefined, error: undefined, saved: 'a.html' });
     expect(withPress(saved, 'html').saved).toBeUndefined();

@@ -275,6 +275,14 @@
         "message": "Не вдалося зберегти файл.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "На диску недостатньо місця.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Не вдалося зберегти файл у підпапці. Перевірте назву підпапки в налаштуваннях: можливо, таку саму назву має файл у папці «Завантаження».",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Сторінка завелика, щоб зберегти її в такий спосіб.",
         "description": "Reason why saving failed"

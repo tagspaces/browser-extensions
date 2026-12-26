@@ -275,6 +275,14 @@
         "message": "No s'ha pogut desar el fitxer.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "No hi ha prou espai al disc.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "No s'ha pogut desar el fitxer a la subcarpeta. Comproveu-ne el nom a la configuració: potser hi ha un fitxer a Baixades amb el mateix nom.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "La pàgina és massa gran per desar-la d'aquesta manera.",
         "description": "Reason why saving failed"

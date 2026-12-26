@@ -633,6 +633,7 @@ test('of two saves at once, the one that fails is not overlooked', async ({ cont
 });
 
 test.describe('the popup', () => {
+  const REASON = `${en.errorSaveFailed.message} (Disk full)`;
   const failOnce = (worker: Worker) =>
     worker.evaluate(() => {
       const download = chrome.downloads.download;
@@ -652,9 +653,10 @@ test.describe('the popup', () => {
       document.getElementById('saveAsBookmark')!.click();
       window.close();
     });
-    const failed = { text: '!', title: en.errorSaveFailed.message };
+    const failed = { text: '!', title: REASON };
     await expect.poll(() => badge(worker)).toEqual(failed);
-    expect(await worker.evaluate(() => chrome.storage.session.get())).toEqual({ lastError: 'saveFailed' });
+    const kept = { lastError: { error: 'saveFailed', detail: 'Disk full' } };
+    expect(await worker.evaluate(() => chrome.storage.session.get())).toEqual(kept);
   });
 
   test('shows it itself if it is open', async ({ context, worker, site }) => {
@@ -663,7 +665,7 @@ test.describe('the popup', () => {
     await failOnce(worker);
     const popup = await openPopup(context, worker, page);
     await popup.locator('#saveAsBookmark').click();
-    await expect(popup.locator('#status')).toHaveText(en.errorSaveFailed.message);
+    await expect(popup.locator('#status')).toHaveText(REASON);
     await expect.poll(() => badge(worker)).toEqual({ text: '', title: WAITING });
   });
 });

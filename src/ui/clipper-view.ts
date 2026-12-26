@@ -25,7 +25,7 @@ import { isSamePage, readClicked, readPage } from '../background/page-reader';
 import { fromBase64 } from '../shared/base64';
 import { t, translatePage } from '../shared/i18n';
 import type { BackgroundMessage } from '../shared/messages';
-import { REASONS } from '../shared/reasons';
+import { detailOf, REASONS, reasonOf, withCauses } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
@@ -241,8 +241,9 @@ export function mountClipper(
     const saving = send({ request, page, file, id, replaces }, pinned ? holdWindow : undefined);
     update(withPress(state, action));
     const result = await saving.catch((error: unknown): JobResult => {
-      console.warn('The background did not answer', error);
-      return { ok: false, error: 'saveFailed' };
+      console.warn(`The background did not answer: ${withCauses(error)}`, error);
+      const detail = error instanceof ClipError ? error.detail : undefined;
+      return { ok: false, error: 'saveFailed', detail };
     });
     if (id !== lastPress) return;
     update(withResult(state, result));
@@ -362,7 +363,9 @@ async function send(
   hold?: () => () => void,
 ): Promise<JobResult> {
   const ask = (more: Partial<typeof run> & Content) =>
-    toBackground({ target: 'background', type: 'run', ...run, ...more });
+    toBackground({ target: 'background', type: 'run', ...run, ...more }).catch((error: unknown) => {
+      throw new ClipError('saveFailed', error, detailOf(error));
+    });
   let answer: Promise<unknown>;
   if (lengthOf({ page, file }) <= sentAlong()) answer = ask({ page, file });
   else {
@@ -436,13 +439,14 @@ function setTags(input: HTMLInputElement, value: string): void {
 }
 
 function showStatus(element: HTMLElement, state: ClipperState): void {
-  const { busy, error, saved, pinned, page } = state;
+  const { busy, error, detail, saved, pinned, page } = state;
   // Trying again would not help: the window stays with its page.
   const wentOn = pinned && page && error === 'tabChanged';
   element.classList.toggle('is-error', !busy && !!error);
   element.title = saved ?? '';
   if (busy) element.textContent = t('savingLabel');
-  else if (error) element.textContent = wentOn ? t('errorTabWentOn') : REASONS[error]();
+  else if (error)
+    element.textContent = wentOn ? t('errorTabWentOn') : reasonOf({ error, detail });
   else if (saved) {
     // Isolated, as the name can be in another direction than the rest.
     const label = document.createElement('strong');

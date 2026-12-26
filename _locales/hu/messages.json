@@ -275,6 +275,14 @@
         "message": "A fájlt nem sikerült menteni.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Nincs elég hely a lemezen.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "A fájlt nem sikerült az almappába menteni. Ellenőrizze az almappa nevét a beállításokban: lehet, hogy a Letöltések mappában egy fájlnak ugyanez a neve.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Az oldal túl nagy ahhoz, hogy így menteni lehessen.",
         "description": "Reason why saving failed"

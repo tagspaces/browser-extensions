@@ -424,6 +424,25 @@ describe('a press', () => {
     expect(clears()).toBe(2);
   });
 
+  it('that fails says what the browser said about it, as text', async () => {
+    mount();
+    result = { ok: false, error: 'saveFailed', detail: '<b>FILE_FAILED</b>' };
+    find('saveAsBookmark').click();
+    const reason = 'errorSaveFailed (<b>FILE_FAILED</b>)';
+    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
+  });
+
+  it('that does not reach the background says why', async () => {
+    mount();
+    const problem = new Error('Could not establish connection.');
+    vi.mocked(browser.runtime.sendMessage).mockRejectedValueOnce(problem);
+    find('saveAsBookmark').click();
+    const reason = 'errorSaveFailed (Could not establish connection.)';
+    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
+    const line = expect.stringContaining('because of Error: Could not establish connection.');
+    expect(console.warn).toHaveBeenCalledWith(line, expect.any(ClipError));
+  });
+
   it('that nobody answers is an error, and the next one works', async () => {
     mount();
     vi.mocked(browser.runtime.sendMessage).mockResolvedValueOnce(undefined as never);

@@ -275,6 +275,14 @@
         "message": "Não foi possível guardar o ficheiro.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Não há espaço suficiente no disco.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Não foi possível guardar o ficheiro na subpasta. Verifique o nome da subpasta nas definições: um ficheiro em Transferências pode ter o mesmo nome.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "A página é demasiado grande para ser guardada desta forma.",
         "description": "Reason why saving failed"

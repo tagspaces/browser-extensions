@@ -19,18 +19,18 @@
 // What the toolbar button tells about the jobs, also when no popup is open.
 import { browser } from 'wxt/browser';
 import { t } from '../shared/i18n';
-import { REASONS } from '../shared/reasons';
-import type { ClipErrorCode, ClipSource, JobResult } from '../shared/types';
+import { REASONS, reasonOf } from '../shared/reasons';
+import type { ClipSource, Failure, JobResult } from '../shared/types';
 import { openClipper } from './clipper-window';
 
 const CHECK_MARK_FOR = 3_000;
 const COLORS = { '…': '#5f6368', '✓': '#0c7a5b', '!': '#c62828' };
-/** Where the browser keeps the code of the last error while the background is stopped. */
+/** Where the browser keeps the last error while the background is stopped. */
 const ERROR_KEY = 'lastError';
 
 let running = 0;
 /** The last error, until the clipper is opened or something is saved after it. */
-let error: ClipErrorCode | undefined;
+let error: Failure | undefined;
 /** Whether the button has shown the error. While jobs run, it does not. */
 let errorSeen = false;
 /** Of the jobs that ran together */
@@ -62,8 +62,9 @@ function logFailure(reason: unknown): void {
  */
 export function restoreFeedback(): Promise<void> {
   return change(async () => {
-    const { [ERROR_KEY]: code } = await browser.storage.session.get(ERROR_KEY);
-    if (typeof code === 'string' && Object.hasOwn(REASONS, code)) error = code as ClipErrorCode;
+    const { [ERROR_KEY]: stored } = await browser.storage.session.get(ERROR_KEY);
+    const known = stored as Failure | null | undefined;
+    if (known?.error && Object.hasOwn(REASONS, known.error)) error = known;
   });
 }
 
@@ -89,7 +90,9 @@ export function showResult(result: JobResult, source?: ClipSource): Promise<void
       if (!anyFailed) await keepError(undefined);
     } else if (result.error !== 'cancelled') {
       anyFailed = true;
-      if (!(source && (await isShownInWindow(result.error, source)))) await keepError(result.error);
+      const { error, detail } = result;
+      const failure = { error, ...(detail && { detail }) };
+      if (!(source && (await isShownInWindow(failure, source)))) await keepError(failure);
     }
     if (!running && anySaved && !error)
       checkMark = setTimeout(() => {
@@ -101,12 +104,12 @@ export function showResult(result: JobResult, source?: ClipSource): Promise<void
 }
 
 /** Opens a window with the reason if nobody can see the button. */
-async function isShownInWindow(code: ClipErrorCode, source: ClipSource): Promise<boolean> {
+async function isShownInWindow(failure: Failure, source: ClipSource): Promise<boolean> {
   try {
     // Some supported browsers can't say.
     const settings = await browser.action.getUserSettings?.();
     if (settings?.isOnToolbar !== false) return false;
-    await openClipper({ mode: 'edit', source, error: code });
+    await openClipper({ mode: 'edit', source, ...failure });
     return true;
   } catch (reason) {
     logFailure(reason);
@@ -122,10 +125,10 @@ export function clearError(): Promise<void> {
   });
 }
 
-async function keepError(code: ClipErrorCode | undefined): Promise<void> {
-  error = code;
+async function keepError(failure: Failure | undefined): Promise<void> {
+  error = failure;
   errorSeen = false;
-  if (code) await browser.storage.session.set({ [ERROR_KEY]: code });
+  if (failure) await browser.storage.session.set({ [ERROR_KEY]: failure });
   else await browser.storage.session.remove(ERROR_KEY);
 }
 
@@ -135,5 +138,5 @@ async function show(): Promise<void> {
   if (text) await browser.action.setBadgeBackgroundColor({ color: COLORS[text] });
   await browser.action.setBadgeText({ text });
   // The other text is that of the manifest.
-  await browser.action.setTitle({ title: text === '!' ? REASONS[error!]() : t('appLauncher') });
+  await browser.action.setTitle({ title: text === '!' ? reasonOf(error!) : t('appLauncher') });
 }

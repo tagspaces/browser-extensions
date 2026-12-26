@@ -506,7 +506,7 @@ test.describe('one press after another', () => {
     await expect(popup.locator('#title')).toHaveValue(TITLE);
     await failOnce(worker, 'Disk full');
     await popup.locator('#saveWholePageAsHtml').click();
-    await expect(status(popup)).toHaveText(en.errorSaveFailed.message);
+    await expect(status(popup)).toHaveText(`${en.errorSaveFailed.message} (Disk full)`);
     expect(await save(popup, '#saveWholePageAsHtml')).toBe(`${TITLE}.html`);
     await failOnce(worker, 'Download canceled by the user');
     await popup.locator('#saveAsBookmark').click();

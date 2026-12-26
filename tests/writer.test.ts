@@ -19,6 +19,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import type { ClipError } from '../src/shared/types';
 import type { ReadyFile } from '../src/workspace/workspace';
 import { createDownloadsWriter } from '../src/writer/downloads';
 
@@ -162,7 +163,7 @@ describe('writeFile', () => {
     const saving = writer.writeFile(FILE, 'Name.html', PLAIN);
     await started();
     downloads.end(1, 'interrupted', 'FILE_NO_SPACE');
-    await expect(saving).rejects.toMatchObject({ name: 'ClipError', code: 'saveFailed' });
+    await expect(saving).rejects.toMatchObject({ name: 'ClipError', code: 'noSpace' });
     expect(release.mock.calls).toEqual([['file-1']]);
     await nothingRecorded();
   });
@@ -171,7 +172,8 @@ describe('writeFile', () => {
     Object.assign(fakeBrowser, { downloads: undefined });
     const { writer, release } = start();
     const saving = writer.writeFile(FILE, 'Name.html', PLAIN);
-    await expect(saving).rejects.toMatchObject({ code: 'saveFailed' });
+    // The browser has said nothing.
+    await expect(saving).rejects.toMatchObject({ code: 'saveFailed', detail: undefined });
     expect(release.mock.calls).toEqual([['file-1']]);
   });
 
@@ -186,6 +188,64 @@ describe('writeFile', () => {
     expect(release.mock.calls).toEqual([['file-2']]);
     downloads.end(1, 'interrupted', 'USER_CANCELED');
     expect(await first).toBe('cancelled');
+  });
+});
+
+describe('a failure', () => {
+  const FOLDER = { ...PLAIN, subfolder: 'Clips' };
+  /** What the writer says if the browser refuses the download, or stops it later. */
+  async function failWith(when: 'at once' | 'later', message: string, options = PLAIN) {
+    const { writer } = start();
+    if (when === 'at once') downloads.download.mockRejectedValueOnce(new Error(message));
+    const saving = writer.writeFile(FILE, 'Name.html', options).catch((error: unknown) => error);
+    if (when === 'later') {
+      await started();
+      downloads.end(1, 'interrupted', message);
+    }
+    const { code, detail, cause } = (await saving) as ClipError;
+    expect(cause).toMatchObject({ message });
+    return { code, detail };
+  }
+
+  describe.each(['at once', 'later'] as const)('reported %s', (when) => {
+    it.each([
+      ['FILE_ACCESS_DENIED', PLAIN, 'saveFailed'],
+      ['FILE_FAILED', PLAIN, 'saveFailed'],
+      ['FILE_FAILED', FOLDER, 'subfolderFailed'],
+      ['FILE_ACCESS_DENIED', FOLDER, 'subfolderFailed'],
+      ['FILE_NO_SPACE', PLAIN, 'noSpace'],
+      ['FILE_NO_SPACE', FOLDER, 'noSpace'],
+      ['NETWORK_FAILED', FOLDER, 'saveFailed'],
+      ['FILE_NAME_TOO_LONG', FOLDER, 'saveFailed'],
+    ])('has the reason of the browser: %s, %j', async (message, options, code) => {
+      expect(await failWith(when, message, options)).toEqual({ code, detail: message });
+    });
+  });
+
+  // All that Firefox says if it can't make the folder
+  it.each([
+    [PLAIN, 'saveFailed'],
+    [FOLDER, 'subfolderFailed'],
+  ])('that Firefox does not explain may come from the folder: %j', async (options, code) => {
+    const detail = 'An unexpected error occurred';
+    expect(await failWith('at once', detail, options)).toEqual({ code, detail });
+  });
+
+  it('is not taken for cancelling because of the address in it', async () => {
+    const { writer } = start();
+    const problem = 'Access denied for URL file:///a/How to cancel.pdf';
+    downloads.download.mockRejectedValueOnce(new Error(problem));
+    const saving = writer.writeUrl('file:///a/How%20to%20cancel.pdf', 'X.pdf', PLAIN);
+    await expect(saving).rejects.toMatchObject({ detail: 'Access denied for URL …' });
+  });
+
+  it('is told of a download that takes no file of ours', async () => {
+    const { writer } = start();
+    downloads.download.mockRejectedValueOnce(new Error('Invalid filename'));
+    await expect(writer.writeUrl('https://e.com/x.pdf', 'X.pdf', FOLDER)).rejects.toMatchObject({
+      code: 'saveFailed',
+      detail: 'Invalid filename',
+    });
   });
 });
 
@@ -214,14 +274,44 @@ describe('after the background was restarted while saving', () => {
 });
 
 describe('writeUrl', () => {
-  it('is done once the download has started', async () => {
+  it('is done once the download has ended', async () => {
     const { writer } = start();
     const options = { subfolder: 'A/B', ask: true, incognito: false };
-    expect(await writer.writeUrl('https://e.com/x.pdf', 'X.pdf', options)).toBe('saved');
+    const saving = writer.writeUrl('https://e.com/x.pdf', 'X.pdf', options);
+    await started();
+    downloads.end(1, 'complete');
+    expect(await saving).toBe('saved');
     expect(downloads.download.mock.calls).toStrictEqual([
       [{ url: 'https://e.com/x.pdf', filename: 'A/B/X.pdf', saveAs: true }],
     ]);
     await nothingRecorded();
+  });
+
+  it('fails if the download does soon, as with a file in the way of the subfolder', async () => {
+    const { writer } = start();
+    const options = { ...PLAIN, subfolder: 'Clips' };
+    const saving = writer.writeUrl('https://e.com/x.pdf', 'X.pdf', options);
+    await started();
+    downloads.end(1, 'interrupted', 'FILE_FAILED');
+    await expect(saving).rejects.toMatchObject({ code: 'subfolderFailed', detail: 'FILE_FAILED' });
+  });
+
+  it('does not wait longer than 5 seconds for a file from the web', async () => {
+    vi.useFakeTimers();
+    try {
+      const { writer } = start();
+      const done = vi.fn();
+      void writer.writeUrl('https://e.com/film.mp4', 'Film.mp4', PLAIN).then(done);
+      await vi.advanceTimersByTimeAsync(4_900);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(done).toHaveBeenCalledWith('saved');
+      // Nobody is there any more to be told.
+      downloads.end(1, 'interrupted', 'NETWORK_FAILED');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('waits for the end of a local file, which may not be there', async () => {

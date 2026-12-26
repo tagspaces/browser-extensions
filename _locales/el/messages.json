@@ -275,6 +275,14 @@
         "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Δεν υπάρχει αρκετός χώρος στον δίσκο.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου στον υποφάκελο. Ελέγξτε το όνομά του στις ρυθμίσεις: ίσως ένα αρχείο στις Λήψεις έχει το ίδιο όνομα.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Η σελίδα είναι πολύ μεγάλη για να αποθηκευτεί με αυτόν τον τρόπο.",
         "description": "Reason why saving failed"

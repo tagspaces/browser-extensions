@@ -450,7 +450,7 @@ test.describe('a window', () => {
       }) as typeof download;
     });
     await window.locator('#saveConfirmed').click();
-    await expect(window.locator('#status')).toHaveText(en.errorSaveFailed.message);
+    await expect(window.locator('#status')).toHaveText(`${en.errorSaveFailed.message} (Disk full)`);
     await expect(window.locator('#title')).toHaveValue('Mine');
     await expect.poll(async () => (await badge(worker)).text).toBe('');
     await window.locator('#saveConfirmed').click();

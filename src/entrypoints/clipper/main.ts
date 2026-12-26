@@ -21,7 +21,7 @@
 import { browser } from 'wxt/browser';
 import { takePending, type PendingClip } from '../../background/clipper-window';
 import type { BackgroundMessage } from '../../shared/messages';
-import { REASONS } from '../../shared/reasons';
+import { reasonOf } from '../../shared/reasons';
 import { t } from '../../shared/i18n';
 import { loadSettings } from '../../shared/settings';
 import { openedState } from '../../ui/clipper-state';
@@ -58,7 +58,10 @@ async function start(): Promise<void> {
   const root = document.getElementById('clipper')!;
   const close = () => window.close();
   const pending = await takePending(location.search.slice(1));
-  if (pending?.error) return mountMessage(root, REASONS[pending.error](), close);
+  if (pending?.error) {
+    const { error, detail } = pending;
+    return mountMessage(root, reasonOf({ error, detail }), close);
+  }
   const content = pending && (await fetchContent(pending).catch(logFailure));
   // Loaded again, or found in the history. What the tab shows now is something else.
   if (!content) return mountMessage(root, t('nothingToSave'), close);

@@ -275,6 +275,14 @@
         "message": "The file could not be saved.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "There is not enough space on the disk.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "The file could not be saved in the subfolder. Check its name in the settings: a file in Downloads may have the same name.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "The page is too large to save this way.",
         "description": "Reason why saving failed"

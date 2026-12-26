@@ -275,6 +275,14 @@
         "message": "Le fichier n'a pas pu être enregistré.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Il n'y a pas assez d'espace sur le disque.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Le fichier n'a pas pu être enregistré dans le sous-dossier. Vérifiez le nom du sous-dossier dans les réglages : un fichier de Téléchargements porte peut-être le même nom.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "La page est trop volumineuse pour être enregistrée de cette façon.",
         "description": "Reason why saving failed"

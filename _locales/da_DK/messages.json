@@ -275,6 +275,14 @@
         "message": "Filen kunne ikke gemmes.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Der er ikke plads nok på disken.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Filen kunne ikke gemmes i undermappen. Kontrollér mappens navn i indstillingerne: En fil i Downloads har måske samme navn.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Siden er for stor til at blive gemt på denne måde.",
         "description": "Reason why saving failed"

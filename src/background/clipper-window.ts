@@ -19,6 +19,7 @@
 // The window for title and tags, which menu items open instead of saving right away.
 import { discardContent } from '#workspace-host';
 import { browser } from 'wxt/browser';
+import { detailOf } from '../shared/reasons';
 import {
   ClipError,
   type ClipErrorCode,
@@ -42,8 +43,9 @@ export interface PendingClip {
   /** The ID of the page to show, if a file is saved. */
   page?: string;
   source: ClipSource;
-  /** Why something could not be saved. The window only says so. */
+  /** Why something could not be saved, as in a `Failure`. The window only says so. */
   error?: ClipErrorCode;
+  detail?: string;
 }
 
 interface Stored {
@@ -95,7 +97,7 @@ export async function openClipper(pending: PendingClip): Promise<void> {
     await browser.windows.get(id).catch(() => cleanUpAfter(id));
   } catch (error) {
     await forget(token, ids);
-    throw new ClipError('saveFailed', error);
+    throw new ClipError('saveFailed', error, detailOf(error));
   }
 }
 

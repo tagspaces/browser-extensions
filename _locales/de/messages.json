@@ -275,6 +275,14 @@
         "message": "Die Datei konnte nicht gespeichert werden.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Auf dem Datenträger ist nicht genügend Speicherplatz frei.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "Die Datei konnte nicht im Unterordner gespeichert werden. Prüfen Sie seinen Namen in den Einstellungen: Möglicherweise hat eine Datei in „Downloads“ denselben Namen.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Die Seite ist zu groß, um auf diese Weise gespeichert zu werden.",
         "description": "Reason why saving failed"

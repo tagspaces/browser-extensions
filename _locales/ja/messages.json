@@ -275,6 +275,14 @@
         "message": "ファイルを保存できませんでした。",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "ディスクの空き容量が足りません。",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "サブフォルダにファイルを保存できませんでした。設定でサブフォルダ名を確認してください。「ダウンロード」内に同じ名前のファイルがある可能性があります。",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "ページが大きすぎるため、この方法では保存できません。",
         "description": "Reason why saving failed"

@@ -275,6 +275,14 @@
         "message": "File tidak dapat disimpan.",
         "description": "Reason why saving failed"
     },
+    "errorNoSpace": {
+        "message": "Ruang di disk tidak cukup.",
+        "description": "Reason why saving failed"
+    },
+    "errorSubfolderFailed": {
+        "message": "File tidak dapat disimpan di subfolder. Periksa nama subfolder di setelan: mungkin ada file di folder Unduhan dengan nama yang sama.",
+        "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
+    },
     "errorTooLarge": {
         "message": "Halaman terlalu besar untuk disimpan dengan cara ini.",
         "description": "Reason why saving failed"

@@ -1334,10 +1334,14 @@ describe('result', () => {
 
   it('is saveFailed if the file cannot be written', async () => {
     const parts = fakeParts(async () => {
-      throw new ClipError('saveFailed');
+      throw new ClipError('saveFailed', new Error('FILE_FAILED at /a/b'), 'FILE_FAILED');
     });
     openPage(ARTICLE);
-    expect(await runJob(request({}), parts)).toEqual({ ok: false, error: 'saveFailed' });
+    const failure = { ok: false, error: 'saveFailed', detail: 'FILE_FAILED' };
+    expect(await runJob(request({}), parts)).toEqual(failure);
+    // All of it can be read in the console, without opening an object.
+    const reason = 'Saving failed (html): ClipError: saveFailed, because of Error: FILE_FAILED at /a/b';
+    expect(warn).toHaveBeenCalledWith(reason, expect.any(ClipError));
     expect(parts.idleWhenClosing).toEqual([true]);
   });
 

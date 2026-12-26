@@ -17,8 +17,12 @@
  */
 
 import { browser } from 'wxt/browser';
-import { ClipError } from '../shared/types';
+import { detailOf } from '../shared/reasons';
+import { ClipError, type ClipErrorCode } from '../shared/types';
 import type { SaveOptions, Writer } from './writer';
+
+// How long to wait for a file from the web
+const LIMIT = 5_000;
 
 /** How a download ended. `error` is set if it was interrupted. */
 interface End {
@@ -63,18 +67,21 @@ export function createDownloadsWriter(parts: {
     await browser.storage.session.remove(url);
   }
 
-  /** Fails if the download does. */
-  async function waitForEnd(id: number): Promise<void> {
+  /** Fails if the download does. After `limit`, it goes on without anybody waiting for it. */
+  async function waitForEnd(id: number, limit?: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const { state, error } = await new Promise<End>((resolve, reject) => {
         waiting.set(id, resolve);
+        if (limit) timer = setTimeout(() => resolve({ state: 'in_progress' }), limit);
         // It may have ended before its ID was known here.
         browser.downloads.search({ id }).then(([item]) => {
           if (item && item.state !== 'in_progress') resolve(item);
         }, reject);
       });
-      if (state !== 'complete') throw new Error(error ?? state);
+      if (state === 'interrupted') throw new Error(error ?? state);
     } finally {
+      clearTimeout(timer);
       waiting.delete(id);
     }
   }
@@ -86,7 +93,7 @@ export function createDownloadsWriter(parts: {
         return await savedOrCancelled(async () => {
           await browser.storage.session.set({ [file.url]: file.id });
           await waitForEnd(await start(file.url, name, options));
-        });
+        }, options);
       } finally {
         // The file is saved or not, whatever happens here.
         await cleanUp(file.url, file.id).catch(logFailedCleanUp);
@@ -96,9 +103,10 @@ export function createDownloadsWriter(parts: {
     writeUrl: (url, name, options) =>
       savedOrCancelled(async () => {
         const id = await start(url, name, options);
-        // It takes no time, and the page may name one that is not there.
-        if (/^file:/i.test(url)) await waitForEnd(id);
-      }),
+        // A local file takes no time. One from the web can take very long, but what is wrong
+        // with the folder or the address shows soon.
+        await waitForEnd(id, /^file:/i.test(url) ? undefined : LIMIT);
+      }, options),
   };
 }
 
@@ -114,14 +122,30 @@ function start(url: string, name: string, options: SaveOptions): Promise<number>
 }
 
 /** Firefox rejects with "Download canceled by the user", Chrome reports USER_CANCELED. */
-async function savedOrCancelled(save: () => Promise<void>): Promise<'saved' | 'cancelled'> {
+async function savedOrCancelled(
+  save: () => Promise<void>,
+  { subfolder }: SaveOptions,
+): Promise<'saved' | 'cancelled'> {
   try {
     await save();
     return 'saved';
   } catch (error) {
-    if (/cancel/i.test(String((error as Error)?.message))) return 'cancelled';
-    throw new ClipError('saveFailed', error);
+    // Without downloads, as in Safari, the browser has said nothing.
+    const detail = browser.downloads && detailOf(error);
+    if (detail && /cancel/i.test(detail)) return 'cancelled';
+    throw new ClipError(codeFor(detail, subfolder), error, detail);
   }
+}
+
+// What can come from the folder, among other things. Firefox only says the last one if it
+// can't make the folder.
+const FOLDER_FAILED = /FILE_FAILED|FILE_ACCESS_DENIED|An unexpected error occurred/;
+
+/** Chrome has the same codes for a refused download as for one that it stopped later. */
+function codeFor(detail = '', subfolder: string): ClipErrorCode {
+  // Firefox says FILE_FAILED for this as well.
+  if (detail.includes('FILE_NO_SPACE')) return 'noSpace';
+  return subfolder && FOLDER_FAILED.test(detail) ? 'subfolderFailed' : 'saveFailed';
 }
 
 function logFailedCleanUp(error: unknown): void {
