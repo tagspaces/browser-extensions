@@ -30,7 +30,8 @@ const BESIDES =
 
 /** Words that pages use in classes and IDs for what does not belong to the article. */
 const OTHER = new RegExp(
-  '^(ads?|advert\\w*|aside|authors?|banner|bios?|breadcrumbs?|byline|cards?|comments?|community|' +
+  '^(ads?((banner|block|box|bygoogle|container|sense|slot|space|unit|wrapper)s?)?\\d*|' +
+    'advert\\w*|aside|authors?|banner|bios?|breadcrumbs?|byline|cards?|comments?|community|' +
     'consent|cookies?|cta|disqus|footer|gdpr|menu|modal|nav|newsletters?|outbrain|overlay|' +
     'partners?|popular|popup|promo\\w*|recirc\\w*|recommend\\w*|related|replies|share|sidebar|' +
     'signup|social|sponsor\\w*|subscri\\w*|taboola|teasers?|trending|widgets?)$',
@@ -39,8 +40,15 @@ const OTHER = new RegExp(
 /** Whether a figure or an image is part of the text, and no link to something else. */
 export function isContent(figure: Element): boolean {
   if (figure.closest(BESIDES) || isHidden(figure)) return false;
+  // Such as one to share or print the page
+  if (figure.localName === 'img' && isInControl(figure)) return false;
   const links = [figure.closest('a[href]'), ...figure.querySelectorAll('a[href]')];
   return !links.some((link) => link?.querySelector('img, svg') && leadsElsewhere(link));
+}
+
+function isInControl(image: Element): boolean {
+  const link = image.closest('a');
+  return !!link && /^\s*(#|javascript:|$)/i.test(link.getAttribute('href') ?? '');
 }
 
 // An image can be a link to a larger one.

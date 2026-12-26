@@ -303,6 +303,22 @@ describe('text next to a drawing that is not in the article', () => {
     },
   );
 
+  it('is added if something else in the page has an image and a short text', async () => {
+    const footer = `<div class="foot"><img src="logo.png"><p>(c) Firm</p></div>`;
+    const result = await simplify(`<div>${column(intro())}${column(ps('A', 20))}${footer}</div>`);
+    expect(order(result).slice(0, 4)).toEqual(['I1', 'chart', 'I2', 'A1']);
+  });
+
+  it.each([
+    ['long text', `<p>${long('T')}</p>`],
+    ['a heading in a link', '<a href="/other"><h3>Title</h3></a><p>Short</p>'],
+    ['a link in a heading', '<h3><a href="/other">Title</a></h3><p>Short</p>'],
+  ])('is not added if there are others like it, with %s', async (_name, text) => {
+    const other = column(`<img src="t.png">${text}`);
+    const result = await simplify(`<div>${column(intro())}${column(ps('A', 20))}${other}</div>`);
+    expect(result).not.toContain('I1');
+  });
+
   it('is left out if the article has an element of its own without it', async () => {
     const inArticle = (name: string) =>
       simplify(`<div>${column(intro())}<${name}>${column(ps('A', 20))}</${name}></div>`);
@@ -339,6 +355,37 @@ describe('an image in the article', () => {
     expect(order(await simplify(body))).toEqual(ALL);
   });
 
+  it('is kept beside a hidden one', async () => {
+    const hidden = '<img src="placeholder.png" hidden>';
+    const html = `<div class="media">${hidden}${captioned}</div>`;
+    expect(order(await simplify(around(html)))).toEqual(ALL);
+  });
+
+  it('is kept in a figure that links to a place in the page', async () => {
+    const linked = captioned.replace(image, `<a href="#large">${image}</a>`);
+    expect(order(await simplify(around(`<div class="media">${linked}</div>`)))).toEqual(ALL);
+  });
+
+  it.each(['promo-box', 'newsletter', 'author-box', 'teaser'])(
+    'is left out in "%s" with long text of its own',
+    async (name) => {
+      const media = `<div class="media">${captioned}</div>`;
+      for (const inside of [`${media}${ps('N', 2)}`, `<div>${media}${ps('N', 2)}</div>`]) {
+        const result = await simplify(around(`<section class="${name}">${inside}</section>`));
+        expect(result).not.toContain('i.png');
+        expect(result).toContain('B4');
+      }
+    },
+  );
+
+  it('is looked at only once per figure', async () => {
+    const count = 300;
+    const links = Array.from({ length: count }, (_, i) => `<a href="${i}.png"><img src="${i}.png"></a>`);
+    const search = vi.spyOn(Element.prototype, 'querySelector');
+    await simplify(around(`<figure class="media">${links.join('')}</figure>`));
+    expect(search.mock.calls.length).toBeLessThan(count * 20);
+  });
+
   it('is kept if it is a drawing', async () => {
     const result = await simplify(around(`<div class="chart-widget">${figure()}</div>`));
     expect(order(result)).toEqual(ALL.map((name) => (name.includes('png') ? 'chart' : name)));
@@ -355,6 +402,15 @@ describe('an image in the article', () => {
     expect(Array.from(doc.querySelectorAll('[class]'), (el) => el.className)).toEqual(['page']);
     expect(doc.querySelector('[id=""], [data-clip-id]')).toBeNull();
   });
+
+  it.each(['pageMedia', 'mediaPage', 'page_media media', 'media-page'])(
+    'does not leave the class "%s"',
+    async (name) => {
+      const doc = parse(await simplify(around(`<div class="${name}">${captioned}</div>`)));
+      expect(doc.querySelector('figure')).not.toBeNull();
+      expect(Array.from(doc.querySelectorAll('[class]'), (el) => el.className)).toEqual(['page']);
+    },
+  );
 
   it('is not added a second time next to the article', async () => {
     const column = (html: string) => `<div class="main"><div>${html}</div><div>End</div></div>`;
@@ -378,6 +434,18 @@ describe('an image in the article', () => {
     ['an image with text beside it', `<div class="media">${captioned}<p>About the author, and what they do.</p></div>`],
     ['a hidden image', `<div class="media" hidden>${captioned}</div>`],
     ['an image beside one that links to another page', `<div class="media"><div>${captioned}</div><a href="/other">${captioned}</a></div>`],
+    // Readability alone would keep these if they had no name.
+    ['a single image that links to another page', `<div class="media"><div><a href="/other">${image}</a></div></div>`],
+    ['images of which one links to another page', `<div class="media"><div>${image}</div><div><a href="/other">${image}</a></div></div>`],
+    ['an image in an element for authors', `<div class="authors"><div class="media">${captioned}</div></div>`],
+    ...['adslot', 'adbox', 'adunit-2', 'adsbygoogle'].map((name) => [
+      `an advertisement in "${name}"`,
+      `<div class="media"><div class="${name}">${captioned}</div></div>`,
+    ]),
+    ...['href="#"', 'href="#share"', 'href="javascript:print()"', ''].map((href) => [
+      `a control, <a ${href}>`,
+      `<div class="media"><div><a ${href}>${image}</a></div></div>`,
+    ]),
   ])('is still left out: %s', async (_name, html) => {
     expect(await simplify(around(html))).toBe(await simplify(around('')));
   });

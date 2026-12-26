@@ -32,15 +32,19 @@ const HARMLESS = new Set(['media', 'meta', 'scroll', 'widget']);
  */
 export function clearImageNames(doc: Document): void {
   doc.querySelectorAll(`[${ORIGINAL_ID}]`).forEach((el) => el.removeAttribute(ORIGINAL_ID));
-  const articles = textsOf(doc);
+  const aroundText = aroundMainText(doc);
   const holders = new Set<Element>();
   const others = new Set<Element>();
-  // Images share what is around them. Each element is searched for text only once.
+  // Images share what is around them. Each element is looked at only once.
   const known = new Map<Element, boolean>();
+  const contents = new Map<Element, boolean>();
   for (const image of [...doc.querySelectorAll('img'), ...drawingsIn(doc)]) {
     if (isHidden(image)) continue;
     const around = holdersOf(image, known);
-    const target = isOfArticle(image, around, articles) ? holders : others;
+    const figure = image.closest('figure') ?? image;
+    if (!contents.has(figure)) contents.set(figure, isContent(figure));
+    const isOfArticle = contents.get(figure) && !isInOther(image, around, aroundText);
+    const target = isOfArticle ? holders : others;
     around.forEach((el) => target.add(el));
   }
   for (const el of holders) {
@@ -86,30 +90,38 @@ function hasOwnText(el: Element): boolean {
   return false;
 }
 
-/** The elements with at least two long paragraphs, whatever their names say. */
-function textsOf(doc: Document): Set<Element> {
-  const withOne = new Set<Element>();
-  const withTwo = new Set<Element>();
-  doc.querySelectorAll('p').forEach((p) => {
-    if (textOf(p).length < LONG) return;
-    for (let el = p.parentElement; el && !withTwo.has(el); el = el.parentElement)
-      (withOne.has(el) ? withTwo : withOne).add(el);
-  });
-  return withTwo;
+/**
+ * The smallest element with most of the long paragraphs of the page, and those around it.
+ * That is where the article is, whatever their names say.
+ */
+function aroundMainText(doc: Document): Set<Element> {
+  const around = new Set<Element>();
+  const texts = Array.from(doc.querySelectorAll('p')).filter((p) => textOf(p).length >= LONG);
+  if (texts.length < 2) return around;
+  // An element with more than half of them has the one in the middle, and those next to it.
+  let first = Math.floor(texts.length / 2);
+  let last = first;
+  for (let el = texts[first]!.parentElement; el; el = el.parentElement) {
+    while (first > 0 && el.contains(texts[first - 1]!)) first--;
+    while (last < texts.length - 1 && el.contains(texts[last + 1]!)) last++;
+    if (last - first + 1 > texts.length / 2) around.add(el);
+  }
+  return around;
 }
 
-function isOfArticle(image: Element, holders: Element[], articles: Set<Element>): boolean {
-  if (!isContent(image.closest('figure') ?? image)) return false;
-  for (let el = image.parentElement; el && !articles.has(el); el = el.parentElement)
-    if (isNamedOther(el, holders.includes(el) ? HARMLESS : undefined)) return false;
-  return true;
+/** Whether something around the image, up to the text of the article, has a name for others. */
+function isInOther(image: Element, holders: Element[], aroundText: Set<Element>): boolean {
+  for (let el = image.parentElement; el && !aroundText.has(el); el = el.parentElement)
+    if (isNamedOther(el, holders.includes(el) ? HARMLESS : undefined)) return true;
+  return false;
 }
 
+/** With something in their place: "pageMedia" must not become "page", which Readability keeps. */
 function withoutHarmless(names: string): string {
   return names
     .replace(/([a-z])([A-Z])/g, '$1\0$2') // "mediaColumn" has two words
     .split(/([^A-Za-z\d]+)/)
-    .filter((word) => !HARMLESS.has(word.toLowerCase()))
+    .map((word) => (HARMLESS.has(word.toLowerCase()) ? '_' : word))
     .join('')
     .replaceAll('\0', '');
 }

@@ -28,6 +28,8 @@ import { isContent, isNamedOther, leadsElsewhere, LONG, textOf } from './surroun
 /** No more figures than this are looked at. A page with more of them is a list. */
 const MAX_FIGURES = 200;
 
+const LINKED_HEADING = ':is(h1, h2, h3, h4, h5, h6) a[href], a[href] :is(h1, h2, h3, h4, h5, h6)';
+
 /** Adds the text around figures that is not in the article although it belongs to it. */
 export function addLeftOut(doc: Document, article: Article, title: string, base: string): void {
   try {
@@ -108,7 +110,10 @@ function isBesideArticle(block: Element, container: Element): boolean {
   return true;
 }
 
-/** Whether there are others like it: a list or a grid has an image and text in each item. */
+/**
+ * Whether there are others like it: a list or a grid has an image and text in each item.
+ * A logo with a short line is none, so the text has to be long or have a heading with a link.
+ */
 function hasAlike(el: Element, container: Element): boolean {
   const has = (other: Element, name: string) => other.getElementsByTagName(name).length > 0;
   let other = el.parentElement?.firstElementChild;
@@ -118,7 +123,9 @@ function hasAlike(el: Element, container: Element): boolean {
       other.localName === el.localName &&
       has(other, 'p') &&
       (has(other, 'img') || has(other, 'svg')) &&
-      !other.contains(container)
+      !other.contains(container) &&
+      (other.querySelector(LINKED_HEADING) ||
+        Array.from(other.querySelectorAll('p')).some((p) => textOf(p).length >= LONG))
     )
       return true;
   return false;
