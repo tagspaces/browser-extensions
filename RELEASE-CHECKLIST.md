@@ -81,7 +81,10 @@ Then quit Chromium and stop the tool. Both folders can be deleted.
 
 A real update needs Firefox Developer Edition or Nightly, because other editions only install signed packages. Mozilla describes it under [Test permission requests](https://extensionworkshop.com/documentation/develop/test-permission-requests/).
 
-1. Make a new profile: open `about:profiles`, click "Create a New Profile" and follow the steps. Then click "Launch profile in new browser" below its name, and do everything else in the window that opens
+1. In an empty folder, run `mkdir profile`, then start Firefox with that folder as its profile: `"<path of Firefox>" --new-instance --profile "$PWD/profile"`. Your own Firefox can stay open, but do everything else in the window that opens. The path is shown at `about:support`, as "Application Binary". It is usually:
+   - macOS: `/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox`
+   - Windows: `C:\Program Files\Firefox Developer Edition\firefox.exe`. In PowerShell, put `& ` before the command
+   - Linux: `firefox` in the folder where it was unpacked
 2. In `about:config`, set `xpinstall.signatures.required` to `false`, and create `extensions.checkUpdateSecurity` and `extensions.install.requireSecureOrigin` as `false`
 3. Unpack both Firefox packages. In each `manifest.json`, add `"update_url": "http://127.0.0.1:8000/updates.json"` next to `"id"`. Pack each again, with `manifest.json` at the top level, as `old.xpi` and `new.xpi`
 4. Put both into one folder, with this as `updates.json`. The versions are those of the two packages:
@@ -107,7 +110,7 @@ A real update needs Firefox Developer Edition or Nightly, because other editions
 - [ ] The settings are still as changed
 - [ ] The keyboard shortcut is still as changed, and opens the popup
 
-Then close that window, stop the server, and remove the profile at `about:profiles`.
+Then close that window and stop the server. The folder with the profile and the one with `old.xpi` and `new.xpi` can be deleted.
 
 ## Chrome
 
@@ -132,7 +135,7 @@ Load the same folder as in Chrome, at `edge://extensions` and `brave://extension
 
 ## Firefox
 
-Any edition will do. Make a new profile as in step 1 of the update in Firefox. In it, open `about:debugging`, choose "This Firefox", click "Load Temporary Add-on…" and choose the Firefox package. It is there until Firefox is closed. Pin the button, because a new installation doesn't have it on the toolbar: click the puzzle piece, then the gear next to TagSpaces Web Clipper, then "Pin to Toolbar".
+Any edition will do. Start it as in step 1 of the update in Firefox, with a new empty folder as its profile. There, open `about:debugging`, choose "This Firefox", click "Load Temporary Add-on…" and choose the Firefox package. It is there until Firefox is closed. Pin the button, because a new installation doesn't have it on the toolbar: click the puzzle piece, then the gear next to TagSpaces Web Clipper, then "Pin to Toolbar".
 
 Every line starts like this: the button is pinned, the extension has access to all websites, and the settings are those of a new installation. A line that changes any of it ends with changing it back.
 
@@ -153,12 +156,14 @@ Every line starts like this: the button is pinned, the extension has access to a
 
 ## Private windows
 
-Do each check in both browsers, with the extension as it is after the sections above: button pinned, access to all websites. If Firefox was closed since, load the add-on and pin the button again. No private window is open. Then allow the extension in private windows: "Allow in Incognito" at `chrome://extensions` under "Details", "Run in Private Windows" at `about:addons`.
+Do each check in both browsers, with the extension as it is after the sections above: button pinned, access to all websites. If Firefox was closed since, start it with the same folder, load the add-on again, and check that the button is pinned. No private window is open. Then allow the extension in private windows: "Allow in Incognito" at `chrome://extensions` under "Details", "Run in Private Windows" at `about:addons`.
 
 - [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file. Close the private window
 - [ ] Open `/normal` in a normal window, then `/private` in a private one. Open the popup there with the toolbar button and save the page as HTML. From the moment `/private` was opened, the terminal never shows `window=normal`
 - [ ] Chrome: the preview in that popup shows the text, but not the picture
 - [ ] Firefox: the files are not in the list of downloads of the normal windows. In Chrome they can be, because it doesn't let extensions choose
+
+Then close both browsers. The folder with Firefox's profile can be deleted, and so can the new profile of Chrome.
 
 ## Publish
 
