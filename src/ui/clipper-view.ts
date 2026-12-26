@@ -119,6 +119,7 @@ export function mountClipper(
   };
 
   function render(): void {
+    const { activeElement: focused } = root.ownerDocument;
     setTitle(title, state.title);
     setTags(tags, state.tags);
     find('clearTags').hidden = !state.tags;
@@ -150,6 +151,7 @@ export function mountClipper(
     find('grantAccess').hidden = state.notice !== 'noAccess';
     showStatus(find('status'), state);
     showPreview(state);
+    if (focused?.matches('button') && root.contains(focused)) keepFocusNear(focused);
   }
 
   // ------------------------------------------------------------------------- reading
@@ -400,6 +402,15 @@ function holdWindow(): () => void {
   };
   addEventListener('beforeunload', ask);
   return () => removeEventListener('beforeunload', ask);
+}
+
+/** Goes on to what follows if a button can't have the focus any more, or else back. */
+function keepFocusNear(button: Element): void {
+  const all = [...button.closest('.clipper')!.querySelectorAll<HTMLElement>('button, input')];
+  const canHaveIt = (each: Element) => !each.matches(':disabled, [hidden], [hidden] *');
+  if (canHaveIt(button)) return;
+  const at = all.indexOf(button as HTMLElement);
+  (all.slice(at).find(canHaveIt) ?? all.slice(0, at).findLast(canHaveIt))?.focus();
 }
 
 /** Whether the cursor is somewhere in the text, or a part of it is selected. */

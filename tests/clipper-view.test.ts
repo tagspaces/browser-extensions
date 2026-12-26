@@ -322,6 +322,36 @@ describe('reading', () => {
   });
 });
 
+describe('the focus', () => {
+  const focused = () => document.activeElement!.id;
+
+  it.each([
+    ['saveWholePageAsHtml', 'saveScreenshot'],
+    ['saveFullScreenshot', 'saveAsBookmark'],
+    ['saveAsBookmark', 'saveAsBookmark'],
+  ])('stays near a button that cannot be pressed again (%s)', async (pressed, next) => {
+    mount();
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    result = { ok: false, error: 'tabChanged' };
+    vi.mocked(readPage).mockRejectedValue(new ClipError('restrictedPage'));
+    find(pressed).focus();
+    find(pressed).click();
+    await vi.waitFor(() => expect(message()).toBe('errorRestrictedPage'));
+    expect(focused()).toBe(next);
+  });
+
+  it('goes on to the title once access is allowed, as that button is gone then', async () => {
+    vi.mocked(readPage).mockRejectedValueOnce(new ClipError('noAccess'));
+    vi.spyOn(browser.permissions, 'request').mockImplementation((async () => true) as never);
+    mount();
+    await vi.waitFor(() => expect(find('grantAccess').hidden).toBe(false));
+    find('grantAccess').focus();
+    find('grantAccess').click();
+    await vi.waitFor(() => expect(find('grantAccess').hidden).toBe(true));
+    expect(focused()).toBe('title');
+  });
+});
+
 describe('the button for the settings', () => {
   const open = (work: () => Promise<void>) =>
     vi.spyOn(browser.runtime, 'openOptionsPage').mockImplementation(work as never);

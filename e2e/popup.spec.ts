@@ -699,6 +699,18 @@ test.describe('a page', () => {
   });
 });
 
+test('the focus stays near a button that cannot be pressed any more', async ({ context, worker, site }) => {
+  const page = await context.newPage();
+  await page.goto(site.url('article.html'));
+  const popup = await openPopup(context, worker, page);
+  await expect(preview(popup)).toContainText('Pages on the web change');
+  await page.goto('chrome://version');
+  await popup.locator('#saveAsMhtml').press('Enter');
+  // `toBeDisabled` is also true while it saves.
+  await expect(popup.locator('#saveAsMhtml')).toHaveJSProperty('disabled', true);
+  await expect(popup.locator('#saveScreenshot')).toBeFocused();
+});
+
 test('everything can be done with the keyboard', async ({ context, worker, site }) => {
   const page = await context.newPage();
   await page.goto(site.url('article.html'));
