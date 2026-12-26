@@ -125,7 +125,10 @@ function keepTextAsText(turndown: TurndownService): void {
       const code = element.textContent!.replace(/\r\n?/g, '\n').replace(/\n$/, '');
       const language = /language-([^\s`<&]+)/.exec(element.getAttribute('class') ?? '')?.[1] ?? '';
       // Not Math.max(...): a page can have more runs than a call takes arguments.
-      const longest = (code.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 2);
+      const longest = (code.match(/`+/g) ?? ([] as string[])).reduce(
+        (max, run) => Math.max(max, run.length),
+        2,
+      );
       const fence = '`'.repeat(longest + 1);
       return `\n\n${fence}${language}\n${code}\n${fence}\n\n`;
     },

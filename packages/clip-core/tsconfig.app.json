@@ -1,0 +1,19 @@
+{
+  // The settings of the TagSpaces app, which takes this package as it is. They are looser and
+  // older than the ones here, and find it by "main" and "types" in package.json.
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "lib": ["dom", "dom.iterable", "es2022"],
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "files": ["tests/app-import.ts"]
+}

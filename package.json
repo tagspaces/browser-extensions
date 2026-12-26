@@ -20,7 +20,7 @@
     "package": "npm run typecheck && wxt zip -b chrome && wxt zip -b firefox",
     "safari-xcode": "npm run build:safari && xcrun safari-web-extension-converter build/safari --project-location safari-xcode --app-name \"TagSpaces Web Clipper\" --bundle-identifier org.tagspaces.webclipper --swift --no-open && sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Automatic;\\n\\t\\t\\t\\tDEVELOPMENT_TEAM = \"\";/' \"safari-xcode/TagSpaces Web Clipper/TagSpaces Web Clipper.xcodeproj/project.pbxproj\"",
     "lint": "eslint .",
-    "typecheck": "wxt prepare && tsc --noEmit",
+    "typecheck": "wxt prepare && tsc --noEmit && tsc -p packages/clip-core/tsconfig.app.json",
     "postinstall": "wxt prepare",
     "update-i18n": "./tx pull -a -d && cd _locales && cp de_DE/* de && cd ..",
     "push-i18n": "./tx push -t",
