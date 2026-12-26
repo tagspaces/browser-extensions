@@ -41,6 +41,7 @@ beforeEach(() => {
   const tab = { id: 7, windowId: 3, active: false, incognito: false, url: 'https://e.com/', title: 'Tab' };
   vi.spyOn(browser.tabs, 'get').mockImplementation((async () => tab) as never);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(browser.runtime.onConnect, 'addListener').mockImplementation(() => {});
   vi.spyOn(browser.runtime, 'setUninstallURL').mockImplementation((async () => {}) as never);
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
   badge = [];
@@ -179,6 +180,8 @@ describe('the menu', () => {
     await vi.waitFor(() => expect(menu).toHaveLength(ALL));
   });
 
+  /** While the browser calls the listener. */
+  let isClicking = false;
   /** Clicks, and returns the requests that jobs were started for. */
   async function click(info: object, tab?: object) {
     const runJob = vi.fn<(request: unknown) => Promise<JobResult>>(async () => ({
@@ -187,7 +190,9 @@ describe('the menu', () => {
     }));
     vi.doMock('../src/background/jobs', () => ({ runJob }));
     await startInSafari();
+    isClicking = true;
     (browser.contextMenus.onClicked as unknown as { trigger: (...args: unknown[]) => void }).trigger(info, tab);
+    isClicking = false;
     await new Promise((resolve) => setTimeout(resolve, 10));
     return runJob.mock.calls.map(([request]) => request);
   }
@@ -211,23 +216,36 @@ describe('the menu', () => {
     expect(browser.action.setTitle).toHaveBeenLastCalledWith({ title: 'errorRestrictedPage' });
   });
 
-  describe('with a window for title and tags', () => {
+  describe('with a popup or a window for title and tags', () => {
     const TAB = { id: 7, windowId: 3, url: 'https://e.com/', incognito: true };
     const openInstead = vi.fn<(...args: unknown[]) => Promise<JobResult>>();
+    const editClicked = vi.fn<(...args: unknown[]) => Promise<JobResult>>();
     beforeEach(() => {
       openInstead.mockReset().mockResolvedValue({ ok: false, error: 'cancelled' });
+      editClicked.mockReset().mockResolvedValue({ ok: false, error: 'cancelled' });
+      vi.doMock('../src/background/edit-popup', () => ({ editClicked, answerPopups: () => {} }));
       vi.doMock('../src/background/clipper-window', () => ({ openInstead, watchWindows: () => {} }));
     });
     afterEach(() => {
       vi.doUnmock('../src/background/clipper-window');
+      vi.doUnmock('../src/background/edit-popup');
       vi.unstubAllEnvs();
     });
     const askFirst = () => browser.storage.sync.set({ contextMenuAskFirst: true });
 
-    it('always opens it for "Edit and save…"', async () => {
+    it('opens the popup for "Edit and save…", in the click itself, also if the user wants to be asked', async () => {
+      await askFirst();
+      // Firefox opens no popup once the click is over.
+      let inClick = false;
+      editClicked.mockImplementation(async () => {
+        inClick = isClicking;
+        return { ok: false, error: 'cancelled' };
+      });
       expect(await click({ menuItemId: 'edit', frameId: 0 }, TAB)).toEqual([]);
       const source = { tabId: 7, windowId: 3, incognito: true };
-      expect(openInstead.mock.calls).toEqual([[{ action: 'html', source, url: TAB.url }, 'edit']]);
+      expect(editClicked.mock.calls).toEqual([[{ action: 'html', source, url: TAB.url }]]);
+      expect(inClick).toBe(true);
+      expect(openInstead).not.toHaveBeenCalled();
       // Nothing is saved yet, and nothing has failed.
       expect(badge).toEqual(['', '…', '']);
     });
@@ -251,7 +269,7 @@ describe('the menu', () => {
     });
 
     it('shows why nothing could be prepared', async () => {
-      openInstead.mockResolvedValue({ ok: false, error: 'imageFailed' });
+      editClicked.mockResolvedValue({ ok: false, error: 'imageFailed' });
       await click({ menuItemId: 'edit' }, TAB);
       await vi.waitFor(() => expect(badge.at(-1)).toBe('!'));
       expect(browser.action.setTitle).toHaveBeenLastCalledWith({ title: 'errorImageFailed' });

@@ -20,6 +20,7 @@ import { getWorkspace } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { openInstead, watchWindows } from '../background/clipper-window';
+import { answerPopups, editClicked } from '../background/edit-popup';
 import { clearError, restoreFeedback, showProgress, showResult } from '../background/feedback';
 import { runJob, type Content } from '../background/jobs';
 import { applyMenu, restoreMenu, toMenuRequest, type MenuClick } from '../background/menu';
@@ -41,7 +42,10 @@ async function run(
   return result;
 }
 
-/** Saves what was chosen in the menu, or opens a window for it. */
+/**
+ * Saves what was chosen in the menu, or opens the popup or a window for it. Nothing may be
+ * awaited before `editClicked`.
+ */
 async function runFromMenu(info: MenuClick, tab: Parameters<typeof toMenuRequest>[1]) {
   const request = toMenuRequest(info, tab);
   void showProgress();
@@ -49,7 +53,7 @@ async function runFromMenu(info: MenuClick, tab: Parameters<typeof toMenuRequest
 }
 
 async function saveOrAsk(request: ClipRequest, edit: boolean): Promise<JobResult> {
-  if (edit) return openInstead(request, 'edit');
+  if (edit) return editClicked(request);
   // Firefox asks for the name of a PDF itself.
   const asksItself = request.action === 'complete' && import.meta.env.BROWSER === 'firefox';
   if (!asksItself && (await loadSettings()).contextMenuAskFirst)
@@ -65,6 +69,7 @@ export default defineBackground(() => {
   getWriter();
   void restoreFeedback();
   watchWindows();
+  answerPopups();
 
   // The browser keeps the menu while the background is stopped, but not always.
   void restoreMenu();

@@ -16,36 +16,16 @@
  *
  */
 
-// The window that menu items open for title and tags, or with the reason why something
-// could not be saved.
-import { takePending, type PendingClip } from '../../background/clipper-window';
+// The window that menu items open for title and tags, or in place of the popup if that can't
+// be opened, or with the reason why something could not be saved.
+import { takePending } from '../../background/clipper-window';
 import { reasonOf } from '../../shared/reasons';
 import { t } from '../../shared/i18n';
 import { loadSettings } from '../../shared/settings';
 import { openedState } from '../../ui/clipper-state';
 import { mountClipper, mountMessage } from '../../ui/clipper-view';
-import { toBackground, workspace } from '../../ui/send';
-import { fetchFile } from '../../workspace/files';
-import { requestClose } from '../../workspace/rpc';
-
-/**
- * Fetches the content that was captured for this window, and frees it. From then on, the
- * window has the only copy. Fails if it is not there any more.
- */
-async function fetchContent({ request, page }: PendingClip) {
-  const file = request?.captured?.kind === 'file' ? request.captured.id : undefined;
-  const shown = request?.captured?.kind === 'page' ? request.captured.id : page;
-  if (!file && !shown) return {};
-  const content = {
-    file: file ? await fetchFile(workspace, file) : undefined,
-    page: shown ? await workspace.getPage(shown) : undefined,
-  };
-  for (const id of [file, shown])
-    // It would be given up later on anyway.
-    if (id) await workspace.release(id).catch(() => {});
-  void requestClose();
-  return content;
-}
+import { fetchContent } from '../../ui/handed-over';
+import { toBackground } from '../../ui/send';
 
 async function start(): Promise<void> {
   const root = document.getElementById('clipper')!;

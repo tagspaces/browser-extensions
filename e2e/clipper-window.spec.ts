@@ -35,6 +35,7 @@ import {
   stopBackground,
   textsOutside,
   useLongWords,
+  withoutPopup,
 } from './helpers';
 
 // In functions that run in the extension
@@ -55,7 +56,7 @@ async function openSite(context: BrowserContext, address: string): Promise<Page>
   return page;
 }
 
-/** Chooses an item, and returns the window that it opens. */
+/** Chooses an item, and returns the window that it opens. For "edit", that is in place of the popup. */
 async function openWith(
   context: BrowserContext,
   worker: Worker,
@@ -64,6 +65,7 @@ async function openWith(
   info?: Omit<MenuClick, 'menuItemId'>,
 ): Promise<Page> {
   await page.bringToFront();
+  if (item === 'edit') await withoutPopup(worker);
   const opened = context.waitForEvent('page', (each) => each.url().includes('/clipper.html'));
   await clickMenu(worker, page, item, info);
   const window = await opened;
@@ -89,7 +91,7 @@ async function onlyFile(worker: Worker) {
 const select = (page: Page) =>
   page.evaluate(() => getSelection()!.selectAllChildren(document.getElementById('pick')!));
 
-test.describe('"Edit and save…"', () => {
+test.describe('"Edit and save…" without a popup', () => {
   test('saves the page with another title and other tags', async ({ context, worker, site }) => {
     const page = await openSite(context, site.url('article.html'));
     const window = await openWith(context, worker, page, 'edit');

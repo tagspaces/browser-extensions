@@ -18,24 +18,35 @@
 
 import { browser } from 'wxt/browser';
 import type { BackgroundMessage } from '../../shared/messages';
-import { initialState } from '../../ui/clipper-state';
+import type { ClipRequest } from '../../shared/types';
+import { initialState, type ClipperState } from '../../ui/clipper-state';
 import { mountClipper } from '../../ui/clipper-view';
+import { askForClick } from '../../ui/handed-over';
 
-const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-mountClipper(
-  document.getElementById('clipper')!,
-  initialState({
-    source: {
+// Only a popup that "Edit and save…" has opened has a token in its address.
+const token = location.search.slice(1);
+const clicked = token ? await askForClick(token) : undefined;
+mountClipper(document.getElementById('clipper')!, await startState(clicked?.request), {
+  // Firefox leaves the popup open, in front of the settings.
+  onSettingsOpened: () => window.close(),
+  clicked,
+});
+
+/** The state for what was clicked, or else for the tab on screen. */
+async function startState(request?: ClipRequest): Promise<ClipperState> {
+  const [tab] = request
+    ? [await browser.tabs.get(request.source.tabId).catch(() => undefined)]
+    : await browser.tabs.query({ active: true, currentWindow: true });
+  return initialState({
+    source: request?.source ?? {
       tabId: tab?.id ?? browser.tabs.TAB_ID_NONE,
       windowId: tab?.windowId ?? browser.windows.WINDOW_ID_NONE,
       incognito: tab?.incognito,
     },
-    url: tab?.url ?? '',
+    url: request?.url ?? tab?.url ?? '',
     tabTitle: tab?.title ?? '',
-  }),
-  // Firefox leaves the popup open, in front of the settings.
-  { onSettingsOpened: () => window.close() },
-);
+  });
+}
 
 // Browsers stop the background after 30 s without an event. A save would have to start
 // it again, and is lost if the popup closes meanwhile.

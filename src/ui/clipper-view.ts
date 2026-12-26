@@ -47,6 +47,7 @@ import {
   type ClipperMode,
   type ClipperState,
 } from './clipper-state';
+import type { Clicked } from './handed-over';
 import { createPreview } from './preview';
 import { holdWindow, send, toBackground } from './send';
 
@@ -79,11 +80,17 @@ const clearBadge = () => {
  * and again when a save found that the tab went on. A page it is given stays.
  * `onSettingsOpened` is called when its button has opened the settings, and `onDone` when
  * nothing is left to do: it was asked before saving, and that is done or cancelled.
+ * `clicked` is what the popup was opened for from the menu. It shows that first, and then
+ * goes along with the tab like any other popup.
  */
 export function mountClipper(
   root: HTMLElement,
   state: ClipperState,
-  { onSettingsOpened, onDone }: { onSettingsOpened?: () => void; onDone?: () => void } = {},
+  {
+    onSettingsOpened,
+    onDone,
+    clicked,
+  }: { onSettingsOpened?: () => void; onDone?: () => void; clicked?: Clicked } = {},
 ): void {
   buildLayout(root);
   translatePage(root.ownerDocument);
@@ -174,13 +181,12 @@ export function mountClipper(
         if (pinned && !isSamePage(url, state.url)) throw new ClipError('tabChanged');
         fill(withTab(state, { url, title }));
 
-        const page = await (pinned
-          ? readClicked(state.source, url)
-          : readPage(state.source, { selection: true }));
+        const page = await readShown(url);
         const settings = await loadSettings();
         const notice = await missingForImages(page);
         await composed;
         if (turn !== latest) return;
+        forgetClick();
         fill({ ...withPage(state, page, inspectPage(page), settings), notice });
         return;
       } catch (error) {
@@ -192,6 +198,23 @@ export function mountClipper(
         return;
       }
     }
+  }
+
+  /** What was clicked, or else what the tab shows, whose address is `url`. */
+  async function readShown(url: string): Promise<CapturedPage> {
+    const handedOver = await clicked?.page;
+    if (handedOver) return handedOver;
+    if (clicked && !isSamePage(url, clicked.request.url)) forgetClick();
+    return pinned || clicked
+      ? readClicked(state.source, url)
+      : readPage(state.source, { selection: true });
+  }
+
+  /** What is read from now on is all of the tab, and not the frame that was clicked. */
+  function forgetClick(): void {
+    if (!clicked) return;
+    clicked = undefined;
+    state = { ...state, source: { ...state.source, frameId: undefined } };
   }
 
   /** A page can change its address before it is read, and a press is about that address. */

@@ -197,6 +197,44 @@ export async function openRealPopup(context: BrowserContext, worker: Worker, pag
 }
 
 /**
+ * Chooses "Edit and save…", which opens the popup at the toolbar button. Returns the
+ * function that runs code in there, as soon as there is one.
+ */
+export async function editInPopup(
+  context: BrowserContext,
+  worker: Worker,
+  tab: Page | number,
+  info?: Omit<MenuClick, 'menuItemId'>,
+) {
+  if (typeof tab !== 'number') await tab.bringToFront();
+  await clickMenu(worker, tab, 'edit', info);
+  const page = typeof tab === 'number' ? context.pages()[0]! : tab;
+  const session = await context.newCDPSession(page);
+  for (;;) {
+    const { targetInfos } = await session.send('Target.getTargets');
+    const popup = targetInfos.find(({ url }) => url.includes('/popup.html?'));
+    if (popup) return attach(context, page, popup.url);
+    await page.waitForTimeout(5);
+  }
+}
+
+/** The addresses of the popups at the toolbar button. */
+export function popups(worker: Worker): Promise<string[]> {
+  return worker.evaluate(async () => {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ['POPUP'] });
+    // Without the preview in it
+    return contexts.filter(({ frameId }) => frameId === 0).map(({ documentUrl }) => documentUrl!);
+  });
+}
+
+/** As in Chrome before 127, where a window opens in place of the popup. */
+export async function withoutPopup(worker: Worker): Promise<void> {
+  await worker.evaluate(() => {
+    chrome.action.openPopup = undefined as never;
+  });
+}
+
+/**
  * Returns the function that runs code in a part of the extension that Playwright does not
  * show, by the end of its address. `page` can be any open one.
  */

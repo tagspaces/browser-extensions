@@ -38,6 +38,7 @@ import {
   restart,
   savedFiles,
   sourceOf,
+  withoutPopup,
 } from './helpers';
 
 // In functions that run in the extension
@@ -619,6 +620,7 @@ test('every action asks where to save, inside the subfolder, if that is set', as
   // The window
   await page.bringToFront();
   const opened = context.waitForEvent('page', (each) => each.url().includes('/clipper.html'));
+  await withoutPopup(worker);
   await clickMenu(worker, page, 'edit');
   await press(await opened);
 });

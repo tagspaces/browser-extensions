@@ -16,7 +16,8 @@
  *
  */
 
-// The window for title and tags, which menu items open instead of saving right away.
+// The window for title and tags, which menu items open instead of saving right away. For
+// "Edit and save…", it is only there if the popup can't be opened: see edit-popup.ts.
 import { discardContent } from '#workspace-host';
 import { browser } from 'wxt/browser';
 import { detailOf } from '../shared/reasons';
@@ -66,7 +67,8 @@ const LIFETIME = 5 * 60_000;
 /** What windows were opened for, by their ID, to free it if they are closed. */
 const opened = new Map<number, { token: string; ids: string[] }>();
 
-const contentOf = ({ request, page }: PendingClip) =>
+/** The IDs of what the workspace holds for it. */
+export const contentOf = ({ request, page }: PendingClip) =>
   [request?.captured?.id, page].filter((id) => id !== undefined);
 
 // ------------------------------------------------------------------------- the window
@@ -170,14 +172,16 @@ function logFailure(error: unknown): void {
 
 /**
  * Opens a window for a request instead of saving. Never rejects. The result is about that
- * alone: with a window there is nothing saved yet, which is no failure.
+ * alone: with a window there is nothing saved yet, which is no failure. `prepared` is what
+ * it is to show, if somebody has begun to read that.
  */
 export async function openInstead(
   request: ClipRequest,
   mode: PendingClip['mode'],
+  prepared = (mode === 'edit' ? prepareEdit : prepareConfirm)(request),
 ): Promise<JobResult> {
   try {
-    await openClipper(await (mode === 'edit' ? prepareEdit : prepareConfirm)(request));
+    await openClipper(await prepared);
     return { ok: false, error: 'cancelled' };
   } catch (error) {
     return failed(request, error);
@@ -193,7 +197,7 @@ export function prepareConfirm(request: ClipRequest, parts?: JobParts): Promise<
   return withJob(request, prepare, { parts });
 }
 
-/** Reads the page that was clicked, if that is possible right away. */
+/** Reads the page that was clicked, if that is possible right away. For the popup as well. */
 export function prepareEdit(request: ClipRequest, parts?: JobParts): Promise<PendingClip> {
   const { action, source, url = '' } = request;
   const prepare = async (job: Job): Promise<PendingClip> => {

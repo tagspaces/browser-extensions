@@ -35,7 +35,7 @@ What "saves the right file" means below. The file opens, shows what was on the p
 | Create Bookmark | Save bookmark, Save link as bookmark | `.html`, a small page with the title as a link | the same |
 | Download File, only there if the tab shows a file such as an image or a PDF | none | the format of the file | the same |
 | none | Save image | the format of the image | the same |
-| none | Edit and save… | opens a window with preview, title, tags and the buttons of the popup | the same |
+| none | Edit and save… | opens the popup at the toolbar button, with what was clicked. In a window without a toolbar, a window of its own with the same content opens instead | the same |
 
 An article in Wikipedia has all that this takes: text to select, links and pictures. For "Download File", open one of the pictures in its own tab.
 
@@ -120,6 +120,10 @@ Every line starts like this: the icon is pinned, the extension has access to all
 
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu, with a real right-click, saves the right file
+- [ ] "Edit and save…", with a real right-click on a page, on selected text, and on selected text in a frame: each time the popup opens at the toolbar button and shows that, and no other window opens. "Take Screenshot" and "Full-Page Screenshot" work from there. Close the popup, select something else and open it with the button: it shows what is selected now
+- [ ] Unpin the icon and choose "Edit and save…" again: the popup opens all the same. Pin the icon again
+- [ ] Set "Site access" to "On click" at `chrome://extensions`, "Details", and choose "Edit and save…" on a website: the popup shows the page, and "Take Screenshot" saves a picture. Set "Site access" to "On all sites" again
+- [ ] In the console of a website (F12), run `open('/', '', 'popup')`. In the window without a toolbar that opens, choose "Edit and save…": a window of its own opens with the page, and no popup
 - [ ] Turn the extension off and on again with its switch at `chrome://extensions`: on a website, the right-click menu still has all items
 - [ ] Turn on "Always ask where to save" in the settings and save a page. The system's window opens with the right name, and the file is where it was saved
 - [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
@@ -136,6 +140,7 @@ Load the same folder as in Chrome, at `edge://extensions` and `brave://extension
 
 - [ ] Edge: every item of the right-click menu saves the right file
 - [ ] Brave: every item of the right-click menu saves the right file
+- [ ] In both, "Edit and save…" opens the popup at the toolbar button, with the icon pinned and not pinned
 
 ## Firefox
 
@@ -145,12 +150,15 @@ Every line starts like this: the button is pinned, the extension has access to a
 
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu saves the right file
+- [ ] "Edit and save…" on a page, on selected text, and on selected text in a frame: each time the popup opens at the toolbar button and shows that, and no other window opens. Close the popup, select something else and open it with the button: it shows what is selected now
+- [ ] Unpin the button and choose "Edit and save…" again: the popup opens all the same. Pin the button again
+- [ ] In the console of a website (F12), run `open('/', '', 'popup')`. In the window without a toolbar that opens, choose "Edit and save…": a window of its own opens with the page, and no popup stays open. "Save complete page" there: the PDF shows the page, not that window
 - [ ] Turn on "Always ask where to save" in the settings and save a page as HTML. The system's window opens with the right name, and the file is where it was saved
 - [ ] Save a page with "Save page as HTML" in the right-click menu, and leave the system's window open for six minutes before you save there. The file has all of the page
 - [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
 - [ ] "Save complete page" in the popup: the browser suggests the title of the page with `.pdf`, the popup stays open, and the PDF shows the page
 - [ ] "Save complete page" in the right-click menu: the PDF shows the page
-- [ ] "Edit and save…", then "Save complete page" in that window: the PDF shows the page, not the window
+- [ ] "Edit and save…", then "Save complete page" in the popup: the PDF shows the page
 - [ ] Take away the access to all websites: `about:addons`, TagSpaces Web Clipper, "Permissions and data". On a website, the popup shows "Allow access". Press it and agree: the popup stays open and shows the page. If it closes, it has to show the page when it is opened again. The access is back now
 - [ ] Take the access away in the same way. On `/other`, "Save page as HTML" in the right-click menu still saves the page. "Save image" for the picture fails: the toolbar button shows "!" and its tooltip says "The extension has no access to this website." Give the access back at the same place
 - [ ] Unpin the button (right-click it), take the access away and repeat "Save image" on `/other`: a small window opens and says the same. Give the access back, and pin the button again
@@ -163,7 +171,7 @@ Every line starts like this: the button is pinned, the extension has access to a
 
 Do each check in both browsers, with the extension as it is after the sections above: button pinned, access to all websites. If Firefox was closed since, start it with the same folder, load the add-on again, and check that the button is pinned. No private window is open. Then allow the extension in private windows: "Allow in Incognito" at `chrome://extensions` under "Details", "Run in Private Windows" at `about:addons`.
 
-- [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file. Close the private window
+- [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file. "Edit and save…" opens the popup in the private window, and shows the page. Close the private window
 - [ ] Open `/normal` in a normal window, then `/private` in a private one. Open the popup there with the toolbar button and save the page as HTML. From the moment `/private` was opened, the terminal never shows `window=normal`
 - [ ] Chrome: the preview in that popup shows the text, but not the picture
 - [ ] Chrome: in the private window, open the picture of `/private` in its own tab (right-click it, "Open image in new tab"). The terminal shows `window=private` for that. "Download File" in the popup saves the picture, and the terminal shows `none` for it

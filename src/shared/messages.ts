@@ -17,6 +17,7 @@
  */
 
 import { browser } from 'wxt/browser';
+import type { PendingClip } from '../background/clipper-window';
 import type { CapturedFile, CapturedPage, ClipRequest } from './types';
 
 /** Messages to the background. Every message has a target. */
@@ -38,6 +39,20 @@ export type BackgroundMessage =
   // Not answered: that they arrive is enough.
   | { target: 'background'; type: 'clear-error' }
   | { target: 'background'; type: 'stay-awake' };
+
+/**
+ * A popup that the menu has opened asks what for, over a connection with this name and the
+ * token in its address. It disconnects once it has everything.
+ */
+export const CLICK = 'clicked:';
+
+/** The answers, one after the other. Without any, it is a popup like any other. */
+export type ClickAnswer =
+  | { type: 'clicked'; request: ClipRequest }
+  // What was read of that, if it could be.
+  | { type: 'read'; pending?: PendingClip }
+  // Came too late: there is a window in its place.
+  | { type: 'close' };
 
 /**
  * Whether a page of this extension or its background sent the message. Scripts

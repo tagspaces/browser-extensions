@@ -346,6 +346,98 @@ describe('reading', () => {
   });
 });
 
+describe('a popup that the menu has opened', () => {
+  const CLICKED: ClipRequest = {
+    action: 'html',
+    source: { tabId: 7, windowId: 3, frameId: 4 },
+    url: PAGE.url,
+  };
+  const PICKED = { ...PAGE, title: 'Clicked', selectionHtml: '<p>Picked</p>' };
+  let reading: PromiseWithResolvers<CapturedPage | undefined>;
+  beforeEach(() => {
+    reading = Promise.withResolvers();
+    const { source, url = '' } = CLICKED;
+    mountClipper(document.querySelector('main')!, initialState({ source, url, tabTitle: 'Tab title' }), {
+      clicked: { request: CLICKED, page: reading.promise },
+    });
+  });
+  const title = () => find<HTMLInputElement>('title').value;
+  const lastRequest = () => (sent.findLast(({ type }) => type === 'run') as unknown as { request: ClipRequest }).request;
+  const moveOn = () =>
+    vi.mocked(browser.tabs.get).mockImplementation((async () => ({ url: 'https://e.com/next', title: 'Next' })) as never);
+
+  it('shows what was clicked, and reads nothing itself', async () => {
+    expect(title()).toBe('Tab title');
+    reading.resolve(PICKED);
+    await vi.waitFor(() => expect(title()).toBe('Clicked'));
+    expect(find('simplifiedPreview').textContent).toBe('modeSelection');
+    expect(find('simplifiedPreview').ariaPressed).toBe('true');
+    expect(readPage).not.toHaveBeenCalled();
+    expect(readClicked).not.toHaveBeenCalled();
+    find('saveWholePageAsHtml').click();
+    await vi.waitFor(() => expect(sent.at(-1)).toMatchObject({ page: PICKED, request: { content: 'selection' } }));
+  });
+
+  it('saves it also before it is there', async () => {
+    find('saveWholePageAsHtml').click();
+    // The frame says that its selection was clicked.
+    expect(lastRequest()).toEqual({ ...CLICKED, content: 'auto' });
+  });
+
+  it('shows it also if the tab went on meanwhile', async () => {
+    moveOn();
+    await fakeBrowser.tabs.onUpdated.trigger(7, { url: 'https://e.com/next' } as never, { id: 7, url: 'https://e.com/next', title: 'Next' } as never);
+    reading.resolve(PICKED);
+    await vi.waitFor(() => expect(title()).toBe('Clicked'));
+    find('saveAsBookmark').click();
+    expect(lastRequest().url).toBe(PAGE.url);
+  });
+
+  it('reads it itself if the background could not, and says why not', async () => {
+    vi.mocked(readClicked).mockRejectedValueOnce(new ClipError('noAccess'));
+    vi.spyOn(browser.permissions, 'request').mockImplementation((async () => true) as never);
+    reading.resolve(undefined);
+    await vi.waitFor(() => expect(message()).toBe('errorNoAccess'));
+    vi.mocked(readClicked).mockResolvedValue(PICKED);
+    find('grantAccess').click();
+    await vi.waitFor(() => expect(title()).toBe('Clicked'));
+    expect(vi.mocked(readClicked).mock.calls).toEqual(Array(2).fill([CLICKED.source, PAGE.url]));
+    expect(readPage).not.toHaveBeenCalled();
+  });
+
+  it('shows the next page like any other popup if the tab went on before it was read', async () => {
+    moveOn();
+    vi.mocked(readClicked).mockRejectedValue(new ClipError('tabChanged'));
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, title: 'Next', url: 'https://e.com/next' });
+    find<HTMLInputElement>('tags').value = 'mine';
+    find('tags').dispatchEvent(new Event('input'));
+    reading.resolve(undefined);
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    expect(title()).toBe('Next');
+    expect(find<HTMLInputElement>('tags').value).toBe('mine');
+    // Not the frame that was clicked in the page before
+    expect(vi.mocked(readPage).mock.calls).toEqual([[{ tabId: 7, windowId: 3 }, { selection: true }]]);
+  });
+
+  it('goes along with the tab after that, and keeps what the user typed', async () => {
+    reading.resolve(PICKED);
+    await vi.waitFor(() => expect(title()).toBe('Clicked'));
+    find<HTMLInputElement>('title').value = 'Mine';
+    find('title').dispatchEvent(new Event('input'));
+    moveOn();
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, title: 'Next', url: 'https://e.com/next' });
+    result = { ok: false, error: 'tabChanged' };
+    find('saveScreenshot').click();
+    await vi.waitFor(() => expect(readPage).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(readPage).mock.calls[0]![0].frameId).toBeUndefined();
+    await vi.waitFor(() => expect(find('simplifiedPreview').textContent).toBe('modeSimplified'));
+    result = { ok: true, fileName: 'a.html' };
+    find('saveAsBookmark').click();
+    expect(lastRequest()).toMatchObject({ url: 'https://e.com/next', title: 'Mine' });
+    await vi.waitFor(() => expect(find('status').textContent).toContain('a.html'));
+  });
+});
+
 describe('the focus', () => {
   const focused = () => document.activeElement!.id;
 

@@ -372,6 +372,7 @@ describe('the hosts', () => {
   it('answer the popup from the background in Firefox and Safari', async () => {
     vi.spyOn(browser.downloads.onChanged, 'addListener').mockImplementation(() => {});
     vi.spyOn(browser.downloads.onErased, 'addListener').mockImplementation(() => {});
+    vi.spyOn(browser.runtime.onConnect, 'addListener').mockImplementation(() => {});
     vi.spyOn(browser.contextMenus.onClicked, 'addListener').mockImplementation(() => {});
     vi.spyOn(browser.contextMenus, 'update').mockImplementation(((_id: string, _to: object, done: () => void) => done()) as never);
     vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);

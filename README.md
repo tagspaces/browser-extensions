@@ -23,7 +23,7 @@ It needs Chrome or Edge 116, or Firefox 128, or a newer version.
 - Save a page or a link as a bookmark: a small HTML file with the link and, for a page, a picture of it
 - Save a single image, or the file that is open in the tab
 - Change the title and add tags before saving. Tags become part of the file name, so that TagSpaces finds them
-- Save pages from the popup or the right-click menu. Single images and links are only in the menu, and the file in the tab is only in the popup
+- Save pages from the popup or the right-click menu. "Edit and save…" in the menu opens the popup, or a window of its own if the browser can't do that. Single images and links are only in the menu, and the file in the tab is only in the popup
 - Choose a subfolder in Downloads, or be asked for the place each time. Firefox always asks when it saves a PDF
 
 ## User manual

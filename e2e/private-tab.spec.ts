@@ -24,7 +24,15 @@ import type { BrowserContext, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import { expect, test } from './fixture';
-import { allowPrivate, clickMenu, leftBehind, openPopup, savedFiles } from './helpers';
+import {
+  allowPrivate,
+  clickMenu,
+  editInPopup,
+  leftBehind,
+  openPopup,
+  savedFiles,
+  withoutPopup,
+} from './helpers';
 import images from './images.json' with { type: 'json' };
 
 // In functions that run in the extension
@@ -122,7 +130,28 @@ for (const incognito of [true, false])
       return window;
     };
 
+    test('is shown in the popup that the menu opens', async ({ context }) => {
+      const inPopup = await editInPopup(context, worker, tabId, { selectionText: 'All kinds' });
+      const shown = () =>
+        inPopup(() => {
+          const frame = document.querySelector<HTMLIFrameElement>('#preview');
+          return [
+            document.querySelector<HTMLInputElement>('#title')?.value,
+            frame?.contentDocument?.body?.textContent,
+          ];
+        });
+      await expect
+        .poll(shown)
+        .toEqual([
+          expect.stringContaining('All kinds of pictures'),
+          expect.stringContaining('the end of the text'),
+        ]);
+      const pages = context.pages().map((page) => page.url());
+      expect(pages.filter((url) => url.includes('/clipper.html'))).toEqual([]);
+    });
+
     test('is shown in a window', async ({ context }) => {
+      await withoutPopup(worker);
       await checkModes(await openWith(context, 'edit'));
       for (const [item, requests] of [
         ['page-html', expectedSimplified],
