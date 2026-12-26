@@ -67,7 +67,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build extension
-        run: npm run build:e2e
+        run: npm run build:e2e && npm run build:chrome
 
       - name: Run e2e tests
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/2

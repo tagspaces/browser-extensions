@@ -16,7 +16,7 @@
  *
  */
 
-import { cp } from 'node:fs/promises';
+import { cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { defineConfig } from 'wxt';
 
@@ -25,6 +25,9 @@ const ICONS = {
   48: 'images/icon-48.png',
   128: 'images/icon-128.png',
 };
+
+// Where `npm run package` puts its files, seen from here
+const PACKAGES = '../builds';
 
 // The libraries in the build, and where their licenses are. That of the icons is in public/.
 const LICENSES = {
@@ -41,6 +44,25 @@ export default defineConfig({
   outDirTemplate: '{{browser}}{{modeSuffix}}',
   manifestVersion: 3,
   suppressWarnings: { firefoxDataCollection: true },
+  zip: {
+    // Relative to outDir
+    artifactTemplate: `../${PACKAGES}/tagspaces-{{browser}}-{{version}}.zip`,
+    // Mozilla's reviewers build the extension from this one. Only what that takes is in it.
+    sourcesTemplate: `../${PACKAGES}/tagspaces-firefox-{{version}}-sources.zip`,
+    includeSources: [
+      'LICENSE',
+      'README.md',
+      '_locales/**',
+      'package-lock.json',
+      'package.json',
+      'packages/**',
+      'public/**',
+      'src/**',
+      'tsconfig.json',
+      'wxt.config.ts',
+    ],
+    excludeSources: ['packages/*/tests/**'],
+  },
   vite: ({ browser }) => ({
     resolve: {
       alias: {
@@ -111,6 +133,9 @@ export default defineConfig({
           path.join('node_modules', license),
           path.join(wxt.config.outDir, 'licenses', `${library}.txt`),
         );
+    },
+    'zip:start': async () => {
+      await mkdir(PACKAGES, { recursive: true });
     },
     // tsc only needs one of the two workspace hosts to resolve the import.
     'prepare:tsconfig': (_wxt, { tsconfig }) => {
