@@ -16,7 +16,8 @@
  *
  */
 
-import { cp, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { cp, mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { defineConfig } from 'wxt';
 
@@ -31,7 +32,7 @@ const PACKAGES = '../builds';
 
 // Chrome only knows these languages without the country. The folders have the names that
 // Transifex uses, so the build has them under both.
-const SHORT_NAMES = { da_DK: 'da', id_ID: 'id', nl_NL: 'nl', sk_SK: 'sk' };
+const SHORT_NAMES: Record<string, string> = { da_DK: 'da', id_ID: 'id', nl_NL: 'nl', sk_SK: 'sk' };
 
 // The libraries in the build, and where their licenses are. That of the icons is in public/.
 const LICENSES = {
@@ -56,7 +57,7 @@ export default defineConfig({
     includeSources: [
       'LICENSE',
       'README.md',
-      '_locales/**',
+      '_locales/*/messages.json',
       'package-lock.json',
       'package.json',
       'packages/**',
@@ -127,15 +128,13 @@ export default defineConfig({
     },
     'build:done': async (wxt) => {
       // _locales stays at the repository root for Transifex and the translate skill.
-      await cp('_locales', path.join(wxt.config.outDir, '_locales'), {
-        recursive: true,
-        filter: (source) => !path.basename(source).startsWith('.'),
-      });
-      for (const [folder, name] of Object.entries(SHORT_NAMES))
-        await cp(
-          path.join('_locales', folder, 'messages.json'),
-          path.join(wxt.config.outDir, '_locales', name, 'messages.json'),
-        );
+      for (const folder of await readdir('_locales')) {
+        const messages = path.join('_locales', folder, 'messages.json');
+        if (!existsSync(messages)) continue;
+        const names = [folder, SHORT_NAMES[folder]].filter((name) => name !== undefined);
+        for (const name of names)
+          await cp(messages, path.join(wxt.config.outDir, '_locales', name, 'messages.json'));
+      }
       await cp('LICENSE', path.join(wxt.config.outDir, 'LICENSE'));
       for (const [library, license] of Object.entries(LICENSES))
         await cp(

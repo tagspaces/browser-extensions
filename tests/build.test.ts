@@ -51,6 +51,13 @@ describe.each(['chrome', 'firefox', 'safari'])('%s build', (target) => {
     expect(manifest(target).action.default_title).toBe('__MSG_appLauncher__'));
   it('ships all 35 languages, four of them under two names', () =>
     expect(readdirSync(`build/${target}/_locales`)).toHaveLength(39));
+  // `./tx pull --keep-new-files` puts Transifex's version beside ours, for example.
+  it('ships nothing else from _locales', () =>
+    expect(
+      readdirSync(`build/${target}/_locales`, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name !== 'messages.json')
+        .map((entry) => entry.name),
+    ).toEqual([]));
   it.each([
     ['da', 'da_DK'],
     ['id', 'id_ID'],
