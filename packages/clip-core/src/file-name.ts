@@ -23,8 +23,9 @@ const MIN_TAG_LENGTH = 2;
 // Windows and Chrome reserve these names, also when something follows after a dot.
 const RESERVED_NAME = /^(con|prn|aux|nul|clock\$|com[1-9]|lpt[1-9])(?=\.|$)/i;
 
-// Chrome also refuses these as the name of a folder.
-const REFUSED_FOLDER = /~$|\.(lnk|local|\{[^.]*\})$|^(desktop\.ini|thumbs\.db)$/i;
+// Chrome or Firefox also refuse these as the name of a folder.
+const REFUSED_FOLDER =
+  /~$|\.(lnk|local|url|scf|desktop|\{[^.]*\})$|^(desktop\.ini|thumbs\.db)$/i;
 
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).length;

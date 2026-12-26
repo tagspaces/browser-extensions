@@ -26,6 +26,7 @@ import {
   readSettings,
   saveSetting,
   SETTINGS,
+  updateSetting,
   type Settings,
 } from '../src/shared/settings';
 
@@ -169,6 +170,42 @@ describe('saveSetting', () => {
   });
 });
 
+describe('updateSetting', () => {
+  // jsdom has none.
+  const locks = {
+    last: Promise.resolve() as Promise<unknown>,
+    request(_name: string, work: () => Promise<unknown>) {
+      const result = this.last.then(work);
+      this.last = result.catch(() => {});
+      return result;
+    },
+  };
+  beforeEach(() => vi.stubGlobal('navigator', { locks }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const hide = (id: string) => updateSetting('contextMenuHiddenItems', (hidden) => [...hidden, id]);
+
+  it('changes the value that is stored by then', async () => {
+    await saveSetting('contextMenuHiddenItems', ['edit']);
+    expect(await hide('page-html')).toEqual(['edit', 'page-html']);
+    expect(await browser.storage.sync.get()).toEqual({ contextMenuHiddenItems: ['edit', 'page-html'] });
+  });
+
+  it('loses none of two changes at once', async () => {
+    await Promise.all([hide('page-html'), hide('edit')]);
+    expect(await loadSettings()).toMatchObject({ contextMenuHiddenItems: ['page-html', 'edit'] });
+  });
+
+  it('stores nothing if it cannot know what is stored', async () => {
+    const get = vi.spyOn(browser.storage.sync, 'get').mockRejectedValue(new Error('Corruption') as never);
+    const set = vi.spyOn(browser.storage.sync, 'set');
+    await expect(hide('edit')).rejects.toThrow('Corruption');
+    expect(set).not.toHaveBeenCalled();
+    get.mockRestore();
+    set.mockRestore();
+  });
+});
+
 describe('onSettingsChanged', () => {
   it('reports changes to synced settings only', async () => {
     const callback = vi.fn();
@@ -200,7 +237,8 @@ describe('normalizeSubfolder', () => {
   it.each([
     '/abs', '\\abs', 'C:\\x', 'C:/x', '/', '..', 'a/../b', 'a//b', 'a//', 'a:b', '.hidden', '~x',
     'CON', 'a/nul.txt', 'a /b', 'a./b', 'a/ b', 'a\nb', 'a\u200db', 'a\ud800b', 'a\ufffeb',
-    'a~', 'a/b~', 'x.lnk/a', 'My.Local', 'a.{CLSID}', 'Desktop.ini', 'a/thumbs.db', `a/${'é'.repeat(121)}`,
+    'Clips.url', 'x.DESKTOP', 'x.scf/a', 'a\u00a0b', 'a~', 'a/b~', 'x.lnk/a', 'My.Local',
+    'a.{CLSID}', 'Desktop.ini', 'a/thumbs.db', `a/${'é'.repeat(121)}`,
   ])('rejects %j', (bad) => {
     expect(normalizeSubfolder(bad)).toEqual({ ok: false });
   });

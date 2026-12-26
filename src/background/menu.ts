@@ -19,28 +19,9 @@
 // The right-click menu: its items, and what a click on each of them asks for.
 import { browser } from 'wxt/browser';
 import { t } from '../shared/i18n';
+import { MENU_ITEMS, PAGE, type MenuItem, type MenuItemId } from '../shared/menu-items';
 import { loadSettings, type Settings } from '../shared/settings';
 import type { ClipRequest } from '../shared/types';
-
-export type MenuItemId =
-  | 'page-html'
-  | 'page-markdown'
-  | 'page-complete'
-  | 'page-screenshot'
-  | 'page-full-screenshot'
-  | 'page-bookmark'
-  | 'selection-html'
-  | 'selection-markdown'
-  | 'image-save'
-  | 'link-bookmark'
-  | 'edit';
-
-interface MenuItem {
-  id: MenuItemId;
-  labelKey: string;
-  /** What has to be clicked for it to appear. */
-  contexts: string[];
-}
 
 /** What the browser tells about a click. */
 export interface MenuClick {
@@ -54,24 +35,6 @@ export interface MenuClick {
   /** Only in Firefox. */
   linkText?: string;
 }
-
-// Also with a selection: on a Mac, a right click on a word selects it.
-const PAGE = ['page', 'frame', 'selection'];
-
-/** In the order of the menu. The IDs are stored in the settings. */
-export const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'selection-html', labelKey: 'menuSelectionHtml', contexts: ['selection'] },
-  { id: 'selection-markdown', labelKey: 'menuSelectionMarkdown', contexts: ['selection'] },
-  { id: 'page-html', labelKey: 'menuPageHtml', contexts: PAGE },
-  { id: 'page-markdown', labelKey: 'menuPageMarkdown', contexts: PAGE },
-  { id: 'page-complete', labelKey: 'menuPageComplete', contexts: PAGE },
-  { id: 'page-screenshot', labelKey: 'menuScreenshot', contexts: PAGE },
-  { id: 'page-full-screenshot', labelKey: 'menuFullScreenshot', contexts: PAGE },
-  { id: 'page-bookmark', labelKey: 'menuBookmark', contexts: PAGE },
-  { id: 'image-save', labelKey: 'menuImage', contexts: ['image'] },
-  { id: 'link-bookmark', labelKey: 'menuLink', contexts: ['link'] },
-  { id: 'edit', labelKey: 'menuEdit', contexts: PAGE },
-];
 
 // Where the items for pages appear, and what a link may lead to.
 const PAGES = ['http://*/*', 'https://*/*', 'file:///*'];

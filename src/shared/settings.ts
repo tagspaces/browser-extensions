@@ -18,6 +18,7 @@
 
 import { isSafeName } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
+import { MENU_ITEMS } from './menu-items';
 
 export interface Settings {
   enableScreenshotEmbedding: boolean;
@@ -49,6 +50,10 @@ export interface SettingDefinition<K extends keyof Settings = keyof Settings> {
   range?: NumberRange;
   /** The choices of a `select`, with the names shown for them */
   options?: Record<string, string>;
+  /** The two of a `choice`: for `false` and for `true` */
+  choices?: readonly [{ labelKey: string }, { labelKey: string }];
+  /** The entries of a `checklist`. Those without a check mark are stored. */
+  items?: readonly { id: string; labelKey: string }[];
   isValid(value: unknown): value is Settings[K];
 }
 
@@ -150,6 +155,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
     control: 'choice',
     default: false,
     labelKey: 'optionsMenuWhenSaving',
+    choices: [{ labelKey: 'optionsMenuImmediately' }, { labelKey: 'optionsMenuAskFirst' }],
     isValid: isBoolean,
   }),
   define({
@@ -161,6 +167,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
       return [];
     },
     labelKey: 'optionsMenuItems',
+    items: MENU_ITEMS,
     isValid: (value): value is string[] =>
       Array.isArray(value) && value.every((item) => typeof item === 'string'),
   }),
@@ -196,6 +203,21 @@ export async function saveSetting<K extends keyof Settings>(
   value: Settings[K],
 ): Promise<void> {
   await browser.storage.sync.set({ [key]: value });
+}
+
+/**
+ * Changes the value that is stored by then, also when several pages do so at once. Returns
+ * the new one. Fails, and stores nothing, if the browser cannot read the old one.
+ */
+export async function updateSetting<K extends keyof Settings>(
+  key: K,
+  change: (stored: Settings[K]) => Settings[K],
+): Promise<Settings[K]> {
+  return await navigator.locks.request('settings', async () => {
+    const value = change((await readSettings())[key]);
+    await saveSetting(key, value);
+    return value;
+  });
 }
 
 export function onSettingsChanged(callback: () => void): void {

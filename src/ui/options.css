@@ -85,7 +85,7 @@
   accent-color: var(--button);
 }
 
-.setting input[type='checkbox'] {
+.setting input:is([type='checkbox'], [type='radio']) {
   flex: none;
   inline-size: 16px;
   block-size: 16px;
@@ -94,6 +94,15 @@
 .setting input[type='range'] {
   flex: none;
   inline-size: min(180px, 35%);
+}
+
+.setting input[type='text'] {
+  flex: none;
+  inline-size: min(260px, 50%);
+}
+
+.setting input[aria-invalid='true'] {
+  border-color: var(--error);
 }
 
 .setting output {
@@ -123,8 +132,36 @@
   white-space: nowrap;
 }
 
+.setting fieldset {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting legend {
+  margin-block-end: 4px;
+  padding: 0;
+}
+
+.setting fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 4px;
+}
+
+.setting .note,
 .setting .problem {
   flex: 0 0 100%;
+}
+
+.setting .note {
+  margin-block-start: 4px;
+  /* Below the label, not the checkbox */
+  padding-inline-start: 26px;
+  color: var(--text-muted);
 }
 
 .setting .problem:not(:empty) {

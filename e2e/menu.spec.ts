@@ -528,6 +528,68 @@ for (const [name, settings] of [
       }
   });
 
+test('every action asks where to save, inside the subfolder, if that is set', async ({
+  context,
+  worker,
+  site,
+}) => {
+  test.slow();
+  await setting(worker, { alwaysAskWhereToSave: true, downloadSubfolder: 'Clips/Web' });
+  /** Every file since the last time. */
+  let seen = 0;
+  const expectAsked = async (count: number) => {
+    await expect
+      .poll(async () => (await savedFiles(worker)).length, { timeout: 15_000 })
+      .toBe(seen + count);
+    for (const { name, saveAs } of (await savedFiles(worker)).slice(seen)) {
+      expect(saveAs, name).toBe(true);
+      expect(name).toMatch(/^Clips\/Web\/[^/]+$/);
+    }
+    seen += count;
+  };
+  const page = await context.newPage();
+  await page.goto(site.url('article.html'));
+
+  // The popup, with a picture opened on its own for the last button
+  const BUTTONS = [
+    '#saveWholePageAsHtml',
+    '#saveAsMhtml',
+    '#saveScreenshot',
+    '#saveFullScreenshot',
+    '#saveAsBookmark',
+  ];
+  const press = async (clipper: Page) => {
+    for (const button of BUTTONS) {
+      await clipper.locator(button).click();
+      await expectAsked(1);
+      await expect(clipper.locator(button)).toHaveAttribute('aria-disabled', 'false');
+    }
+  };
+  const popup = await openPopup(context, worker, page);
+  await press(popup);
+  await popup.close();
+  const picture = await context.newPage();
+  await picture.goto(site.url('images/shelf.png'));
+  const other = await openPopup(context, worker, picture);
+  await other.locator('#downloadFile').click();
+  await expectAsked(1);
+  await other.close();
+
+  // The menu
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('p')!));
+  const link = { linkUrl: site.url('tall.html') };
+  const image = { srcUrl: site.url('images/shelf.png') };
+  const items = ITEMS.filter((id) => id !== 'edit');
+  for (const item of items) await saveWith(worker, page, item, { ...link, ...image });
+  await expectAsked(items.length);
+
+  // The window
+  await page.bringToFront();
+  const opened = context.waitForEvent('page', (each) => each.url().includes('/clipper.html'));
+  await clickMenu(worker, page, 'edit');
+  await press(await opened);
+});
+
 test('two saves at once do not mix', async ({ context, worker, site }) => {
   const pages: Page[] = [];
   for (const [address, word] of [['one.html', 'apple'], ['two.html', 'pear']] as const) {

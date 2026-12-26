@@ -139,13 +139,29 @@
         "message": "Subfolder in Downloads (optional)",
         "description": "Label for the text field with the folder inside Downloads where files are saved"
     },
+    "optionsSubfolderInvalid": {
+        "message": "Enter a folder name such as Clips or Clips/Articles.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
     "optionsAlwaysAsk": {
         "message": "Always ask where to save",
         "description": "Label for the option to show the Save As window every time"
     },
+    "optionsPdfNote": {
+        "message": "Firefox always asks where to save complete pages (PDF). This setting and the subfolder don't apply to them.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
     "optionsMenuWhenSaving": {
         "message": "When saving from the right-click menu",
         "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Save immediately",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Ask for title and tags first",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
     },
     "optionsMenuItems": {
         "message": "Items shown in the menu",
@@ -162,6 +178,10 @@
     "optionsSectionTags": {
         "message": "Tags",
         "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Right-click menu",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
     },
     "optionsExperimental": {
         "message": "experimental",

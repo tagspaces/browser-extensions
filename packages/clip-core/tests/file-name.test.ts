@@ -154,6 +154,7 @@ describe('buildFileName', () => {
 describe('isSafeName', () => {
   it.each([
     'Clips', 'My clips', 'v1.2', 'CONSOLE', '記事', 'Αποκόμματα 😀', 'a~b', 'lnk', 'local', 'x.locale',
+    'url', 'x.urls', 'x.url.d', 'desktop',
     '{a}', 'my desktop.ini', 'x'.repeat(240), 'é'.repeat(120),
   ])('accepts %j', (name) => {
     expect(isSafeName(name)).toBe(true);
@@ -163,6 +164,7 @@ describe('isSafeName', () => {
     '', '.', '..', '.hidden', '~x', ' x', 'x ', 'x.', 'a/b', 'a\\b', 'a:b', 'a%b', 'a\tb', 'a\u200db',
     'a\ud800', 'a\uffff', 'CON', 'com1.txt',
     'a~', 'x.lnk', 'X.LNK', 'x.local', 'x.Local', 'x.{20D04FE0-3AEA-1069-A2D8-08002B30309D}',
+    'Clips.url', 'x.URL', 'x.scf', 'x.Scf', 'x.desktop', 'x.DESKTOP', 'a\u00a0b', 'a\u2009b',
     'desktop.ini', 'Desktop.INI', 'thumbs.db', 'Thumbs.db', 'x'.repeat(241), 'é'.repeat(121),
   ])('rejects %j', (name) => {
     expect(isSafeName(name)).toBe(false);

@@ -20,10 +20,12 @@
 import { browser } from 'wxt/browser';
 import { t, translatePage } from '../shared/i18n';
 import {
+  normalizeSubfolder,
   onSettingsChanged,
   readSettings,
   saveSetting,
   SETTINGS,
+  updateSetting,
   withDefaults,
   type SettingDefinition,
   type Settings,
@@ -35,24 +37,41 @@ type Value = Settings[keyof Settings];
 interface Control {
   /** With their label */
   elements: HTMLElement[];
-  input: HTMLInputElement | HTMLSelectElement;
-  read(): Value;
+  /**
+   * What reports a `change`, each for itself: one field, a group of which only one can be
+   * chosen, or every box of a list.
+   */
+  parts: HTMLElement[];
+  /**
+   * What the user chose in one of the parts: the new value, or how the stored one changes.
+   * Nothing if it can't be stored, for the reason in `invalid`.
+   */
+  read(part: HTMLElement): Value | ((stored: Value) => Value) | undefined;
+  invalid?: string;
   show(value: Value): void;
+  /** The last thing read is stored now, as this value. */
+  accept?(value: Value): void;
+  /** The user is typing, or something typed is not stored yet: nothing may replace it. */
+  isEditing?(): boolean;
 }
 
-/** The sections shown, in this order. */
-const SECTIONS: Partial<Record<SettingDefinition['section'], () => string>> = {
+/** The sections, in this order. */
+const SECTIONS: Record<SettingDefinition['section'], () => string> = {
   saving: () => t('optionsSectionSaving'),
   screenshots: () => t('optionsSectionScreenshots'),
   tags: () => t('optionsSectionTags'),
+  menu: () => t('optionsSectionMenu'),
 };
 
-const CONTROLS: Partial<
-  Record<SettingDefinition['control'], (definition: SettingDefinition) => Control>
-> = { checkbox, select, range };
+const CONTROLS: Record<
+  SettingDefinition['control'],
+  (definition: SettingDefinition) => Control
+> = { checkbox, select, range, text, choice, checklist };
 
-// Known, but not offered yet
-const NOT_YET: (keyof Settings)[] = ['downloadSubfolder', 'alwaysAskWhereToSave'];
+/** What there is to know about a setting in Firefox. */
+const FIREFOX_NOTES: Partial<Record<keyof Settings, () => string>> = {
+  alwaysAskWhereToSave: () => t('optionsPdfNote'),
+};
 
 /** Shows the settings in `root`. Without values, it shows the defaults and says why. */
 export function renderOptions(root: HTMLElement, settings: Settings | undefined): void {
@@ -70,12 +89,13 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
   let storing = 0;
   let dragging = false;
   let latestRead = 0;
-  const controls = new Map<keyof Settings, Control>();
+  /** Each shows the value of one setting, unless the user is typing there. */
+  const followers: (() => void)[] = [];
 
   /** PNG has no quality to choose. */
   function updateQuality(): void {
-    controls.get('screenshotQuality')!.input.disabled =
-      controls.get('screenshotFormat')!.read() === 'png';
+    root.querySelector<HTMLInputElement>('#screenshotQuality')!.disabled =
+      root.querySelector<HTMLSelectElement>('#screenshotFormat')!.value === 'png';
   }
 
   /** Shows what is stored, unless the user is in the middle of a change. */
@@ -93,7 +113,7 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
       console.warn('The settings could not be read', error);
       if (turn !== latestRead || isBusy()) return;
     }
-    for (const [key, control] of controls) control.show(saved[key]);
+    for (const showSaved of followers) showSaved();
     updateQuality();
   }
 
@@ -108,52 +128,97 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
 
   function addSetting(section: HTMLElement, definition: SettingDefinition): void {
     const { key } = definition;
-    const control = CONTROLS[definition.control]!(definition);
-    controls.set(key, control);
+    const control = CONTROLS[definition.control](definition);
     control.show(saved[key]);
 
-    const problem = document.createElement('p');
-    problem.className = 'problem';
-    problem.role = 'alert';
     const setting = document.createElement('div');
     setting.className = 'setting';
-    setting.append(...control.elements, problem);
+    setting.append(...control.elements);
+    const note = import.meta.env.BROWSER === 'firefox' && FIREFOX_NOTES[key];
+    if (note) {
+      const { id } = Object.assign(addText(setting, 'note', `${key}-note`), { textContent: note() });
+      control.parts[0]!.setAttribute('aria-describedby', id);
+    }
+    const problem = addText(setting, 'problem', `${key}-problem`);
+    problem.role = 'alert';
     section.append(setting);
 
-    if (definition.control === 'range')
-      control.input.addEventListener('pointerdown', () => {
-        dragging = true;
-      });
+    /** How often each part was changed. */
+    const turns = new Map<HTMLElement, number>();
+    /** The parts whose last change could not be stored. */
+    const failed = new Set<HTMLElement>();
+    /** What was stored after that. Something else then comes from elsewhere. */
+    let known: string | undefined;
 
-    let latest = 0;
-    control.input.addEventListener('change', async () => {
-      const turn = ++latest;
-      const value = control.read();
+    const showProblem = (reason = failed.size ? t('optionsSaveFailed') : '') => {
+      problem.textContent = reason;
+    };
+
+    followers.push(() => {
+      if (control.isEditing?.()) return;
+      control.show(saved[key]);
+      if (!failed.size) return;
+      const now = JSON.stringify(saved[key]);
+      known ??= now;
+      if (now === known) return;
+      failed.clear();
+      showProblem();
+    });
+
+    async function store(part: HTMLElement): Promise<void> {
+      const turn = (turns.get(part) ?? 0) + 1;
+      turns.set(part, turn);
+      const isLatest = () => turns.get(part) === turn;
+      const change = control.read(part);
       updateQuality();
+      if (control.invalid) setInvalid(part, problem, change === undefined);
+      if (change === undefined) return showProblem(control.invalid);
+
       storing++;
-      const stored = queue.then(() => saveSetting(key, value));
+      const stored = queue.then(async () => {
+        if (typeof change === 'function') return updateSetting(key, change);
+        await saveSetting(key, change);
+        return change;
+      });
       queue = stored.catch(() => {});
       try {
-        await stored;
+        const value = await stored;
         saved = { ...saved, [key]: value };
-        if (turn === latest) problem.textContent = '';
+        known = undefined;
+        // Another change may be on its way, which counts then.
+        if (!isLatest()) return;
+        control.accept?.(value);
+        failed.delete(part);
+        showProblem();
       } catch (error) {
         console.warn(`${key} could not be stored`, error);
-        // Another change may be on its way, which counts then.
-        if (turn === latest) problem.textContent = t('optionsSaveFailed');
+        if (!isLatest()) return;
+        failed.add(part);
+        known = undefined;
+        showProblem();
       } finally {
         storing--;
         // Takes back what could not be stored.
         void follow();
       }
-    });
+    }
+
+    for (const part of control.parts) {
+      part.addEventListener('change', () => void store(part));
+      if (definition.control === 'range')
+        part.addEventListener('pointerdown', (event) => {
+          // Another button may be released in a menu, which nothing here hears of.
+          if (event.button === 0) dragging = true;
+        });
+      // What changed elsewhere meanwhile
+      if (control.isEditing) part.addEventListener('blur', () => void follow());
+    }
   }
 
   for (const [name, title] of Object.entries(SECTIONS)) {
     const section = addSection(root.querySelector('#sections')!, name, title());
     for (const definition of SETTINGS)
-      if (definition.section === name && !NOT_YET.includes(definition.key))
-        addSetting(section, definition);
+      if (definition.section === name) addSetting(section, definition);
   }
   updateQuality();
 
@@ -175,6 +240,20 @@ function addSection(parent: HTMLElement, name: string, title: string): HTMLEleme
   return section;
 }
 
+function addText(parent: HTMLElement, className: string, id: string): HTMLElement {
+  const line = document.createElement('p');
+  Object.assign(line, { className, id });
+  parent.append(line);
+  return line;
+}
+
+function setInvalid(field: HTMLElement, reason: HTMLElement, invalid: boolean): void {
+  if (invalid) {
+    field.ariaInvalid = 'true';
+    field.setAttribute('aria-describedby', reason.id);
+  } else for (const name of ['aria-invalid', 'aria-describedby']) field.removeAttribute(name);
+}
+
 // ------------------------------------------------------------------------ the controls
 
 function checkbox(definition: SettingDefinition): Control {
@@ -183,10 +262,89 @@ function checkbox(definition: SettingDefinition): Control {
   const label = labelFor(input, definition);
   return {
     elements: [input, label],
-    input,
+    parts: [input],
     read: () => input.checked,
     show: (value) => {
       input.checked = value as boolean;
+    },
+  };
+}
+
+/** The only text there is: a folder. */
+function text(definition: SettingDefinition): Control {
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'text', autocomplete: 'off', spellcheck: false, dir: 'auto' });
+  const label = labelFor(input, definition);
+  /** The text that stands for the stored value, and the one that was last read. */
+  let shown = '';
+  let lastRead: string | undefined;
+  const show = (value: Value) => {
+    // Not without need: that moves the cursor.
+    if (input.value !== value) input.value = value as string;
+    shown = input.value;
+  };
+  const report = () => input.dispatchEvent(new Event('change'));
+  input.addEventListener('keydown', (event) => {
+    // Tries again. The browser only reports a text that is new.
+    if (event.key === 'Enter' && input.value === lastRead && input.value !== shown) report();
+  });
+  // Closing the page does not count as leaving the field. Firefox stores nothing any more
+  // at `pagehide`, and not every way of closing comes with a `beforeunload`.
+  for (const event of ['beforeunload', 'pagehide'])
+    window.addEventListener(event, () => {
+      if (input.value !== lastRead && input.value !== shown) report();
+    });
+  return {
+    elements: [label, input],
+    parts: [input],
+    read: () => {
+      lastRead = input.value;
+      const folder = normalizeSubfolder(input.value);
+      return folder.ok ? folder.value : undefined;
+    },
+    invalid: t('optionsSubfolderInvalid'),
+    show,
+    accept: (value) => {
+      if (input.value === lastRead) show(value);
+      // The user goes on typing, but may come back to this.
+      else shown = lastRead!;
+    },
+    isEditing: () => document.activeElement === input || input.value !== shown,
+  };
+}
+
+function choice(definition: SettingDefinition): Control {
+  const inputs = definition.choices!.map(({ labelKey }, index) =>
+    option('radio', definition.key, String(index === 1), labelKey),
+  );
+  const group = groupOf(inputs, definition);
+  return {
+    elements: [group],
+    parts: [group],
+    read: () => inputs[1]!.checked,
+    show: (value) => {
+      inputs[value ? 1 : 0]!.checked = true;
+    },
+  };
+}
+
+function checklist(definition: SettingDefinition): Control {
+  const inputs = definition.items!.map(({ id, labelKey }) =>
+    option('checkbox', definition.key, id, labelKey),
+  );
+  return {
+    elements: [groupOf(inputs, definition)],
+    parts: inputs,
+    read: (part) => {
+      const { value: id, checked } = part as HTMLInputElement;
+      // The others stay as they are, also those that only another version knows.
+      return (stored) => {
+        const others = (stored as string[]).filter((each) => each !== id);
+        return checked ? others : [...others, id];
+      };
+    },
+    show: (value) => {
+      for (const input of inputs) input.checked = !(value as string[]).includes(input.value);
     },
   };
 }
@@ -197,7 +355,7 @@ function select(definition: SettingDefinition): Control {
   const label = labelFor(input, definition);
   return {
     elements: [label, input],
-    input,
+    parts: [input],
     read: () => input.value as Settings['screenshotFormat'],
     show: (value) => {
       input.value = value as string;
@@ -218,13 +376,30 @@ function range(definition: SettingDefinition): Control {
   input.addEventListener('input', showNumber);
   return {
     elements: [label, input, output],
-    input,
+    parts: [input],
     read: () => Number(input.value),
     show: (value) => {
       input.value = String(value);
       showNumber();
     },
   };
+}
+
+/** One of several inputs for the same setting. Its label is around it. */
+function option(type: string, name: string, value: string, labelKey: string): HTMLInputElement {
+  const input = document.createElement('input');
+  Object.assign(input, { type, name, value });
+  const label = document.createElement('label');
+  label.append(input, t(labelKey));
+  return input;
+}
+
+function groupOf(inputs: HTMLInputElement[], { labelKey }: SettingDefinition): HTMLElement {
+  const group = document.createElement('fieldset');
+  const title = document.createElement('legend');
+  title.textContent = t(labelKey);
+  group.append(title, ...inputs.map((input) => input.parentElement!));
+  return group;
 }
 
 /** Also gives the control its name. */

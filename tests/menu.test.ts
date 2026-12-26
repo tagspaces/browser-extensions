@@ -20,7 +20,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import en from '../_locales/en/messages.json';
-import { applyMenu, MENU_ITEMS, menuItemsFor, toMenuRequest, type MenuClick } from '../src/background/menu';
+import { applyMenu, menuItemsFor, toMenuRequest, type MenuClick } from '../src/background/menu';
+import { MENU_ITEMS } from '../src/shared/menu-items';
 import { saveSetting, withDefaults } from '../src/shared/settings';
 
 const TAB = { id: 7, windowId: 3, url: 'https://e.com/a' };
