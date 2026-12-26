@@ -18,19 +18,15 @@
 
 // The window that menu items open for title and tags, or with the reason why something
 // could not be saved.
-import { browser } from 'wxt/browser';
 import { takePending, type PendingClip } from '../../background/clipper-window';
-import type { BackgroundMessage } from '../../shared/messages';
 import { reasonOf } from '../../shared/reasons';
 import { t } from '../../shared/i18n';
 import { loadSettings } from '../../shared/settings';
 import { openedState } from '../../ui/clipper-state';
 import { mountClipper, mountMessage } from '../../ui/clipper-view';
+import { toBackground, workspace } from '../../ui/send';
 import { fetchFile } from '../../workspace/files';
-import { connectWorkspace, requestClose } from '../../workspace/rpc';
-
-const toBackground = (message: BackgroundMessage): Promise<unknown> =>
-  browser.runtime.sendMessage(message);
+import { requestClose } from '../../workspace/rpc';
 
 /**
  * Fetches the content that was captured for this window, and frees it. From then on, the
@@ -40,9 +36,6 @@ async function fetchContent({ request, page }: PendingClip) {
   const file = request?.captured?.kind === 'file' ? request.captured.id : undefined;
   const shown = request?.captured?.kind === 'page' ? request.captured.id : page;
   if (!file && !shown) return {};
-  const workspace = connectWorkspace(async () => {
-    await toBackground({ target: 'background', type: 'open-workspace' });
-  });
   const content = {
     file: file ? await fetchFile(workspace, file) : undefined,
     page: shown ? await workspace.getPage(shown) : undefined,

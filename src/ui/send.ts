@@ -32,7 +32,8 @@ const sentAlong = () => (import.meta.env.BROWSER === 'firefox' ? 100_000_000 : 8
 export const toBackground = (message: BackgroundMessage): Promise<unknown> =>
   browser.runtime.sendMessage(message);
 
-const workspace = connectWorkspace(async () => {
+/** That of the background, or in Chrome that of the hidden page. */
+export const workspace = connectWorkspace(async () => {
   await toBackground({ target: 'background', type: 'open-workspace' });
 });
 
