@@ -19,14 +19,12 @@
 
 import { read, type Article } from './article';
 import { drawingsIn } from './drawings';
-import { isContent, isNamedOther, leadsElsewhere } from './surroundings';
+import { isContent, isNamedOther, leadsElsewhere, LONG, textOf } from './surroundings';
 
 // Readability picks one element. If a page has the introduction and its chart in one of
 // their own, they are not in the article. What is here adds them, if there is evidence that
 // they belong to it: next to other figures there is advertising, or a link to more to read.
 
-/** From this length on, a paragraph is text of an article and not a caption or a label. */
-const LONG = 80;
 /** No more figures than this are looked at. A page with more of them is a list. */
 const MAX_FIGURES = 200;
 
@@ -169,10 +167,6 @@ function cleanBlock(block: Element, title: string, text: string, base: string): 
 
 function imagesOf(el: Element): (string | null)[] {
   return Array.from(el.querySelectorAll('img[src]'), (img) => img.getAttribute('src'));
-}
-
-function textOf(el: Element): string {
-  return el.textContent!.replace(/\s+/g, ' ').trim();
 }
 
 /** The smallest element around all of these. */

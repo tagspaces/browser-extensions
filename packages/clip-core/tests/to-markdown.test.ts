@@ -248,6 +248,16 @@ describe('page text in Markdown', () => {
   });
 });
 
+it('has the images of an article with their captions in place', async () => {
+  const text = (name: string) => `<p>${name} ${'some words, and some more of them. '.repeat(10)}</p>`;
+  const figure = '<figure><img src="i.png" alt="A"><figcaption>Caption</figcaption></figure>';
+  const html = `<div>${text('One')}${text('Two')}<div class="x_media-column">${figure}</div>${text('Three')}</div>`;
+  const markdown = await toMarkdown(page(html), { ...options, content: 'simplified' });
+  expect(markdown).toMatch(
+    /Two some[^\n]*\n\n!\[A\]\(https:\/\/e\.com\/a\/i\.png\)\n\nCaption\n\nThree/,
+  );
+});
+
 describe('drawings in Markdown', () => {
   const md = (html: string) => toMarkdown(page(html), { ...options, content: 'full' });
   const chart = (attributes = 'width="600" height="400"', inside = '<path d="M0 0"></path>') =>

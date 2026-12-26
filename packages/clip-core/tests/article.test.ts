@@ -310,3 +310,75 @@ describe('text next to a drawing that is not in the article', () => {
     expect(await inArticle('div')).toContain('I1');
   });
 });
+
+// Readability removes elements for words such as "media" in their class.
+describe('an image in the article', () => {
+  const image = '<img src="i.png" alt="Shelf">';
+  const captioned = `<figure class="x1_imageWithCaption">${image}<figcaption>Caption</figcaption></figure>`;
+  const around = (html: string) => `<div class="body">${ps('A', 4)}${html}${ps('B', 4)}</div>`;
+  const ALL = ['A1', 'A2', 'A3', 'A4', 'https://e.com/a/i.png', 'B1', 'B2', 'B3', 'B4'];
+
+  it.each([
+    ['a figure in a column for media', `<div class="PA4F1q_media-column">${captioned}</div>`],
+    ['a figure in several elements', `<div class="mediaWrap"><div class="widget"><div class="scroll-x">${captioned}</div></div></div>`],
+    ['an image without a figure', `<div class="media">${image}</div>`],
+    ['an image that links to a larger one', `<div class="meta">${captioned.replace(image, `<a href="large.png">${image}</a>`)}</div>`],
+    ['an element in the figure', `<figure><div class="media">${image}</div><figcaption>Caption</figcaption></figure>`],
+    ['an ID', `<div id="media">${captioned}</div>`],
+  ])('is kept in %s', async (_name, html) => {
+    const result = await simplify(around(html));
+    expect(order(result)).toEqual(ALL);
+    expect(result.includes('Caption</figcaption>')).toBe(html.includes('Caption</figcaption>'));
+    expect(result).not.toContain('class="body"');
+  });
+
+  it('is kept in a page that is made of cards', async () => {
+    const card = (html: string) => `<div class="card-body">${html}</div>`;
+    const media = `<div class="media-container">${captioned}</div>`;
+    const body = `<div>${card(`${ps('A', 4)}${media}${ps('B', 4)}`)}</div>`;
+    expect(order(await simplify(body))).toEqual(ALL);
+  });
+
+  it('is kept if it is a drawing', async () => {
+    const result = await simplify(around(`<div class="chart-widget">${figure()}</div>`));
+    expect(order(result)).toEqual(ALL.map((name) => (name.includes('png') ? 'chart' : name)));
+    expect(result).toContain(chart());
+  });
+
+  it('leaves nothing of that in the result', async () => {
+    const own = `<div class="media" id="media-1" data-clip-id="x">${captioned}</div>`;
+    const inner = `<div id="scroll"><div id="media-2">${captioned}</div></div>`;
+    const doc = parse(await simplify(around(own + inner)));
+    // Readability gives an element the ID of the one around it that it removes.
+    const ids = Array.from(doc.querySelectorAll('figure'), (el) => el.parentElement!.id);
+    expect(ids).toEqual(['media-1', 'scroll']);
+    expect(Array.from(doc.querySelectorAll('[class]'), (el) => el.className)).toEqual(['page']);
+    expect(doc.querySelector('[id=""], [data-clip-id]')).toBeNull();
+  });
+
+  it('is not added a second time next to the article', async () => {
+    const column = (html: string) => `<div class="main"><div>${html}</div><div>End</div></div>`;
+    const media = `<div class="media-column">${captioned}</div>`;
+    const article = column(`${ps('A', 20)}${media}${p('B')}`);
+    const page = `<div>${column(`${p('I1')}${media}${p('I2')}`)}${article}</div>`;
+    expect(order(await simplify(page))).toEqual([
+      ...Array.from({ length: 20 }, (_, i) => `A${i + 1}`),
+      'https://e.com/a/i.png',
+      'B',
+    ]);
+  });
+
+  it.each([
+    ['icons of social media', `<div class="social-media">${captioned}${captioned}</div>`],
+    ['an advertisement', `<div class="ad-media">${captioned}</div>`],
+    ['an image in an advertisement', `<div class="promo"><div class="media">${captioned}</div></div>`],
+    ['a portrait', `<div class="author"><div class="media">${captioned}</div></div>`],
+    ['an image that links to another page', `<div class="media"><a href="/other">${captioned}</a></div>`],
+    ['related articles', `<div class="related"><h3>More</h3><div class="media"><a href="/other">${captioned}</a></div><p>Other</p></div>`],
+    ['an image with text beside it', `<div class="media">${captioned}<p>About the author, and what they do.</p></div>`],
+    ['a hidden image', `<div class="media" hidden>${captioned}</div>`],
+    ['an image beside one that links to another page', `<div class="media"><div>${captioned}</div><a href="/other">${captioned}</a></div>`],
+  ])('is still left out: %s', async (_name, html) => {
+    expect(await simplify(around(html))).toBe(await simplify(around('')));
+  });
+});

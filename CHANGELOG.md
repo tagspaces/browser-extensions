@@ -32,6 +32,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 
 - Saving a selection as Markdown failed
 - Charts that a page draws as SVG were 100 pixels wide in HTML files, and missing in simplified pages, sometimes with the text next to them, and in Markdown files. In Markdown files they are embedded as images. Colors that only the style sheets of the page set are lost
+- Simplified pages were missing images in elements with a class name such as "media-column"
 - Chrome showed English texts to users with Danish, Dutch, Slovak or Indonesian as their language
 - Text that was selected on the page got in the way of saving the full page
 - Closing the popup could cancel a save

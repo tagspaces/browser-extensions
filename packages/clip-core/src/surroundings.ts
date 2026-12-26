@@ -21,6 +21,9 @@ import { isHidden } from './drawings';
 
 // What a page has around its article: menus, advertising and links to other articles.
 
+/** From this length on, a paragraph is text of an article and not a caption or a label. */
+export const LONG = 80;
+
 const BESIDES =
   'nav, aside, footer, header, form, dialog, [role="navigation"], [role="complementary"], ' +
   '[role="contentinfo"], [role="banner"], [role="dialog"]';
@@ -45,16 +48,23 @@ export function leadsElsewhere(link: Element): boolean {
   return !/^\s*#|\.(avif|gif|jpe?g|png|svg|webp)([?#]|$)/i.test(link.getAttribute('href')!);
 }
 
-/** Whether the classes or the ID of an element say that it isn't part of an article. */
-export function isNamedOther(el: Element): boolean {
+/**
+ * Whether the classes or the ID of an element say that it isn't part of an article.
+ * The words in `harmless` say nothing about it.
+ */
+export function isNamedOther(el: Element, harmless?: Set<string>): boolean {
   return `${el.getAttribute('class') ?? ''} ${el.id}`.split(/\s+/).some((name) => {
     const words = wordsOf(name);
     // Such as "content-and-sidebar", which is around both
     if (words.some((word) => /^(and|has|no|with)$/.test(word))) return false;
-    return words.some((word) => OTHER.test(word));
+    return words.some((word) => OTHER.test(word) && !harmless?.has(word));
   });
 }
 
 function wordsOf(name: string): string[] {
   return name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase().split(/[^a-z\d]+/);
+}
+
+export function textOf(el: Element): string {
+  return el.textContent!.replace(/\s+/g, ' ').trim();
 }

@@ -19,6 +19,7 @@
 
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
 import { drawingsIn } from './drawings';
+import { clearImageNames, restoreIds } from './image-names';
 
 /** Numbers the elements to find again in what Readability returns. */
 const PART = 'data-clip-part';
@@ -52,6 +53,7 @@ export function read(doc: Document, base: string, charThreshold?: number): Artic
     Object.defineProperties(copy, { baseURI: { value: base }, documentURI: { value: base } });
     // The page's own ones, so that only those from here are left.
     copy.querySelectorAll(`[${PART}]`).forEach((el) => el.removeAttribute(PART));
+    clearImageNames(copy);
     const copies = partsOf(copy);
     const drawings = new Map<number, Element>();
     copies.forEach((el, i) => {
@@ -77,6 +79,7 @@ export function read(doc: Document, base: string, charThreshold?: number): Artic
       const drawing = drawings.get(i);
       if (drawing) el.replaceWith(drawing);
     });
+    restoreIds(root);
     return { title: article.title?.trim() ?? '', root, parts };
   } catch {
     return null; // the full page is better than nothing
