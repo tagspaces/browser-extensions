@@ -353,6 +353,7 @@ test.describe('a file from the web that comes slowly', () => {
     await expect(popup.locator('#downloadFile')).not.toHaveClass(/is-saving/, { timeout: 2_000 });
     await expect(popup.locator('#status')).toHaveText('');
     expect((await badge(worker)).text).toBe('');
-    expect(await filesIn(downloads)).toEqual([]);
+    // Chrome removes the unfinished file a moment after it has said so.
+    await expect.poll(() => filesIn(downloads)).toEqual([]);
   });
 });
