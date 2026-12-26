@@ -17,7 +17,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import type { BrowserContext, Page, Worker } from '@playwright/test';
+import { expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import type { MenuClick } from '../src/background/menu';
 import type { CapturedPage, ClipRequest, ClipSource, JobResult } from '../src/shared/types';
@@ -218,6 +218,21 @@ export async function editInPopup(
   }
 }
 
+/**
+ * Presses a button that saves in the popup at the toolbar button. It ignores that while it is
+ * busy, which it still is for a moment after a file is there. Playwright only waits for that
+ * itself in the pages it shows.
+ */
+export async function pressIn(inPopup: InPopup, id: string): Promise<void> {
+  const press = (name: string) => {
+    const button = document.getElementById(name);
+    if (button?.ariaDisabled !== 'false') return false;
+    button.click();
+    return true;
+  };
+  await expect.poll(() => inPopup(press, id)).toBe(true);
+}
+
 /** The addresses of the popups at the toolbar button. */
 export function popups(worker: Worker): Promise<string[]> {
   return worker.evaluate(async () => {
@@ -244,7 +259,7 @@ export async function attach(context: BrowserContext, page: Page, address: strin
   const { targetId } = targetInfos.find(({ url }) => url.endsWith(address))!;
   const { sessionId } = await session.send('Target.attachToTarget', { targetId });
   let calls = 0;
-  return <T>(code: () => T | Promise<T>): Promise<T> =>
+  return <T, A = undefined>(code: (arg: A) => T | Promise<T>, arg?: A): Promise<T> =>
     new Promise((resolve, reject) => {
       const id = ++calls;
       session.on('Target.receivedMessageFromTarget', ({ message }) => {
@@ -253,11 +268,15 @@ export async function attach(context: BrowserContext, page: Page, address: strin
         if (answer.result?.exceptionDetails) reject(new Error(message));
         else resolve(answer.result?.result.value);
       });
-      const params = { expression: `(${code})()`, awaitPromise: true, returnByValue: true };
+      const expression = `(${code})(${JSON.stringify(arg)})`;
+      const params = { expression, awaitPromise: true, returnByValue: true };
       const message = JSON.stringify({ id, method: 'Runtime.evaluate', params });
       session.send('Target.sendMessageToTarget', { sessionId, message }).catch(reject);
     });
 }
+
+/** Runs code in the popup at the toolbar button. */
+export type InPopup = Awaited<ReturnType<typeof attach>>;
 
 /**
  * Whether the hidden page is open, and what the extension keeps in session storage. The

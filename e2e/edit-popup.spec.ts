@@ -28,9 +28,11 @@ import {
   leftBehind,
   openRealPopup,
   popups,
+  pressIn,
   savedFiles,
   sourceOf,
   withoutPopup,
+  type InPopup,
 } from './helpers';
 
 // In functions that run in the extension
@@ -38,7 +40,6 @@ declare const chrome: typeof browser;
 
 const TITLE = 'How to keep web pages';
 const CLEAN = { hiddenPages: 0, session: {} };
-type InPopup = Awaited<ReturnType<typeof editInPopup>>;
 
 /** What the popup shows. */
 const shown = (inPopup: InPopup) =>
@@ -102,12 +103,12 @@ test.describe('"Edit and save…" opens the popup', () => {
       const tags = document.querySelector<HTMLInputElement>('#tags')!;
       tags.value = 'later';
       tags.dispatchEvent(new Event('input'));
-      document.getElementById('saveWholePageAsHtml')!.click();
     });
+    await pressIn(inPopup, 'saveWholePageAsHtml');
     await expect.poll(count).toBe(1);
-    await inPopup(() => document.getElementById('saveScreenshot')!.click());
+    await pressIn(inPopup, 'saveScreenshot');
     await expect.poll(count).toBe(2);
-    await inPopup(() => document.getElementById('saveFullScreenshot')!.click());
+    await pressIn(inPopup, 'saveFullScreenshot');
     await expect.poll(count, { timeout: 15_000 }).toBe(3);
     await expect.poll(async () => (await shown(inPopup)).status).toContain('.png');
     const [html, visible, full] = await savedFiles(worker);
@@ -142,7 +143,7 @@ test.describe('"Edit and save…" opens the popup', () => {
       preview: expect.stringContaining('The picked part'),
     });
     expect((await shown(inPopup)).preview).not.toContain('Choosing a format');
-    await inPopup(() => document.getElementById('saveWholePageAsHtml')!.click());
+    await pressIn(inPopup, 'saveWholePageAsHtml');
     await expect.poll(async () => (await savedFiles(worker)).length).toBe(1);
     const [file] = await savedFiles(worker);
     expect(file!.name).toBe(`${TITLE}.html`);
@@ -184,7 +185,7 @@ test.describe('"Edit and save…" opens the popup', () => {
       title.dispatchEvent(new Event('input'));
     });
     await page.goto(site.url('tall.html'));
-    await inPopup(() => document.getElementById('saveScreenshot')!.click());
+    await pressIn(inPopup, 'saveScreenshot');
     // Nothing of the other page is saved before the popup shows it.
     await expect.poll(() => shown(inPopup)).toMatchObject({
       title: 'Mine',
@@ -192,7 +193,7 @@ test.describe('"Edit and save…" opens the popup', () => {
       preview: expect.stringContaining('Band 12'),
     });
     expect(await savedFiles(worker)).toEqual([]);
-    await inPopup(() => document.getElementById('saveScreenshot')!.click());
+    await pressIn(inPopup, 'saveScreenshot');
     await expect.poll(async () => (await savedFiles(worker))[0]?.name).toMatch(/^Mine \[.*\.png$/);
   });
 
@@ -207,7 +208,7 @@ test.describe('"Edit and save…" opens the popup', () => {
     const page = await openLoading(context, site.url('loading.html'));
     const inPopup = await editInPopup(context, worker, page);
     await expect.poll(() => shown(inPopup)).toMatchObject({ title: 'Loading', isRead: false, message: '' });
-    await inPopup(() => document.getElementById('saveAsBookmark')!.click());
+    await pressIn(inPopup, 'saveAsBookmark');
     await expect.poll(async () => (await savedFiles(worker))[0]?.name).toBe('Loading.html');
   });
 
