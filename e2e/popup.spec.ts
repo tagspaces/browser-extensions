@@ -21,7 +21,14 @@ import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import images from './images.json' with { type: 'json' };
 import { expect, test } from './fixture';
-import { leftBehind, openPopup, openRealPopup, savedFiles } from './helpers';
+import {
+  leftBehind,
+  openPopup,
+  openRealPopup,
+  savedFiles,
+  textsOutside,
+  useLongWords,
+} from './helpers';
 
 // In functions that run in the extension
 declare const chrome: typeof browser;
@@ -149,6 +156,16 @@ test.describe('the screen', () => {
     expect(await popups()).toBe(1);
     await inPopup(() => document.getElementById('closePopup')!.click());
     await expect.poll(popups).toBe(0);
+  });
+
+  test('has room for long words', async ({ context, worker, site }) => {
+    await context.addInitScript(useLongWords);
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const popup = await openPopup(context, worker, page);
+    await popup.setViewportSize({ width: 540, height: 600 });
+    await expect(preview(popup)).toContainText('Pages on the web');
+    expect(await textsOutside(popup, 'button')).toEqual([]);
   });
 
   test('closes once its button has opened the settings', async ({ context, worker, site }) => {

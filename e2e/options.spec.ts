@@ -21,7 +21,15 @@ import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import { expect, test } from './fixture';
-import { clickMenu, openPopup, savedFiles, sendJob, sourceOf } from './helpers';
+import {
+  clickMenu,
+  openPopup,
+  savedFiles,
+  sendJob,
+  sourceOf,
+  textsOutside,
+  useLongWords,
+} from './helpers';
 
 // In functions that run in the extension
 declare const chrome: typeof browser;
@@ -947,6 +955,18 @@ test.describe('if the settings cannot be read', () => {
     expect(file!.content.toString()).toMatch(/^---\nurl: /);
   });
 });
+
+for (const width of [320, 400])
+  test(`has room for long words at ${width} pixels`, async ({ context, worker }) => {
+    await context.addInitScript(useLongWords);
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(new URL('/options.html', worker.url()).href);
+    await field(page, 'downloadSubfolder').fill('a//b');
+    await page.keyboard.press('Tab');
+    await expect(problems(page)).toHaveCount(1);
+    expect(await textsOutside(page, '.setting')).toEqual([]);
+  });
 
 test('has the links and the version', async ({ context, worker }) => {
   const page = await openOptions(context, worker);

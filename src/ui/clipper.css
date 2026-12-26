@@ -21,6 +21,8 @@
   display: flex;
   flex-direction: column;
   padding: 8px 14px 10px;
+  /* Some languages have words longer than a button. */
+  overflow-wrap: anywhere;
 }
 
 .clipper > * {

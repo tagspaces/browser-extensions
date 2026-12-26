@@ -289,3 +289,39 @@ export function badge(
     title: await chrome.action.getTitle({}),
   }));
 }
+
+/** For `addInitScript`: every text of the extension starts with a word too long for it. */
+export function useLongWords(): void {
+  // Also runs in pages and in the preview.
+  if (typeof chrome === 'undefined' || !chrome.i18n) return;
+  const getMessage = chrome.i18n.getMessage as (key: string) => string;
+  chrome.i18n.getMessage = ((key: string) =>
+    key.startsWith('@@')
+      ? getMessage(key)
+      : `Bildschirmfotokomprimierungsqualitätseinstellungen ${getMessage(key)}`) as typeof chrome.i18n.getMessage;
+}
+
+/** The texts that stick out of their box, which is one of `boxes`, or else the page. */
+export function textsOutside(page: Page, boxes: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const main = document.querySelector('main')!;
+    const found: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth) found.push('the page');
+    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      range.selectNodeContents(texts.currentNode);
+      const { left, right, width } = range.getBoundingClientRect();
+      // Hidden, or the names in a closed list
+      if (!width) continue;
+      const box = texts.currentNode.parentElement!.closest(selector) ?? main;
+      // The box can stick out as well.
+      const isOutside = [box, main].some((each) => {
+        const bounds = each.getBoundingClientRect();
+        return left < bounds.left || right > bounds.right;
+      });
+      if (isOutside) found.push(texts.currentNode.textContent!);
+    }
+    return found;
+  }, boxes);
+}

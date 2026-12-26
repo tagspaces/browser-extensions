@@ -21,6 +21,8 @@
   max-inline-size: 660px;
   margin: auto;
   padding: 28px 20px;
+  /* Some languages have words longer than a narrow page. */
+  overflow-wrap: anywhere;
 }
 
 .options header {
@@ -30,6 +32,12 @@
 .options h1 {
   margin-block: 14px 0;
   font-size: 18px;
+}
+
+/* On very narrow pages */
+.options .logo img {
+  max-inline-size: 100%;
+  object-fit: contain;
 }
 
 .options .problem {
@@ -124,12 +132,16 @@
 }
 
 .setting .badge {
+  /* In one piece as long as that fits */
+  display: inline-block;
+  max-inline-size: 100%;
+  /* Without making the line higher */
+  margin-block: -2px;
   padding: 1px 7px;
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text-muted);
   font-size: 12px;
-  white-space: nowrap;
 }
 
 .setting fieldset {

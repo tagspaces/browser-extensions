@@ -32,6 +32,8 @@ import {
   showButton,
   sourceOf,
   stopBackground,
+  textsOutside,
+  useLongWords,
 } from './helpers';
 
 // In functions that run in the extension
@@ -217,6 +219,21 @@ test.describe('"Edit and save…"', () => {
     await expect(window.locator('#status')).toHaveText(en.errorTabChanged.message);
     expect(await savedFiles(worker)).toEqual([]);
   });
+});
+
+test('windows have room for long words', async ({ context, worker, site }) => {
+  await context.addInitScript(useLongWords);
+  const page = await openSite(context, site.url('article.html'));
+  const edit = await openWith(context, worker, page, 'edit');
+  await expect(preview(edit)).toContainText('Choosing a format');
+  await askFirst(worker);
+  const confirm = await openWith(context, worker, page, 'page-html');
+  await expect(preview(confirm)).toContainText('Choosing a format');
+  for (const window of [edit, confirm]) {
+    // The user can make it narrow.
+    await window.setViewportSize({ width: 400, height: 640 });
+    expect(await textsOutside(window, 'button')).toEqual([]);
+  }
 });
 
 test('no window waits for ever for a picture', async ({ context, worker, site }) => {
