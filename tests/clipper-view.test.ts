@@ -62,6 +62,7 @@ beforeEach(() => {
     sent.push(each);
     return each.type === 'run' ? result : undefined;
   }) as never);
+  vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => true) as never);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -145,6 +146,29 @@ describe('site access', () => {
     expect(find('grantAccess').hidden).toBe(false);
     expect(find('preview').hidden).toBe(false);
     expect(find('saveWholePageAsHtml').disabled).toBe(false);
+  });
+
+  // With "On click", the click on the button gives access to the site of the page alone.
+  it.each([
+    ['from elsewhere', '<img src="b.png"><img src="https://cdn.e.com/a.png">', 'noticeImagesNoAccess'],
+    ['from elsewhere on a large screen', '<img src="b.png" srcset="//cdn.e.com/a.png 2x">', 'noticeImagesNoAccess'],
+    ['of its own', '<img src="b.png"><img src="https://e.com:8080/a.png"><img src="data:image/png,"><img>', ''],
+    ['', '<p>Text</p>', ''],
+  ])('is asked for in Chrome only if the page has images %s', async (_which, html, notice) => {
+    vi.stubEnv('BROWSER', 'chrome');
+    const asked = allow(false);
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html });
+    mount();
+    await vi.waitFor(() => expect(find('saveWholePageAsHtml').disabled).toBe(false));
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    expect(message()).toBe(notice);
+    expect(find('grantAccess').hidden).toBe(!notice);
+    if (!notice) return;
+    // Agreeing takes it away.
+    allow(true);
+    expect(asked).not.toHaveBeenCalled();
+    find('grantAccess').click();
+    await vi.waitFor(() => expect(message()).toBe(''));
   });
 
   it('does not hide that the page itself is empty', async () => {

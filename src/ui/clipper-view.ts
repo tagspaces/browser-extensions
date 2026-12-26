@@ -17,7 +17,7 @@
  */
 
 // The screen of the clipper: one state, and one function that shows it.
-import { inspectPage } from '@tagspaces/clip-core';
+import { inspectPage, largestImageUrl } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { missingAccess } from '../background/access';
 import { isSamePage, readClicked, readPage } from '../background/page-reader';
@@ -330,12 +330,17 @@ export function mountMessage(root: HTMLElement, text: string, onDone: () => void
 }
 
 /**
- * Whether the images of a page can't be loaded. Firefox still lets the extension read the
- * page after a click on its button, but no more than that.
+ * Whether images of a page can't be loaded. Browsers still let the extension read the page
+ * after a click on its button. Chrome also gives it the images of that site, Firefox none.
  */
-async function missingForImages({ url }: CapturedPage): Promise<ClipErrorCode | undefined> {
-  if (import.meta.env.BROWSER !== 'firefox') return undefined;
-  return (await missingAccess(url)) ?? undefined;
+async function missingForImages(page: CapturedPage): Promise<ClipErrorCode | undefined> {
+  const { url, baseUrl = url, html } = page;
+  const missing = (await missingAccess(url)) ?? undefined;
+  if (!missing || import.meta.env.BROWSER === 'firefox') return missing;
+  const images = [...new DOMParser().parseFromString(html, 'text/html').images];
+  const hosts = images.map((image) => new URL(largestImageUrl(image, baseUrl) ?? url).hostname);
+  // Empty for one that is in the page itself
+  return hosts.some((host) => host && host !== new URL(url).hostname) ? missing : undefined;
 }
 
 /** What the extension has asked for from the start, and the user can take away. */
