@@ -652,7 +652,7 @@ describe('in a window', () => {
 
     it.each<['file' | 'page', Partial<ClipRequest>, Content]>([
       ['file', SHOT, { file: { ...FILE, parts: ['A'.repeat(6_000_000), 'B'.repeat(6_000_000)] } }],
-      ['page', {}, { page: { ...PAGE, html: 'x'.repeat(8_000_001) } }],
+      ['page', { action: 'bookmark' }, { page: { ...PAGE, screenshot: 'x'.repeat(8_000_001) } }],
     ])('stays open until a large %s is in the workspace', async (kind, request, content) => {
       ask(request, content);
       const [putting, saving] = [Promise.withResolvers<void>(), Promise.withResolvers<JobResult>()];
