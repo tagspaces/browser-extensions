@@ -224,6 +224,27 @@ describe('readClicked', () => {
     expect((await readClicked(source('', 4), URL_B)).selectionHtml).toBeUndefined();
   });
 
+  it.each([
+    ['is gone', null],
+    ['has a page that shows nothing', { ...FRAME, html: '' }],
+  ])('has the page alone if the frame %s', async (_what, frame) => {
+    openFrames({ 0: MAIN, 4: frame });
+    const page = await readClicked(source('', 4), URL_B);
+    expect(page).toMatchObject({ html: '<p>All</p>', title: 'Page' });
+    expect(page.selectionHtml).toBeUndefined();
+  });
+
+  it('notices that the tab went on while it looked for the frame', async () => {
+    openFrames({ 0: MAIN, 4: null });
+    const read = run.getMockImplementation()!;
+    run.mockImplementation((async (injection: { target: { frameIds: number[] } }) => {
+      if (injection.target.frameIds[0])
+        vi.mocked(browser.tabs.get).mockResolvedValue({ url: 'https://e.com/next' } as never);
+      return read(injection);
+    }) as never);
+    await expect(readClicked(source('', 4), URL_B)).rejects.toThrow('tabChanged');
+  });
+
   it('says why the page around a frame cannot be read', async () => {
     openFrames({ 0: null, 4: { ...FRAME, selectionHtml: 'x' } });
     vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => false) as never);

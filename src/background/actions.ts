@@ -34,6 +34,7 @@ import {
   expectPage,
   findLinkText,
   readBlobImage,
+  readClicked,
   readFieldSelection,
   readPage,
 } from './page-reader';
@@ -113,7 +114,7 @@ export async function carryOut(job: Job): Promise<Outcome> {
 
 async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> {
   const { settings, workspace } = job;
-  const page = await readShown(job, () => readContent(job.request));
+  const page = await readShown(job, () => readContent(job));
   const screenshot = as === 'html' ? await pictureOf(job, page, 90) : undefined;
   const name = await chooseName(job, page);
   const file = await workspace.convert(page.id, {
@@ -129,11 +130,16 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
   return writeFile(job, file, name);
 }
 
-/** The page, with what is selected in it only if that may be wanted. */
-const readContent = ({ source, content = 'auto' }: ClipRequest): Promise<CapturedPage> =>
-  content === 'selection'
-    ? readWithSelection(source)
-    : readPage(source, { selection: content === 'auto' });
+/** The page, with what is selected only if that may be wanted. */
+function readContent({ request: { source, content = 'auto' }, tab }: Job): Promise<CapturedPage> {
+  if (content === 'selection') return readWithSelection(source);
+  // Of a frame that was clicked, only the selection belongs to the page around it.
+  if (content === 'auto' && source.frameId !== undefined) return readClicked(source, tab.url);
+  return readPage(wholeOf(source), { selection: content === 'auto' });
+}
+
+/** Address, title and tags are those of the whole page, also if a frame was clicked. */
+const wholeOf = (source: ClipSource): ClipSource => ({ ...source, frameId: undefined });
 
 async function saveBookmark(job: Job): Promise<Outcome> {
   const page = await readIfPossible(job);
@@ -184,7 +190,7 @@ async function makeComplete(job: Job): Promise<Finished> {
 
 /** Read also if the name is known: only that shows whether there is a page at all. */
 const readWhole = (job: Job) =>
-  readShown(job, () => readPage(job.request.source, { selection: false }));
+  readShown(job, () => readPage(wholeOf(job.request.source), { selection: false }));
 
 /** A picture of the visible area. */
 async function makeScreenshot(job: Job): Promise<Finished> {
@@ -349,7 +355,7 @@ export async function captureForWindow(job: Job): Promise<Captured> {
   switch (action) {
     case 'html':
     case 'markdown': {
-      const page = await inTime(job, () => readContent(request), CONTENT_TIMEOUT);
+      const page = await inTime(job, () => readContent(job), CONTENT_TIMEOUT);
       return holdPage(action === 'html' ? await withPicture(job, page) : page);
     }
     case 'bookmark': {
@@ -444,9 +450,7 @@ async function readIfPossible(job: Job): Promise<Shown> {
   const { title, tags } = job.request;
   // Reading would wait for a page that is still loading.
   if (!job.captured && title !== undefined && tags !== undefined) return job.tab;
-  // Its title and tags are those of the whole page, also if a frame was clicked.
-  const source = { ...job.request.source, frameId: undefined };
-  const read = () => readPage(source, { selection: false });
+  const read = () => readPage(wholeOf(job.request.source), { selection: false });
   try {
     return await readShown(job, read, NAME_TIMEOUT);
   } catch {

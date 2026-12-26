@@ -290,14 +290,57 @@ describe('page', () => {
       expect(await saveAround(something)).toBe(false);
   });
 
-  it('is read from the frame that was clicked, but keeps the address of the tab', async () => {
-    const parts = fakeParts();
-    const { run } = openPage('<html><body><a href="b.html">b</a></body></html>');
-    await runJob(request({ source: { ...SOURCE, frameId: 4 } }), parts);
-    expect(run.mock.calls[0]![0].target).toEqual({ tabId: 7, frameIds: [4] });
-    expect(parts.saved[0]!.content).toContain('data-sourceurl="https://e.com/a/page.html"');
-    // jsdom's page has another address than the tab, as a frame would.
-    expect(parts.saved[0]!.content).toContain(`href="${new URL('b.html', document.baseURI)}"`);
+  describe('that was clicked in a frame, as for editing', () => {
+    const FRAME = { html: '<p>In the frame</p>', url: 'https://f.com/x', baseUrl: 'https://f.com/', title: 'Frame' };
+    const OUTER = { ...FRAME, html: '<p>Around</p>', url: 'https://e.com/a/page.html', title: 'Page' };
+    const source = { ...SOURCE, frameId: 4 };
+
+    /** `selected`: in the frame, or null if that is gone. */
+    function openFrames(selected: object | null) {
+      const page = openPage(PLAIN, { title: 'Page' });
+      page.run.mockImplementation((async ({ target, args }: { target: { frameIds: number[] }; args: unknown[] }) => {
+        if (!target.frameIds[0]) return [{ result: OUTER }];
+        if (!selected) throw new Error('No frame with id 4 in tab with id 7.');
+        return [{ result: args.length ? { ...FRAME, ...selected } : null }];
+      }) as never);
+      return page;
+    }
+
+    it('has only the selection from there', async () => {
+      const parts = fakeParts();
+      openFrames({ selectionHtml: '<a href="b.html">b</a>' });
+      expect(await runJob(request({ source }), parts)).toEqual({ ok: true, fileName: 'Page.html' });
+      const { content } = parts.saved[0]!;
+      expect(content).toContain('data-sourceurl="https://e.com/a/page.html"');
+      expect(content).toContain('<a href="https://f.com/b.html">b</a>');
+    });
+
+    it.each([
+      ['nothing is selected there', {}],
+      ['the frame is gone', null],
+    ])('is the page around it if %s', async (_what, selected) => {
+      const parts = fakeParts();
+      openFrames(selected);
+      for (const content of ['auto', 'full'] as const)
+        expect(await runJob(request({ source, content }), parts)).toEqual({ ok: true, fileName: 'Page.html' });
+      for (const { content } of parts.saved) {
+        expect(content).toContain('Around');
+        expect(content).not.toContain('In the frame');
+      }
+    });
+
+    it('is complete under the name of the page around it', async () => {
+      const parts = fakeParts();
+      openFrames({}).run.mockImplementation((async ({ target }: { target: { frameIds: number[] } }) => {
+        const [frame] = target.frameIds;
+        return [{ result: frame ? { ...FRAME, html: ARTICLE } : OUTER }];
+      }) as never);
+      Object.assign(fakeBrowser, {
+        pageCapture: { saveAsMHTML: (_: object, done: (mhtml: Blob) => void) => done(new Blob(['MHTML'])) },
+      });
+      const result = await runJob(request({ action: 'complete', source }), parts);
+      expect(result).toEqual({ ok: true, fileName: 'Page.mhtml' });
+    });
   });
 
   it('has a picture of the page if that setting is on', async () => {

@@ -163,6 +163,17 @@ test.describe('"Edit and save…"', () => {
     await expect(preview(window)).not.toContainText('not selected');
   });
 
+  test('has the page if the frame in which something was selected is gone', async ({ context, worker, site }) => {
+    const page = await openSite(context, site.url('plain.html'));
+    const window = await openWith(context, worker, page, 'edit', { selectionText: 'Gone', frameId: 9999 });
+    await expect(preview(window)).toContainText('Three');
+    await expect(window.locator('#previewMessage')).toHaveText('');
+    await window.locator('#saveWholePageAsHtml').click();
+    const { name, text } = await onlyFile(worker);
+    expect(name).toBe('Useful links.html');
+    expect(text).toContain('<h1>Links</h1>');
+  });
+
   test('has the whole page around a frame in which something is selected', async ({ context, worker, site }) => {
     const page = await openSite(context, site.url('article.html'));
     const elsewhere = site.url('elsewhere/selection.html').replace('127.0.0.1', 'localhost');

@@ -96,8 +96,8 @@ export async function readPage(
 
 /**
  * The page at `url` for editing, with what is selected in it if that was clicked: then the
- * source has a frame. Only the selection is from there. Fails with `tabChanged` if the tab
- * shows another page by now.
+ * source has a frame. Only the selection is from there, and the page does without it if the
+ * frame can't be read. Fails with `tabChanged` if the tab shows another page by now.
  */
 export async function readClicked(source: ClipSource, url: string): Promise<CapturedPage> {
   const { frameId } = source;
@@ -108,16 +108,23 @@ export async function readClicked(source: ClipSource, url: string): Promise<Capt
   };
   const page = await read({ ...source, frameId: undefined }, frameId === 0);
   if (frameId === undefined || page.selectionHtml) return page;
-  const clicked = frameId ? await read(source, true) : page;
-  const selected = clicked.selectionHtml ? clicked : await readFieldSelection(source);
-  const { selectionHtml, selectionDir, selectionLang } = selected ?? {};
-  return {
-    ...page,
-    selectionHtml,
-    selectionDir,
-    selectionLang,
-    ...(frameId && { selectionBaseUrl: clicked.baseUrl }),
-  };
+  try {
+    const clicked = frameId ? await read(source, true) : page;
+    const selected = clicked.selectionHtml ? clicked : await readFieldSelection(source);
+    const { selectionHtml, selectionDir, selectionLang } = selected ?? {};
+    return {
+      ...page,
+      selectionHtml,
+      selectionDir,
+      selectionLang,
+      ...(frameId && { selectionBaseUrl: clicked.baseUrl }),
+    };
+  } catch (error) {
+    if (error instanceof ClipError && error.code === 'tabChanged') throw error;
+    // The frame may be gone.
+    console.warn('What was selected could not be read', error);
+    return page;
+  }
 }
 
 type Selected = Pick<CapturedPage, 'selectionHtml' | 'selectionDir' | 'selectionLang'>;
