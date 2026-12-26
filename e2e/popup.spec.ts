@@ -380,24 +380,40 @@ test.describe('a popup that closes with the press', () => {
     expect(file!.content.toString()).toContain('Choosing a format');
   });
 
-  test('saves a bookmark, however large the page is', async ({ context, worker, site }) => {
-    const body = `<title>Large</title>${`<p>${'x'.repeat(990)}</p>\n`.repeat(9000)}`;
-    await context.route('**/large.html', (route) =>
-      route.fulfill({ contentType: 'text/html', body }),
-    );
-    const page = await context.newPage();
-    await page.goto(site.url('large.html'));
-    const inPopup = await openRealPopup(context, worker, page);
-    await expect
-      .poll(() => inPopup(() => !!document.querySelector('#fullPreview:enabled')), { timeout: 20_000 })
-      .toBe(true);
-    await inPopup(() => {
-      document.getElementById('saveAsBookmark')!.click();
-      window.close();
+  // Sent there as text
+  for (const [what, name, press] of [
+    [
+      'a bookmark',
+      'Large.html',
+      () => {
+        document.getElementById('saveAsBookmark')!.click();
+        window.close();
+      },
+    ],
+    [
+      'the complete page',
+      'Large.mhtml',
+      () => {
+        document.getElementById('saveAsMhtml')!.click();
+        window.close();
+      },
+    ],
+  ] as const)
+    test(`saves ${what}, however large the page is`, async ({ context, worker, site }) => {
+      const body = `<title>Large</title>${`<p>${'x'.repeat(990)}</p>\n`.repeat(9000)}`;
+      await context.route('**/large.html', (route) =>
+        route.fulfill({ contentType: 'text/html', body }),
+      );
+      const page = await context.newPage();
+      await page.goto(site.url('large.html'));
+      const inPopup = await openRealPopup(context, worker, page);
+      await expect
+        .poll(() => inPopup(() => !!document.querySelector('#fullPreview:enabled')), { timeout: 20_000 })
+        .toBe(true);
+      await inPopup(press);
+      await expect.poll(() => names(worker), { timeout: 20_000 }).toEqual([name]);
+      await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
     });
-    await expect.poll(() => names(worker)).toEqual(['Large.html']);
-    await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
-  });
 
   test('saves a page too large for one message once it was handed over', async ({
     context,

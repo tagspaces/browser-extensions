@@ -1657,6 +1657,7 @@ describe('a page sent along', () => {
 
   it.each([
     ['bookmark', /^Mine \[a1\]\.html$/],
+    ['complete', /^Mine \[a1\]\.mhtml$/],
     ['screenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
     ['fullScreenshot', /^Mine \[a1 screenshot e\.com \d{8}\]\.png$/],
     ['download', /^Mine \[a1\]\.html$/],
@@ -1667,6 +1668,9 @@ describe('a page sent along', () => {
     vi.spyOn(browser.tabs, 'captureVisibleTab').mockImplementation(
       (async () => 'data:image/png;base64,UE5H') as never,
     );
+    Object.assign(fakeBrowser, {
+      pageCapture: { saveAsMHTML: (_: object, done: (mhtml: Blob) => void) => done(new Blob(['MHTML'])) },
+    });
     vi.mocked(captureFullPage).mockImplementation(async () => 'stitch');
     vi.spyOn(parts.workspace, 'finishStitch').mockImplementation(() =>
       parts.workspace.putFile({ base64: 'UE5H', mime: 'image/png', extension: 'png' }),

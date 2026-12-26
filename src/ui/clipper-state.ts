@@ -190,8 +190,10 @@ export function canSimplify({ readable, hasSelection }: ClipperState): boolean {
   return readable || hasSelection;
 }
 
-// The others get by with the address and the title.
+// The others get by with the address and the title. For a complete page, the browser reads
+// the content itself, once it is there.
 const NEEDS_CONTENT: ClipAction[] = ['html', 'markdown', 'complete'];
+const SAVES_CONTENT: ClipAction[] = ['html', 'markdown'];
 
 export function previewKind({ confirm }: ClipperState): 'page' | 'picture' | 'address' {
   if (confirm === 'bookmark' || confirm === 'linkBookmark') return 'address';
@@ -209,7 +211,7 @@ export function pageFor(
   if (pinned && action === 'download') return undefined;
   // That is what is saved then.
   if (file) return undefined;
-  if (!page || NEEDS_CONTENT.includes(action)) return page;
+  if (!page || SAVES_CONTENT.includes(action)) return page;
   return { ...page, html: '', selectionHtml: undefined };
 }
 
@@ -219,7 +221,7 @@ export function pageFor(
  */
 export function toRequest(state: ClipperState, action: ClipAction): ClipRequest {
   const { page, source, url, title, markdown, base } = state;
-  const isContent = action === 'html' || action === 'markdown';
+  const isContent = SAVES_CONTENT.includes(action);
   const unknown = !page && NEEDS_CONTENT.includes(action);
   const content: ContentChoice = page || choseFull(state) ? base : 'auto';
   return {

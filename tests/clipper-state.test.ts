@@ -245,8 +245,8 @@ describe('the page sent along', () => {
   it('has its content only if that is needed', () => {
     const page = captured({ selectionHtml: '<b>x</b>', baseUrl: 'https://e.com/' });
     const read = withPage(start(), page, found(), OFF);
-    for (const action of ['html', 'complete'] as const) expect(pageFor(read, action)).toEqual(page);
-    for (const action of ['bookmark', 'screenshot', 'fullScreenshot', 'download'] as const) {
+    expect(pageFor(read, 'html')).toEqual(page);
+    for (const action of ['complete', 'bookmark', 'screenshot', 'fullScreenshot', 'download'] as const) {
       const sent = pageFor(read, action);
       expect(sent).toMatchObject({ url: page.url, title: page.title, html: '' });
       expect(sent!.selectionHtml).toBeUndefined();
