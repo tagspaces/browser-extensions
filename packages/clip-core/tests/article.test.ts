@@ -450,3 +450,58 @@ describe('an image in the article', () => {
     expect(await simplify(around(html))).toBe(await simplify(around('')));
   });
 });
+
+// Readability removes elements with more than two images per paragraph.
+describe('several figures in one element', () => {
+  const fig = (name: string, more = '') =>
+    `<figure><img src="${name}.png"><figcaption>Caption ${name}</figcaption>${more}</figure>`;
+  const linked = (name: string) => `<figure><a href="/other"><img src="${name}.png"></a></figure>`;
+  const teaser = (title: string) =>
+    `<figure><img src="t.png"><figcaption>${title} ${'What the other article is about. '.repeat(4)}</figcaption></figure>`;
+  const around = (html: string) => `<div class="body">${ps('A', 4)}${html}${ps('B', 4)}</div>`;
+  const images = async (html: string) =>
+    order(await simplify(around(html)))
+      .filter((name) => name?.includes('/') || name === 'chart')
+      .map((name) => name!.replace(/.*\/|\.png/g, ''));
+
+  it.each([
+    ['in a row', `<div class="x">${fig('1')}${fig('2')}</div>`, ['1', '2']],
+    ['many', `<div>${[1, 2, 3, 4, 5].map((n) => fig(`${n}`)).join('')}</div>`, ['1', '2', '3', '4', '5']],
+    ['in columns', `<div class="x"><div>${fig('1')}</div><div>${fig('2')}</div></div>`, ['1', '2']],
+    ['in rows of columns', `<div><div>${fig('1')}${fig('2')}</div><div>${fig('3')}${fig('4')}</div></div>`, ['1', '2', '3', '4']],
+    ['with links to larger images', `<div>${fig('1')}${fig('2').replace(/(<img[^>]*>)/, '<a href="large.jpg">$1</a>')}</div>`, ['1', '2']],
+    ['with several images in one', `<div><figure><img src="1.png"><img src="2.png"></figure>${fig('3')}</div>`, ['1', '2', '3']],
+    ['with a drawing', `<div>${fig('1')}${fig('2')}${fig('3')}${figure()}</div>`, ['1', '2', '3', 'chart']],
+    ['with a link to the photographer', `<div>${fig('1')}${fig('2', '<p>Photo, taken in the morning: <a href="/jane">Jane</a></p>')}${fig('3')}</div>`, ['1', '2', '3']],
+    ['with a harmless name', `<div class="media-row">${fig('1')}${fig('2')}</div>`, ['1', '2']],
+  ])('are kept %s', async (_name, html, expected) => {
+    expect(await images(html)).toEqual(expected);
+  });
+
+  it('leave nothing of what keeps them in the result', async () => {
+    const row = `<div class="x">${fig('1')}${fig('2')}</div>`;
+    const doc = parse(await simplify(around(row)));
+    const shown = Array.from(doc.querySelectorAll('figure'), (el) =>
+      Array.from(el.querySelectorAll('*'), (child) => child.localName).join(),
+    );
+    expect(shown).toEqual(['img,figcaption', 'img,figcaption']);
+    expect(Array.from(doc.querySelectorAll('p')).filter((el) => !el.textContent!.trim())).toEqual([]);
+  });
+
+  it.each([
+    ['links to other pages', `<div class="x">${linked('1')}${linked('2')}${linked('3')}</div>`],
+    ['one that links to another page', `<div class="x">${fig('1')}${fig('2')}${linked('3')}</div>`],
+    ['others beside them that link to other pages', `<div><div>${fig('1')}${fig('2')}</div><div>${linked('3')}${linked('4')}</div></div>`],
+    ['one that is hidden', `<div class="x">${fig('1')}${fig('2')}${fig('3').replace('<figure', '<figure hidden')}</div>`],
+    ['an image without a figure', `<div class="x">${fig('1')}${fig('2')}<img src="3.png"></div>`],
+    ['text beside them', `<div class="x"><h3>More to read</h3>${fig('1')}${fig('2')}</div>`],
+    ['a name for teasers', `<div class="teasers">${fig('1')}${fig('2')}</div>`],
+    ['a name for teasers around them', `<div class="partners"><div>${fig('1')}${fig('2')}</div></div>`],
+    ['a name for partners on one', `<div class="x">${fig('1')}${fig('2').replace('<figure', '<figure class="partners"')}</div>`],
+    ['titles that link to other pages', `<div>${teaser('<a href="/other">Title</a>')}${teaser('<a href="/other">Title</a>')}</div>`],
+    ['headings that link to other pages', `<div>${teaser('News <h3><a href="/other">Title</a></h3>')}${fig('2')}</div>`],
+    ['articles with a title and a text', `<div class="x">${[1, 2, 3].map((n) => `<div>${linked(`${n}`)}<h3><a href="/other">Title</a></h3></div>`).join('')}</div>`],
+  ])('are still left out with %s', async (_name, html) => {
+    expect(await images(html)).toEqual([]);
+  });
+});

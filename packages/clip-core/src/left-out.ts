@@ -19,7 +19,14 @@
 
 import { read, type Article } from './article';
 import { drawingsIn } from './drawings';
-import { isContent, isNamedOther, leadsElsewhere, LONG, textOf } from './surroundings';
+import {
+  isContent,
+  isNamedOther,
+  leadsElsewhere,
+  LINKED_HEADING,
+  LONG,
+  textOf,
+} from './surroundings';
 
 // Readability picks one element. If a page has the introduction and its chart in one of
 // their own, they are not in the article. What is here adds them, if there is evidence that
@@ -27,8 +34,6 @@ import { isContent, isNamedOther, leadsElsewhere, LONG, textOf } from './surroun
 
 /** No more figures than this are looked at. A page with more of them is a list. */
 const MAX_FIGURES = 200;
-
-const LINKED_HEADING = ':is(h1, h2, h3, h4, h5, h6) a[href], a[href] :is(h1, h2, h3, h4, h5, h6)';
 
 /** Adds the text around figures that is not in the article although it belongs to it. */
 export function addLeftOut(doc: Document, article: Article, title: string, base: string): void {

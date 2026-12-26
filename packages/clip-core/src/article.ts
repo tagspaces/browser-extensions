@@ -19,7 +19,9 @@
 
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
 import { drawingsIn } from './drawings';
+import { keepFigureBoxes } from './figure-boxes';
 import { clearImageNames, restoreIds } from './image-names';
+import { imagesOfPage } from './page-images';
 
 /** Numbers the elements to find again in what Readability returns. */
 const PART = 'data-clip-part';
@@ -53,8 +55,10 @@ export function read(doc: Document, base: string, charThreshold?: number): Artic
     Object.defineProperties(copy, { baseURI: { value: base }, documentURI: { value: base } });
     // The page's own ones, so that only those from here are left.
     copy.querySelectorAll(`[${PART}]`).forEach((el) => el.removeAttribute(PART));
-    clearImageNames(copy);
     const copies = partsOf(copy);
+    const images = imagesOfPage(copy);
+    clearImageNames(copy, images);
+    keepFigureBoxes(images);
     const drawings = new Map<number, Element>();
     copies.forEach((el, i) => {
       if (el.localName !== 'svg') return el.setAttribute(PART, String(i));

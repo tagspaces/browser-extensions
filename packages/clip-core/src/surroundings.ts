@@ -24,6 +24,10 @@ import { isHidden } from './drawings';
 /** From this length on, a paragraph is text of an article and not a caption or a label. */
 export const LONG = 80;
 
+/** The title of another article, as a selector. */
+export const LINKED_HEADING =
+  ':is(h1, h2, h3, h4, h5, h6) a[href], a[href] :is(h1, h2, h3, h4, h5, h6)';
+
 const BESIDES =
   'nav, aside, footer, header, form, dialog, [role="navigation"], [role="complementary"], ' +
   '[role="contentinfo"], [role="banner"], [role="dialog"]';
