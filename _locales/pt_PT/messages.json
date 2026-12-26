@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "errorSubfolderFailed": {
-        "message": "Não foi possível guardar o ficheiro na subpasta. Verifique o nome da subpasta nas definições: um ficheiro em Transferências pode ter o mesmo nome.",
+        "message": "Não foi possível guardar o ficheiro na subpasta. Verifique o nome da subpasta nas definições: talvez um ficheiro em Transferências tenha o mesmo nome.",
         "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
     },
     "errorTooLarge": {

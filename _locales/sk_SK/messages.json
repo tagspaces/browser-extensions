@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "errorSubfolderFailed": {
-        "message": "Súbor sa nepodarilo uložiť do podpriečinka. Skontrolujte názov podpriečinka v nastaveniach: rovnaký názov môže mať niektorý súbor v priečinku Stiahnuté.",
+        "message": "Súbor sa nepodarilo uložiť do podpriečinka. Skontrolujte názov podpriečinka v nastaveniach: možno má rovnaký názov niektorý súbor v priečinku Stiahnuté.",
         "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
     },
     "errorTooLarge": {

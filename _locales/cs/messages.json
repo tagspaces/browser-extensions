@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "errorSubfolderFailed": {
-        "message": "Soubor se nepodařilo uložit do podsložky. Zkontrolujte její název v nastavení: stejný název může mít některý soubor ve složce Stažené soubory.",
+        "message": "Soubor se nepodařilo uložit do podsložky. Zkontrolujte její název v nastavení: možná má stejný název některý soubor ve složce Stažené soubory.",
         "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
     },
     "errorTooLarge": {

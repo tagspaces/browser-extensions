@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "errorSubfolderFailed": {
-        "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου στον υποφάκελο. Ελέγξτε το όνομά του στις ρυθμίσεις: ίσως ένα αρχείο στις Λήψεις έχει το ίδιο όνομα.",
+        "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου στον υποφάκελο. Ελέγξτε το όνομα του υποφακέλου στις ρυθμίσεις: ίσως ένα αρχείο στις Λήψεις έχει το ίδιο όνομα.",
         "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
     },
     "errorTooLarge": {

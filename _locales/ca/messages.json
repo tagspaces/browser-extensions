@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "errorSubfolderFailed": {
-        "message": "No s'ha pogut desar el fitxer a la subcarpeta. Comproveu-ne el nom a la configuració: potser hi ha un fitxer a Baixades amb el mateix nom.",
+        "message": "No s'ha pogut desar el fitxer a la subcarpeta. Comproveu el nom de la subcarpeta a la configuració: potser hi ha un fitxer a Baixades amb el mateix nom.",
         "description": "Reason why saving failed. The subfolder is the one chosen in the settings, inside the folder Downloads"
     },
     "errorTooLarge": {
