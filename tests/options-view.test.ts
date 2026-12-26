@@ -51,6 +51,20 @@ describe('the note on PDF files', () => {
     expect(document.body.textContent!.split('optionsPdfNote')).toHaveLength(2);
   });
 
+  it('stays linked beside the reason why a change could not be stored', async () => {
+    vi.stubEnv('BROWSER', 'firefox');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(browser.storage.sync, 'set').mockRejectedValueOnce(new Error('Quota') as never);
+    render();
+    const input = find('alwaysAskWhereToSave');
+    const described = () =>
+      input.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent);
+    input.click();
+    await vi.waitFor(() => expect(described()).toEqual(['optionsPdfNote', 'optionsSaveFailed']));
+    input.click();
+    await vi.waitFor(() => expect(described()).toEqual(['optionsPdfNote']));
+  });
+
   it.each(['chrome', 'safari'])('is not there in %s', (name) => {
     vi.stubEnv('BROWSER', name);
     render();

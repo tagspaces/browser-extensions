@@ -49,8 +49,10 @@ interface Control {
   read(part: HTMLElement): Value | ((stored: Value) => Value) | undefined;
   invalid?: string;
   show(value: Value): void;
-  /** The last thing read is stored now, as this value. */
-  accept?(value: Value): void;
+  /** Something read is stored now, as this value. `isLatest`: nothing was read after it. */
+  accept?(value: Value, isLatest: boolean): void;
+  /** The user has only gone back to what stands for the stored value. */
+  isUnchanged?(): boolean;
   /** The user is typing, or something typed is not stored yet: nothing may replace it. */
   isEditing?(): boolean;
 }
@@ -135,10 +137,7 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
     setting.className = 'setting';
     setting.append(...control.elements);
     const note = import.meta.env.BROWSER === 'firefox' && FIREFOX_NOTES[key];
-    if (note) {
-      const { id } = Object.assign(addText(setting, 'note', `${key}-note`), { textContent: note() });
-      control.parts[0]!.setAttribute('aria-describedby', id);
-    }
+    if (note) addText(setting, 'note', `${key}-note`).textContent = note();
     const problem = addText(setting, 'problem', `${key}-problem`);
     problem.role = 'alert';
     section.append(setting);
@@ -149,10 +148,25 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
     const failed = new Set<HTMLElement>();
     /** What was stored after that. Something else then comes from elsewhere. */
     let known: string | undefined;
+    /** What was read last can't be stored. */
+    let invalid = false;
+    /** The changes of this setting that are on their way. */
+    let pending = 0;
 
-    const showProblem = (reason = failed.size ? t('optionsSaveFailed') : '') => {
-      problem.textContent = reason;
-    };
+    /** Shows the reason, if there is one, and links the parts to it. */
+    function showProblem(): void {
+      problem.textContent = invalid
+        ? control.invalid!
+        : failed.size
+          ? t('optionsSaveFailed')
+          : '';
+      for (const part of control.parts) {
+        const texts = [note && `${key}-note`, (invalid || failed.has(part)) && problem.id];
+        setAttribute(part, 'aria-describedby', texts.filter(Boolean).join(' '));
+        setAttribute(part, 'aria-invalid', invalid ? 'true' : '');
+      }
+    }
+    showProblem();
 
     followers.push(() => {
       if (control.isEditing?.()) return;
@@ -171,10 +185,18 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
       const isLatest = () => turns.get(part) === turn;
       const change = control.read(part);
       updateQuality();
-      if (control.invalid) setInvalid(part, problem, change === undefined);
-      if (change === undefined) return showProblem(control.invalid);
+      invalid = change === undefined;
+      if (change === undefined) return showProblem();
+      // Not while something else is being stored, which this then undoes.
+      if (!pending && control.isUnchanged?.()) {
+        failed.delete(part);
+        showProblem();
+        // What is stored can be another value by now.
+        return follow();
+      }
 
       storing++;
+      pending++;
       const stored = queue.then(async () => {
         if (typeof change === 'function') return updateSetting(key, change);
         await saveSetting(key, change);
@@ -185,9 +207,9 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
         const value = await stored;
         saved = { ...saved, [key]: value };
         known = undefined;
+        control.accept?.(value, isLatest());
         // Another change may be on its way, which counts then.
         if (!isLatest()) return;
-        control.accept?.(value);
         failed.delete(part);
         showProblem();
       } catch (error) {
@@ -198,6 +220,7 @@ export function renderOptions(root: HTMLElement, settings: Settings | undefined)
         showProblem();
       } finally {
         storing--;
+        pending--;
         // Takes back what could not be stored.
         void follow();
       }
@@ -247,11 +270,10 @@ function addText(parent: HTMLElement, className: string, id: string): HTMLElemen
   return line;
 }
 
-function setInvalid(field: HTMLElement, reason: HTMLElement, invalid: boolean): void {
-  if (invalid) {
-    field.ariaInvalid = 'true';
-    field.setAttribute('aria-describedby', reason.id);
-  } else for (const name of ['aria-invalid', 'aria-describedby']) field.removeAttribute(name);
+/** An empty value takes the attribute away. */
+function setAttribute(element: HTMLElement, name: string, value: string): void {
+  if (value) element.setAttribute(name, value);
+  else element.removeAttribute(name);
 }
 
 // ------------------------------------------------------------------------ the controls
@@ -293,8 +315,8 @@ function text(definition: SettingDefinition): Control {
     if (event.key !== 'Enter') return;
     entered = true;
     // The browser only reports a text that is new. This one could not be stored, or was
-    // reported when the page lost the focus.
-    if (input.value === lastRead) report();
+    // reported when the page lost the focus, or was never changed.
+    if (input.value === lastRead || input.value === shown) report();
   });
   input.addEventListener('input', () => {
     entered = false;
@@ -315,11 +337,13 @@ function text(definition: SettingDefinition): Control {
     },
     invalid: t('optionsSubfolderInvalid'),
     show,
-    accept: (value) => {
-      if (input.value === lastRead && isLeft()) show(value);
+    accept: (value, isLatest) => {
+      if (!isLatest) shown = value as string;
+      else if (input.value === lastRead && isLeft()) show(value);
       // The user may go on typing, and come back to this.
       else shown = lastRead!;
     },
+    isUnchanged: () => input.value === shown,
     isEditing: () => !isLeft() || input.value !== shown,
   };
 }

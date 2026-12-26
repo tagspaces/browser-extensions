@@ -17,7 +17,7 @@
  */
 
 
-import type { BrowserContext, Page, Worker } from '@playwright/test';
+import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
 import type { browser } from 'wxt/browser';
 import en from '../_locales/en/messages.json' with { type: 'json' };
 import { expect, test } from './fixture';
@@ -329,6 +329,21 @@ test.describe('the subfolder', () => {
     await expect(folder(page)).toHaveValue('Clips/');
   });
 
+  test('keeps what was typed after Enter as well', async ({ context, worker }) => {
+    const page = await openOptions(context, worker);
+    const { away, back } = await reallySwitch(context, page);
+    await planSets(page, [{ wait: 600 }]);
+    await folder(page).focus();
+    await page.keyboard.type('Clips');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/');
+    await away();
+    await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'Clips' });
+    await page.waitForTimeout(200);
+    await back();
+    await expect(folder(page)).toHaveValue('Clips/');
+  });
+
   test('keeps an invalid text, with the reason, while the user is in another tab', async ({
     context,
     worker,
@@ -346,6 +361,38 @@ test.describe('the subfolder', () => {
     await page.keyboard.press('Tab');
     await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'Clips/Web' });
     await expect(problems(page)).toHaveCount(0);
+  });
+
+  for (const key of ['Tab', 'Enter'])
+    test(`is not stored if a wrong text is only taken back (${key})`, async ({ context, worker }) => {
+      await store(worker, { downloadSubfolder: 'Old' });
+      const page = await openOptions(context, worker);
+      await type(page, 'a//b');
+      await expect(problems(page)).toHaveCount(1);
+      await store(worker, { downloadSubfolder: 'New' });
+      await folder(page).fill('Old');
+      await page.keyboard.press(key);
+      await expect(folder(page)).toHaveValue('New');
+      await expect(problems(page)).toHaveCount(0);
+      await expect(folder(page)).not.toHaveAttribute('aria-invalid');
+      expect(await stored(worker)).toEqual({ downloadSubfolder: 'New' });
+    });
+
+  test('can go back while the text before it is being stored', async ({ context, worker }) => {
+    await store(worker, { downloadSubfolder: 'Old' });
+    const page = await openOptions(context, worker);
+    // Taken back at once, and after a wrong one
+    for (const between of [[], ['a//b']]) {
+      await planSets(page, [{ wait: 400 }]);
+      for (const text of ['New', ...between]) await type(page, text);
+      if (between.length)
+        await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'New' });
+      await type(page, 'Old');
+      await page.waitForTimeout(700);
+      expect(await stored(worker)).toEqual({ downloadSubfolder: 'Old' });
+      await expect(folder(page)).toHaveValue('Old');
+      await expect(problems(page)).toHaveCount(0);
+    }
   });
 
   test('is stored in its proper form, which the field then shows', async ({ context, worker }) => {
@@ -511,6 +558,7 @@ test.describe('the subfolder', () => {
     await type(page, 'Clips');
     await expect(problems(page)).toHaveText(en.optionsSaveFailed.message);
     await expect(folder(page)).not.toHaveAttribute('aria-invalid');
+    await expect(folder(page)).toHaveAccessibleDescription(en.optionsSaveFailed.message);
     // Also when something else changes
     await store(worker, { enableFrontMatter: false });
     await expect(field(page, 'enableFrontMatter')).not.toBeChecked();
@@ -519,6 +567,7 @@ test.describe('the subfolder', () => {
     await folder(page).press('Enter');
     await expect.poll(() => stored(worker)).toMatchObject({ downloadSubfolder: 'Clips' });
     await expect(problems(page)).toHaveCount(0);
+    await expect(folder(page)).toHaveAccessibleDescription('');
   });
 
   for (const [how, leave] of [
@@ -695,6 +744,30 @@ test('the last of two quick changes counts', async ({ context, worker }) => {
 });
 
 test.describe('a change that could not be stored', () => {
+  for (const [name, get, change] of [
+    ['a checkbox', (page: Page) => field(page, 'enableFrontMatter'), (it: Locator) => it.click()],
+    ['a list', (page: Page) => field(page, 'screenshotFormat'), (it: Locator) => it.selectOption('webp')],
+    ['the slider', quality, (it: Locator) => it.fill('35')],
+    [
+      'radio buttons',
+      (page: Page) => page.getByRole('group', { name: en.optionsMenuWhenSaving.message }),
+      (it: Locator) => it.getByRole('radio').last().click(),
+    ],
+    ['an item of the menu', (page: Page) => page.locator('[value="edit"]'), (it: Locator) => it.click()],
+  ] as const)
+    test(`has its reason linked to ${name}`, async ({ context, worker }) => {
+      await store(worker, { screenshotFormat: 'jpeg' });
+      const page = await openOptions(context, worker);
+      await planSets(page, [{ wait: 0, fails: true }]);
+      const control = get(page);
+      await change(control);
+      await expect(control).toHaveAccessibleDescription(en.optionsSaveFailed.message);
+      await expect(page.locator('[aria-describedby]')).toHaveCount(1);
+      await change(control);
+      await expect(control).toHaveAccessibleDescription('');
+      await expect(problems(page)).toHaveCount(0);
+    });
+
   test('is taken back, with a reason', async ({ context, worker }) => {
     const page = await openOptions(context, worker);
     await planSets(page, [{ wait: 0, fails: true }]);
