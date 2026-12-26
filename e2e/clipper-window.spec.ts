@@ -407,6 +407,7 @@ test.describe('a window', () => {
             setTimeout(() => resolve(url));
             return { id: 1 };
           }) as never;
+          chrome.windows.get = (async () => ({ id: 1 })) as never;
         }),
     );
     await clickMenu(worker, page, 'page-html');

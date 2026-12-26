@@ -45,6 +45,8 @@ let events: string[];
 let workspace: Workspace;
 let clipper: typeof import('../src/background/clipper-window');
 let removed: (windowId: number) => void;
+/** Windows that were closed already. */
+const gone = new Set<number>();
 const create = vi.fn();
 
 /** The tab, with a page that scripts can be run in. */
@@ -81,6 +83,7 @@ const tokenOf = (call = 0) =>
 beforeEach(async () => {
   fakeBrowser.reset();
   events = [];
+  gone.clear();
   // jsdom has no object URLs.
   URL.createObjectURL = () => 'blob:test';
   URL.revokeObjectURL = () => {};
@@ -108,6 +111,10 @@ beforeEach(async () => {
       WINDOW_ID_NONE: -1,
       create,
       update: vi.fn(async () => ({})),
+      get: async (windowId: number) => {
+        if (gone.has(windowId)) throw new Error(`No window with id: ${windowId}.`);
+        return { id: windowId };
+      },
       onRemoved: { addListener: (listener: typeof removed) => (removed = listener) },
     },
   });
@@ -189,6 +196,22 @@ describe('what a window leaves behind', () => {
     await vi.waitFor(async () => expect(await workspace.isIdle()).toBe(true));
     expect(await browser.storage.session.get()).toEqual({});
   });
+
+  it.each(['html', 'image', 'reason'] as const)(
+    'is freed if it is closed before the browser says that it is open (%s)',
+    async (what) => {
+      const pending = what === 'reason' ? { ...PENDING, error: 'saveFailed' as const } : await prepare(what);
+      create.mockImplementation(async () => {
+        gone.add(41);
+        removed(41);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return { id: 41, tabs: [{ id: 141 }] };
+      });
+      await clipper.openClipper(pending);
+      await vi.waitFor(async () => expect(await browser.storage.session.get()).toEqual({}));
+      expect(await workspace.isIdle()).toBe(true);
+    },
+  );
 
   it('is freed if it is closed while it fetches its content', async () => {
     await clipper.openClipper(await prepare('html'));

@@ -90,6 +90,9 @@ export async function openClipper(pending: PendingClip): Promise<void> {
       await browser.storage.session.set({
         [REASON]: { windowId: window.id, tabId: window.tabs?.[0]?.id, token },
       });
+    // It may have been closed before the browser said that it is open.
+    const { id } = window;
+    await browser.windows.get(id).catch(() => cleanUpAfter(id));
   } catch (error) {
     await forget(token, ids);
     throw new ClipError('saveFailed', error);
