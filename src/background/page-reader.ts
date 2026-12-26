@@ -232,11 +232,30 @@ async function loadBlob(address: string): Promise<string> {
 }
 
 function readDocument(withSelection: boolean) {
-  const container = document.createElement('div');
+  // In a document that is not shown, copies of images and videos don't load them again.
+  const inert = document.implementation.createHTMLDocument();
+  const copyOf = (range: Range) => {
+    const { commonAncestorContainer: root, startContainer, endContainer } = range;
+    // All of a document or a shadow tree can't be copied into another one.
+    if (!(root instanceof Element || root instanceof CharacterData)) return range.cloneContents();
+    const copy = inert.importNode(root, true);
+    /** The node in the copy that is at the same place. */
+    const counterpart = (node: Node): Node => {
+      if (node === root) return copy;
+      let index = 0;
+      for (let before = node.previousSibling; before; before = before.previousSibling) index++;
+      return counterpart(node.parentNode!).childNodes[index]!;
+    };
+    const copied = inert.createRange();
+    copied.setStart(counterpart(startContainer), range.startOffset);
+    copied.setEnd(counterpart(endContainer), range.endOffset);
+    return copied.cloneContents();
+  };
+  const container = inert.createElement('div');
   const selection = withSelection ? getSelection() : null;
   // Firefox can have several ranges.
   for (let i = 0; i < (selection?.rangeCount ?? 0); i++)
-    container.append(selection!.getRangeAt(i).cloneContents());
+    container.append(copyOf(selection!.getRangeAt(i)));
   // It can also be just the break between two paragraphs, or a cursor.
   const visible = container.cloneNode(true) as HTMLElement;
   visible.querySelectorAll('script, style, noscript, template').forEach((el) => el.remove());

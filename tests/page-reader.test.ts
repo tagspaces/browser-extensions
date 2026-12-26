@@ -144,6 +144,29 @@ describe('a selection in the page', () => {
     expect(await read()).toMatchObject({ selectionDir: undefined, selectionLang: undefined });
   });
 
+  it('is as it is in the page, wherever it starts and ends', async () => {
+    document.body.innerHTML =
+      '<p>One <b>two</b><!-- x --> three</p><ul><li>a</li>\n<li id="i">b<img src="c.png"></li></ul><template><p>d</p></template><p>e</p>';
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: location.href, title: 'T' })) as never);
+    const nodes: Node[] = [document.body];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const lengthOf = (node: Node) => node.nodeValue?.length ?? node.childNodes.length;
+    for (const [index, first] of nodes.entries())
+      for (const last of nodes.slice(index)) {
+        const range = document.createRange();
+        range.setStart(first, Math.min(1, lengthOf(first)));
+        range.setEnd(last, lengthOf(last));
+        const expected = document.createElement('div');
+        expected.append(range.cloneContents());
+        getSelection()!.removeAllRanges();
+        getSelection()!.addRange(range);
+        const { selectionHtml } = await readPage({ tabId: 7, windowId: 3 }, { selection: true });
+        const seen = expected.textContent!.trim() || expected.querySelector('img');
+        expect(selectionHtml).toBe(seen ? expected.innerHTML : undefined);
+      }
+  });
+
   it('has none if nothing says so', async () => {
     document.body.innerHTML = '<p>One</p>';
     vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: location.href, title: 'T' })) as never);

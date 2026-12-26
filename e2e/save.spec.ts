@@ -138,6 +138,39 @@ test('a selection in a frame is saved with its own links', async ({ context, wor
   expect(markdown).not.toContain('Around');
 });
 
+test('a selection is read without the page loading anything again', async ({ context, worker, extensionPage, site }) => {
+  await worker.evaluate(() => chrome.storage.sync.set({ enableImageDataUrl: false }));
+  const loaded: string[] = [];
+  await context.route('**/selected/*', (route) => {
+    loaded.push(path.basename(route.request().url()));
+    const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'image/png' };
+    return route.fulfill({ headers, body: Buffer.from(images['/images/shelf.png'], 'base64') });
+  });
+  const page = await context.newPage();
+  await page.goto(site.url('selection.html'));
+  await page.evaluate(() => {
+    document.getElementById('pick')!.innerHTML = `
+      <p>First</p><img src="/selected/image"><video src="/selected/video" poster="/selected/poster"></video>
+      <audio src="/selected/audio"></audio><p>Last <b>words</b></p>`;
+  });
+  await expect.poll(() => new Set(loaded).size).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(500);
+  loaded.length = 0;
+  await page.evaluate(() => {
+    const [first, last] = document.querySelectorAll('#pick p');
+    getSelection()!.setBaseAndExtent(first!.firstChild!, 2, last!.querySelector('b')!.firstChild!, 4);
+  });
+  const source = await sourceOf(worker, page);
+  await sendJob(extensionPage, { action: 'html', content: 'selection', source });
+  const [file] = await savedFiles(worker);
+  const saved = readable(file!.content);
+  expect(saved).toContain('<p>rst</p><img ');
+  expect(saved).toContain('<p>Last <b>word</b></p>');
+  expect(saved).toContain(`<video src="${site.url('selected/video')}"`);
+  await page.waitForTimeout(500);
+  expect(loaded).toEqual([]);
+});
+
 test('a map page has its place in the name', async ({ context, worker, extensionPage, site }) => {
   const body = await site.html('map.html');
   await context.route('https://www.openstreetmap.org/', (route) =>
