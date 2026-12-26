@@ -6,8 +6,16 @@ The steps of a release, and what the automatic tests can't check. Use the packag
 
 - [ ] The version is right: `npm version <version> --no-git-tag-version` changes `package.json` and `package-lock.json`
 - [ ] `CHANGELOG.md` has an entry for this version, with the release date
-- [ ] New and changed texts are at Transifex: `./tx push -s -t` sends the English texts and the translations. `npm run push-i18n` sends only the translations, so new texts would be missing there. The output has to name every language as sent, and none as skipped
-- [ ] Corrections made at Transifex are in `_locales/`. `npm run update-i18n` doesn't bring them: it leaves every language file alone that exists already, and only copies `de_DE` to `de`. After the step above, `./tx pull -a` brings them and overwrites the files here. Check the result with `git diff`, and copy `_locales/de_DE/messages.json` to `_locales/de/`
+- [ ] Corrections made at Transifex are in `_locales/`. This comes before the next line, because sending overwrites them there:
+  1. `./tx pull -a -d --keep-new-files` writes Transifex's version of each language next to ours, as `messages.json.new`. Our files stay as they are
+  2. `for file in _locales/*/messages.json.new; do git diff --no-index "${file%.new}" "$file"; done` shows the differences
+  3. Take over what is better there. Texts that are older there, or still English, stay as we have them. After a change in `de_DE`, copy its `messages.json` to `de/`
+  4. `rm _locales/*/messages.json.new`, and delete folders that are new: they are languages that Transifex has and the extension doesn't
+- [ ] New and changed texts are at Transifex: `./tx push -s -t` sends the English texts and the translations. Its output says "Done" for the English texts and for every language. A folder that it doesn't name has no language at Transifex. "Skipping" means that Transifex has a newer version. If its corrections are taken over as above, `./tx push -s -t -f` sends ours all the same. If the command stops halfway, run it again: for changed English texts, Transifex drops the translations until ours arrive
+- [ ] `git status --short _locales` shows nothing: no `.new` file, no new folder, and all corrections are committed
+
+`npm run update-i18n` and `npm run push-i18n` don't replace these steps. The first leaves every language file alone that exists already, and copies `de_DE` to `de`. The second sends only the translations, so new texts would be missing.
+
 - [ ] Lint, type check, unit tests, tests of the builds and browser tests pass (see "Test" in `README.md`)
 - [ ] `npx web-ext lint --source-dir build/firefox` shows no errors
 - [ ] `npm run package` wrote three files to `../builds/`: `tagspaces-chrome-<version>.zip`, `tagspaces-firefox-<version>.zip` and `tagspaces-firefox-<version>-sources.zip`
@@ -29,9 +37,11 @@ What "saves the right file" means below. The file opens, shows what was on the p
 | none | Save image | the format of the image | the same |
 | none | Edit and save… | opens a window with preview, title, tags and the buttons of the popup | the same |
 
+An article in Wikipedia has all that this takes: text to select, links and pictures. For "Download File", open one of the pictures in its own tab.
+
 ## Test pages
 
-`node e2e/release-pages.mjs` serves these pages until it is stopped with Ctrl+C:
+`node e2e/release-pages.mjs` serves these pages until it is stopped with Ctrl+C. Leave it running for the sections below, which name them by the last part, such as `/large`:
 
 - `http://127.0.0.1:8123/large` has 115 MB of pictures
 - `http://127.0.0.1:8123/tall` is 60,000 pixels high, with a number at every 1,000
@@ -40,36 +50,41 @@ What "saves the right file" means below. The file opens, shows what was on the p
 
 ## Update from the last version
 
-For 5.0.0, that is 4.1.7. To get its packages, run this in an empty folder. They are then in `builds/`:
+For 5.0.0, that is 4.1.7. To get its packages, run this in an empty folder. They are then in `builds/`. `5ce5d70` is the commit of 4.1.7:
 
 ```
 mkdir builds
 git clone https://github.com/tagspaces/browser-extensions.git clipper
 cd clipper
-git checkout v4.1.7
+git checkout 5ce5d70
 yarn install && yarn package
 ```
 
 ### Chrome
 
-Loading an unpacked extension never asks for permissions. Google's [Extension Update Testing Tool](https://github.com/GoogleChromeLabs/extension-update-testing-tool) makes real updates from packages on this computer. Use a new Chrome profile.
+Loading an unpacked extension never asks for permissions. Google's [Extension Update Testing Tool](https://github.com/GoogleChromeLabs/extension-update-testing-tool) makes real updates from packages on this computer. Use it with Chromium, which takes such packages as they are. Don't follow its steps under "Install via Policy": they change all profiles of Google Chrome on this computer.
 
-1. Clone the tool, run `npm install` and `npm start` in its folder, and open `http://localhost:8080`
-2. Drag the old Chrome package onto the page and follow the steps there to install it
-3. Change some settings, and the keyboard shortcut at `chrome://extensions/shortcuts`
-4. Drag the new Chrome package onto the page, and click "Update" at `chrome://extensions`
+1. In an empty folder, run `npx @puppeteer/browsers install chromium@latest`. It shows where the program is. Start that with a new profile: `"<path of the program>" --user-data-dir="$PWD/profile"`
+2. Clone the tool, and run `npm install` and `npm start` in its folder. Leave it running until the last check here: when it starts again, it gives the extension another ID, and there is no update
+3. In Chromium, open `http://localhost:8080` and drag the old Chrome package onto the page. Under "Install manually", click "Download" and save the file
+4. At `chrome://extensions`, turn on "Developer mode". Drag the saved file onto that page and agree to add the extension
+5. Change some settings, and the keyboard shortcut at `chrome://extensions/shortcuts`
+6. Drag the new Chrome package onto the page of the tool, and click "Update" at `chrome://extensions`
 
-- [ ] The new version is there and turned on. Chrome didn't turn it off and doesn't ask for new permissions
+- [ ] The new version is there and turned on. Chromium didn't turn it off and doesn't ask for new permissions
 - [ ] The settings are still as changed
 - [ ] The keyboard shortcut is still as changed, and opens the popup
 
+Then quit Chromium and stop the tool. Both folders can be deleted.
+
 ### Firefox
 
-A real update needs Firefox Developer Edition or Nightly, because other editions only install signed packages. Mozilla describes it under [Test permission requests](https://extensionworkshop.com/documentation/develop/test-permission-requests/). Use a new profile.
+A real update needs Firefox Developer Edition or Nightly, because other editions only install signed packages. Mozilla describes it under [Test permission requests](https://extensionworkshop.com/documentation/develop/test-permission-requests/).
 
-1. In `about:config`, set `xpinstall.signatures.required` to `false`, and create `extensions.checkUpdateSecurity` and `extensions.install.requireSecureOrigin` as `false`
-2. Unpack both Firefox packages. In each `manifest.json`, add `"update_url": "http://127.0.0.1:8000/updates.json"` next to `"id"`. Pack each again, with `manifest.json` at the top level, as `old.xpi` and `new.xpi`
-3. Put both into one folder, with this as `updates.json`. The versions are those of the two packages:
+1. Make a new profile: open `about:profiles`, click "Create a New Profile" and follow the steps. Then click "Launch profile in new browser" below its name, and do everything else in the window that opens
+2. In `about:config`, set `xpinstall.signatures.required` to `false`, and create `extensions.checkUpdateSecurity` and `extensions.install.requireSecureOrigin` as `false`
+3. Unpack both Firefox packages. In each `manifest.json`, add `"update_url": "http://127.0.0.1:8000/updates.json"` next to `"id"`. Pack each again, with `manifest.json` at the top level, as `old.xpi` and `new.xpi`
+4. Put both into one folder, with this as `updates.json`. The versions are those of the two packages:
 
    ```json
    {
@@ -84,50 +99,63 @@ A real update needs Firefox Developer Edition or Nightly, because other editions
    }
    ```
 
-4. In that folder, run `python3 -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/old.xpi` and install it
-5. Change some settings, and the keyboard shortcut: `about:addons`, gear icon, "Manage Extension Shortcuts"
-6. `about:addons`, gear icon, "Check for Updates"
+5. In that folder, run `python3 -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/old.xpi` and install it
+6. Change some settings, and the keyboard shortcut: `about:addons`, gear icon, "Manage Extension Shortcuts"
+7. `about:addons`, gear icon, "Check for Updates"
 
 - [ ] The new version is there, and Firefox didn't ask for new permissions
 - [ ] The settings are still as changed
 - [ ] The keyboard shortcut is still as changed, and opens the popup
 
+Then close that window, stop the server, and remove the profile at `about:profiles`.
+
 ## Chrome
+
+Unpack the Chrome package. In a new profile of Google Chrome, open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and choose the folder. Pin the icon: click the puzzle piece in the toolbar, then the pin next to TagSpaces Web Clipper.
+
+Every line starts like this: the icon is pinned, the extension has access to all sites, and the settings are those of a new installation. A line that changes any of it ends with changing it back.
 
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu, with a real right-click, saves the right file
-- [ ] "Always ask where to save" is on: the system's window opens with the right name, and the file is where it was saved
-- [ ] The same, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error
-- [ ] Unpin the icon from the toolbar and take away the access to websites (`chrome://extensions`, "Details", "Site access", "On click"). Open `/other`, right-click the picture and choose "Save image". A small window opens and says "The extension has no access to this website."
+- [ ] Turn on "Always ask where to save" in the settings and save a page. The system's window opens with the right name, and the file is where it was saved
+- [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
+- [ ] Unpin the icon, and take away the access to websites: `chrome://extensions`, "Details", "Site access", "On click". Open `/other`, right-click the picture and choose "Save image". A small window opens and says "The extension has no access to this website." Set "Site access" to "On all sites" again, and pin the icon again
 - [ ] `/large`: "Save editable page" and "Save complete page" each save a file of about 155 MB that opens with all pictures
-- [ ] `/tall`, format PNG, "Full-Page Screenshot": takes about a minute. On a normal screen, the picture is 60,000 pixels high and has all numbers up to 59000. On a high-resolution screen such as Retina, the popup says "The page is too large to save this way.", because the picture would have more than 65,535 pixels
+- [ ] `/tall`, "Full-Page Screenshot": takes about a minute. On a normal screen, the picture is 60,000 pixels high and has all numbers up to 59000. On a high-resolution screen such as Retina, the popup says "The page is too large to save this way.", because the picture would have more than 65,535 pixels
 
 ## Edge and Brave
+
+Load the same folder as in Chrome, at `edge://extensions` and `brave://extensions`. The settings stay as they are.
 
 - [ ] Edge: every item of the right-click menu saves the right file
 - [ ] Brave: every item of the right-click menu saves the right file
 
 ## Firefox
 
+Any edition will do. Make a new profile as in step 1 of the update in Firefox. In it, open `about:debugging`, choose "This Firefox", click "Load Temporary Add-on…" and choose the Firefox package. It is there until Firefox is closed. Pin the button, because a new installation doesn't have it on the toolbar: click the puzzle piece, then the gear next to TagSpaces Web Clipper, then "Pin to Toolbar".
+
+Every line starts like this: the button is pinned, the extension has access to all websites, and the settings are those of a new installation. A line that changes any of it ends with changing it back.
+
 - [ ] Every button of the popup saves the right file
 - [ ] Every item of the right-click menu saves the right file
-- [ ] "Always ask where to save" is on: the system's window opens with the right name, and the file is where it was saved
-- [ ] The same, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error
+- [ ] Turn on "Always ask where to save" in the settings and save a page as HTML. The system's window opens with the right name, and the file is where it was saved
+- [ ] Save again, but cancel that window: there is no file, and neither the popup nor the toolbar button shows an error. Turn "Always ask where to save" off again
 - [ ] "Save complete page" in the popup: the browser suggests the title of the page with `.pdf`, the popup stays open, and the PDF shows the page
 - [ ] "Save complete page" in the right-click menu: the PDF shows the page
 - [ ] "Edit and save…", then "Save complete page" in that window: the PDF shows the page, not the window
-- [ ] Take away the access to all websites: `about:addons`, TagSpaces Web Clipper, "Permissions". The popup shows "Allow access". Press it and agree: the popup stays open and shows the page. If it closes, it has to show the page when it is opened again
-- [ ] Take the access away again. On `/other`, "Save page as HTML" in the right-click menu still saves the page. "Save image" for the picture fails: the toolbar button shows "!" and its tooltip says "The extension has no access to this website."
+- [ ] Take away the access to all websites: `about:addons`, TagSpaces Web Clipper, "Permissions and data". On a website, the popup shows "Allow access". Press it and agree: the popup stays open and shows the page. If it closes, it has to show the page when it is opened again. The access is back now
+- [ ] Take the access away in the same way. On `/other`, "Save page as HTML" in the right-click menu still saves the page. "Save image" for the picture fails: the toolbar button shows "!" and its tooltip says "The extension has no access to this website." Give the access back at the same place
+- [ ] Unpin the button (right-click it), take the access away and repeat "Save image" on `/other`: a small window opens and says the same. Give the access back, and pin the button again
 - [ ] The gear in the popup opens the settings, and the popup is not in the way
 - [ ] On `https://addons.mozilla.org`, the popup says "The browser does not allow extensions to read this page."
-- [ ] `/large`: "Save editable page" saves a file of about 155 MB that opens with all pictures
-- [ ] `/tall`, format PNG, "Full-Page Screenshot": as in Chrome
+- [ ] `/large`: "Save editable page" saves a file of about 155 MB that opens with all pictures. A file of less than 1 MB without pictures means that the access is still missing
+- [ ] `/tall`, "Full-Page Screenshot": the same as in Chrome
 
 ## Private windows
 
-Allow the extension in private windows first: "Allow in Incognito" at `chrome://extensions` under "Details", "Run in Private Windows" at `about:addons`. Do each check in both browsers.
+Do each check in both browsers, with the extension as it is after the sections above: button pinned, access to all websites. If Firefox was closed since, load the add-on and pin the button again. No private window is open. Then allow the extension in private windows: "Allow in Incognito" at `chrome://extensions` under "Details", "Run in Private Windows" at `about:addons`.
 
-- [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file
+- [ ] In a private window, "Save editable page" in the popup and "Save page as HTML" in the right-click menu each save the right file. Close the private window
 - [ ] Open `/normal` in a normal window, then `/private` in a private one. Open the popup there with the toolbar button and save the page as HTML. From the moment `/private` was opened, the terminal never shows `window=normal`
 - [ ] Chrome: the preview in that popup shows the text, but not the picture
 - [ ] Firefox: the files are not in the list of downloads of the normal windows. In Chrome they can be, because it doesn't let extensions choose
