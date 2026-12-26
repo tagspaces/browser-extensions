@@ -82,6 +82,8 @@ export async function readPage(
       html: read.html,
       baseUrl: read.baseUrl,
       selectionHtml: read.selectionHtml,
+      selectionDir: read.selectionDir,
+      selectionLang: read.selectionLang,
       title: (!frameId && read.title) || title || read.title,
       url,
     };
@@ -107,15 +109,24 @@ export async function readClicked(source: ClipSource, url: string): Promise<Capt
   const page = await read({ ...source, frameId: undefined }, frameId === 0);
   if (frameId === undefined || page.selectionHtml) return page;
   const clicked = frameId ? await read(source, true) : page;
-  const selectionHtml = clicked.selectionHtml ?? (await readFieldSelection(source));
-  return { ...page, selectionHtml, ...(frameId && { selectionBaseUrl: clicked.baseUrl }) };
+  const selected = clicked.selectionHtml ? clicked : await readFieldSelection(source);
+  const { selectionHtml, selectionDir, selectionLang } = selected ?? {};
+  return {
+    ...page,
+    selectionHtml,
+    selectionDir,
+    selectionLang,
+    ...(frameId && { selectionBaseUrl: clicked.baseUrl }),
+  };
 }
+
+type Selected = Pick<CapturedPage, 'selectionHtml' | 'selectionDir' | 'selectionLang'>;
 
 /**
  * What is selected in a text field, as HTML. It is no part of the page's own selection.
  * Undefined if there is nothing.
  */
-export async function readFieldSelection(source: ClipSource): Promise<string | undefined> {
+export async function readFieldSelection(source: ClipSource): Promise<Selected | undefined> {
   return (await runInFrame(source, selectedInField)) || undefined;
 }
 
@@ -173,16 +184,17 @@ function readableAddress(url: string): string {
 
 // The browser sends these there as text, so they can't use anything outside.
 
-function selectedInField(): string {
+function selectedInField() {
   let field = document.activeElement;
   while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
   const isField =
     field instanceof HTMLTextAreaElement ||
     (field instanceof HTMLInputElement && field.type !== 'password');
-  if (!isField) return '';
-  const { value, selectionStart, selectionEnd } = field as HTMLInputElement;
+  if (!isField) return null;
+  const input = field as HTMLInputElement;
+  const { value, selectionStart, selectionEnd } = input;
   const text = value.slice(selectionStart ?? 0, selectionEnd ?? 0);
-  if (!text.trim()) return '';
+  if (!text.trim()) return null;
   const container = document.createElement('div');
   for (const paragraph of text.split(/\n{2,}/)) {
     const element = document.createElement('p');
@@ -192,7 +204,11 @@ function selectedInField(): string {
     }
     container.append(element);
   }
-  return container.innerHTML;
+  return {
+    selectionHtml: container.innerHTML,
+    selectionDir: input.closest('[dir]')?.getAttribute('dir') ?? '',
+    selectionLang: input.closest('[lang]')?.getAttribute('lang') ?? '',
+  };
 }
 
 function textOfLink(address: string): string {
@@ -226,12 +242,18 @@ function readDocument(withSelection: boolean) {
   visible.querySelectorAll('script, style, noscript, template').forEach((el) => el.remove());
   const hasSelection =
     !!visible.textContent!.trim() || !!visible.querySelector('img, svg, video, audio');
+  const around = hasSelection ? selection!.getRangeAt(0).commonAncestorContainer : null;
+  const element = around instanceof Element ? around : around?.parentElement;
   return {
     html: document.documentElement.outerHTML,
     url: location.href,
     baseUrl: document.baseURI,
     title: document.title,
     type: document.contentType,
-    selectionHtml: hasSelection ? container.innerHTML : undefined,
+    ...(hasSelection && {
+      selectionHtml: container.innerHTML,
+      selectionDir: element?.closest('[dir]')?.getAttribute('dir') ?? '',
+      selectionLang: element?.closest('[lang]')?.getAttribute('lang') ?? '',
+    }),
   };
 }

@@ -16,18 +16,26 @@
  *
  */
 
-import { buildContentDocument } from './document';
+import { buildContentDocument, parseHtml, selectionOf } from './document';
 import { embedImages } from './images';
 import type { ClipOptions, PageSource } from './types';
 
 const FIT_IMAGES =
   'img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }';
 
+/** The attributes that apply to all of a page, and their valid values. */
+const LANGUAGE = {
+  dir: /^(ltr|rtl|auto)$/i,
+  // Such as "zh-Hant-TW" or "x-klingon"
+  lang: /^([a-z]{2,8}|[ix](?=-))(-[a-z0-9]{1,8})*$/i,
+};
+
 /** The page as a self-contained HTML file without active content. A RangeError if it gets too long. */
 export async function toHtml(source: PageSource, options: ClipOptions): Promise<string> {
   const doc = buildContentDocument(source, options);
   await embedImages(doc, options, source.url);
   if (options.fitImages) fitImages(doc);
+  setLanguage(doc, source, options);
   addMetadata(doc, source, options);
   const html = doc.documentElement.outerHTML;
   // Where all other texts throw this, Chrome gives an empty one: from 537 million characters on.
@@ -48,6 +56,21 @@ function fitImages(doc: Document): void {
   style.setAttribute('type', 'text/css');
   style.textContent = FIT_IMAGES;
   doc.head.append(style);
+}
+
+/** Text direction and language, as the page has them where the content is from. */
+function setLanguage(doc: Document, source: PageSource, { content }: ClipOptions): void {
+  const { selectionDir, selectionLang } = source;
+  const selected = selectionOf(source, content) ? { dir: selectionDir, lang: selectionLang } : {};
+  const { documentElement, body } = parseHtml(source.html);
+  for (const [name, valid] of Object.entries(LANGUAGE)) {
+    const given = selected[name as keyof typeof LANGUAGE];
+    const values =
+      given === undefined ? [documentElement, body].map((el) => el.getAttribute(name)) : [given];
+    const value = values.find((each) => each && valid.test(each));
+    if (value) doc.documentElement.setAttribute(name, value);
+    else doc.documentElement.removeAttribute(name);
+  }
 }
 
 // Sanitizing has removed every <meta>, so there is no other charset.

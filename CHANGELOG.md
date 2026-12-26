@@ -40,6 +40,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - Files of pages without a title are called "untitled"
 - Very long file names are shortened, the title before the tags, and characters that the browser refuses are removed
 - Text of a page could turn into HTML in Markdown files
+- HTML files and the preview lost the text direction and the language of the page, so Hebrew or Arabic pages were aligned to the left
 
 ## [4.1.7] - 2026-11-15
 

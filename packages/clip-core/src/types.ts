@@ -28,6 +28,12 @@ export interface PageSource {
   selectionHtml?: string;
   /** What relative addresses in the selection start from, if it is from a frame. */
   selectionBaseUrl?: string;
+  /**
+   * The `dir` and the `lang` that apply where that was selected, empty if there are none.
+   * Without them: those of the page.
+   */
+  selectionDir?: string;
+  selectionLang?: string;
 }
 
 /** `auto` is the selection if there is one, else the article, else the full page. */

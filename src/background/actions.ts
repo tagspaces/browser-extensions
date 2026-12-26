@@ -439,10 +439,11 @@ export async function inTime<T>(
  */
 async function readWithSelection(source: ClipSource): Promise<CapturedPage> {
   const page = await readPage(source, { selection: true, atOnce: true });
-  const selectionHtml = page.selectionHtml ?? (await readFieldSelection(source));
+  if (page.selectionHtml) return page;
+  const selected = await readFieldSelection(source);
   // Otherwise it would become the whole page.
-  if (!selectionHtml) throw new ClipError('convertFailed', new Error('Nothing is selected'));
-  return { ...page, selectionHtml };
+  if (!selected) throw new ClipError('convertFailed', new Error('Nothing is selected'));
+  return { ...page, ...selected };
 }
 
 /** For what can be saved without reading the page. */

@@ -89,7 +89,17 @@ describe('readFieldSelection', () => {
 
   it('is the selected text with its lines and paragraphs, as HTML', async () => {
     select('<textarea>One &lt;b&gt;\nTwo\n\nThree</textarea>');
-    expect(await readFieldSelection(source(URL_B))).toBe('<p>One &lt;b&gt;<br>Two</p><p>Three</p>');
+    expect(await readFieldSelection(source(URL_B))).toMatchObject({
+      selectionHtml: '<p>One &lt;b&gt;<br>Two</p><p>Three</p>',
+    });
+  });
+
+  it('has the direction and the language of the field', async () => {
+    select('<textarea dir="rtl">One</textarea>');
+    document.body.lang = 'he';
+    const selected = await readFieldSelection(source(URL_B));
+    document.body.removeAttribute('lang');
+    expect(selected).toEqual({ selectionHtml: '<p>One</p>', selectionDir: 'rtl', selectionLang: 'he' });
   });
 
   it('is nothing in an empty field, and never a password', async () => {
@@ -106,6 +116,41 @@ it('says that a page is too large if its HTML is too long for a text, which Chro
   vi.spyOn(Element.prototype, 'outerHTML', 'get').mockReturnValue('');
   const reading = readPage({ tabId: 7, windowId: 3 }, { selection: false });
   await expect(reading).rejects.toMatchObject({ code: 'tooLarge' });
+});
+
+describe('a selection in the page', () => {
+  afterEach(() => {
+    getSelection()!.removeAllRanges();
+    for (const name of ['dir', 'lang']) document.documentElement.removeAttribute(name);
+  });
+
+  it.each([
+    ['the element around it', '<div dir="rtl" lang="ar"><p id="pick">One <b>two</b></p></div>', 'rtl', 'ar'],
+    ['its own element', '<p id="pick" dir="ltr">One</p>', 'ltr', 'fa'],
+    ['the page', '<p id="pick">One</p><p dir="ltr" lang="en">Two</p>', 'rtl', 'fa'],
+  ])('has the direction and the language of %s', async (_where, html, selectionDir, selectionLang) => {
+    const { documentElement: root } = document;
+    Object.assign(root, { dir: 'rtl', lang: 'fa' });
+    document.body.innerHTML = html;
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: location.href, title: 'T' })) as never);
+    const read = () => readPage({ tabId: 7, windowId: 3 }, { selection: true });
+    getSelection()!.selectAllChildren(document.getElementById('pick')!);
+    expect(await read()).toMatchObject({ selectionDir, selectionLang });
+    // Only a part of the text
+    const text = document.getElementById('pick')!.firstChild!;
+    getSelection()!.setBaseAndExtent(text, 0, text, 2);
+    expect(await read()).toMatchObject({ selectionHtml: 'On', selectionDir, selectionLang });
+    getSelection()!.removeAllRanges();
+    expect(await read()).toMatchObject({ selectionDir: undefined, selectionLang: undefined });
+  });
+
+  it('has none if nothing says so', async () => {
+    document.body.innerHTML = '<p>One</p>';
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: location.href, title: 'T' })) as never);
+    getSelection()!.selectAllChildren(document.body);
+    const page = await readPage({ tabId: 7, windowId: 3 }, { selection: true });
+    expect(page).toMatchObject({ selectionDir: '', selectionLang: '' });
+  });
 });
 
 describe('readClicked', () => {
@@ -125,17 +170,18 @@ describe('readClicked', () => {
       const frame = frames[target.frameIds[0]!];
       if (!frame) throw new Error('Cannot access contents of the page');
       // Without arguments, it looks for a text field.
-      if (!args.length) return [{ result: (frame as { field?: string }).field ?? '' }];
+      if (!args.length) return [{ result: (frame as { field?: object }).field ?? null }];
       const { selectionHtml, ...rest } = frame as { selectionHtml?: string };
       return [{ result: { ...rest, ...(args[0] === true && { selectionHtml }) } }];
     }) as never);
   }
   const MAIN = { html: '<p>All</p>', url: URL_B, baseUrl: 'https://e.com/', title: 'Page', selectionHtml: 'Old' };
+  const PICKED = { selectionHtml: '<p>x</p>', selectionDir: 'rtl', selectionLang: '' };
   const FRAME = { html: '<p>Part</p>', url: 'https://f.com/x', baseUrl: 'https://f.com/', title: 'Frame' };
 
   it.each([
-    ['', { selectionHtml: '<b>x</b>' }, '<b>x</b>'],
-    ['a text field of ', { field: '<p>x</p>' }, '<p>x</p>'],
+    ['', { ...PICKED, selectionHtml: '<b>x</b>' }, '<b>x</b>'],
+    ['a text field of ', { field: PICKED }, '<p>x</p>'],
   ])('takes only the selection from %sa frame', async (_where, more, selectionHtml) => {
     openFrames({ 0: MAIN, 4: { ...FRAME, ...more } });
     expect(await readClicked(source('', 4), URL_B)).toEqual({
@@ -144,6 +190,8 @@ describe('readClicked', () => {
       baseUrl: 'https://e.com/',
       title: 'Page',
       selectionHtml,
+      selectionDir: 'rtl',
+      selectionLang: '',
       selectionBaseUrl: 'https://f.com/',
     });
   });

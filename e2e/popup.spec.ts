@@ -316,6 +316,34 @@ test.describe('a selection', () => {
   });
 });
 
+test('the text direction and language of a page are shown and saved', async ({ context, worker, site }) => {
+  const page = await context.newPage();
+  await page.goto(site.url('selection.html'));
+  await page.evaluate(() => {
+    document.documentElement.lang = 'he';
+    document.body.dir = 'rtl';
+    document.getElementById('pick')!.dir = 'ltr';
+  });
+  const languageOf = () => ({
+    direction: getComputedStyle(document.body).direction,
+    lang: document.documentElement.lang,
+  });
+  const check = async (direction: string) => {
+    const popup = await openPopup(context, worker, page);
+    await expect(preview(popup)).toContainText('The picked part');
+    expect(await preview(popup).evaluate(languageOf)).toEqual({ direction, lang: 'he' });
+    await save(popup, '#saveWholePageAsHtml');
+    await popup.close();
+    const saved = await context.newPage();
+    await saved.setContent((await savedFiles(worker)).at(-1)!.content.toString());
+    expect(await saved.evaluate(languageOf)).toEqual({ direction, lang: 'he' });
+    await saved.close();
+  };
+  await check('rtl');
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.getElementById('pick')!));
+  await check('ltr');
+});
+
 test.describe('a popup that closes with the press', () => {
   test('still saves what it showed', async ({ context, worker, site }) => {
     const page = await context.newPage();

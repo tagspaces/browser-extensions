@@ -19,7 +19,7 @@
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
 import DOMPurify from 'dompurify';
 import { absoluteSrcset } from './images';
-import type { ClipOptions, PageSource } from './types';
+import type { ClipOptions, ContentChoice, PageSource } from './types';
 
 // Addresses are only ever built from these. A base such as "javascript://x/"
 // would otherwise turn a harmless relative link into a script.
@@ -38,8 +38,7 @@ export function buildContentDocument(
   options: Pick<ClipOptions, 'content' | 'keepHead' | 'stripStyles'>,
 ): Document {
   const { content = 'auto', keepHead = false, stripStyles = false } = options;
-  const selection =
-    content === 'auto' || content === 'selection' ? source.selectionHtml : undefined;
+  const selection = selectionOf(source, content);
   const base = usableBase(
     (selection ? source.selectionBaseUrl : undefined) ??
       source.baseUrl ??
@@ -65,6 +64,14 @@ export function buildContentDocument(
     doc.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
   }
   return doc;
+}
+
+/** The HTML of the selection if that is what is saved. */
+export function selectionOf(
+  { selectionHtml }: PageSource,
+  content: ContentChoice = 'auto',
+): string | undefined {
+  return content === 'auto' || content === 'selection' ? selectionHtml : undefined;
 }
 
 /** The given title, else the one in the page's <title>. */

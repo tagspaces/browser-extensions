@@ -46,6 +46,12 @@ const clip = async (html: string, more: Partial<ClipOptions> = {}, source: Parti
   parse(await toHtml(page(html, source), options(more)));
 const attributes = (doc: Document, selector: string, name: string) =>
   Array.from(doc.querySelectorAll(selector), (el) => el.getAttribute(name));
+/** What the old extension wrote, with the language of the page. It lost that. */
+const withLanguage = (saved: string, name: string) => {
+  const doc = parse(saved);
+  doc.documentElement.lang = parse(sourceFor(name).html).documentElement.lang;
+  return doc.documentElement.outerHTML;
+};
 const paragraph = `<p>${'Readable words, with commas, in a long sentence. '.repeat(12)}</p>`;
 const article = `<nav><a href="/">Menu</a></nav><article>${paragraph}${paragraph}${paragraph}</article>`;
 
@@ -54,7 +60,7 @@ describe('the recordings', () => {
     const rec = recording(name);
     for (const mode of ['default', 'full'] as const)
       expect(outline(await toHtml(sourceFor(name), legacyOptions(mode)))).toBe(
-        outline(rec.saved(mode).content),
+        outline(withLanguage(rec.saved(mode).content, name)),
       );
     expect(inspectPage(sourceFor(name)).title).toBe(rec.title);
   });
@@ -63,7 +69,7 @@ describe('the recordings', () => {
   it('selection matches the recording', async () => {
     const rec = recording('selection');
     expect(outline(await toHtml(sourceFor('selection'), legacyOptions('default')))).toBe(
-      outline(rec.saved('default').content),
+      outline(withLanguage(rec.saved('default').content, 'selection')),
     );
     expect(inspectPage(sourceFor('selection')).title).toBe(rec.title);
   });
@@ -71,7 +77,7 @@ describe('the recordings', () => {
   // The old extension resolved addresses wrongly, so its recording is corrected
   // to the addresses a browser resolves, with the largest srcset candidate.
   it.each(['default', 'full'] as const)('responsive (%s) uses the right addresses', async (mode) => {
-    const expected = parse(recording('responsive').saved(mode).content);
+    const expected = parse(withLanguage(recording('responsive').saved(mode).content, 'responsive'));
     const images = {
       Widths: '/assets/pages/large.png',
       Densities: '/assets/pages/two.png',
@@ -377,6 +383,45 @@ describe('toHtml', () => {
     });
     expect(attributes(doc, 'meta', 'charset')).toEqual(['utf-8']);
     expect((await clip('<p>x</p>')).body.hasAttribute('data-screenshot')).toBe(false);
+  });
+
+  describe('keeps the text direction and the language', () => {
+    const PICKED = '<p>picked</p>';
+    const languageOf = async (html: string, more: Partial<ClipOptions> = {}, source: Partial<PageSource> = {}) => {
+      const { documentElement: root } = await clip(html, more, source);
+      return [root.getAttribute('dir'), root.getAttribute('lang')];
+    };
+
+    it.each([
+      ['<html dir="rtl" lang="ar"><body>x', ['rtl', 'ar']],
+      ['<html><body dir="rtl" lang="he">x', ['rtl', 'he']],
+      ['<html dir="rtl" lang="ar"><body dir="ltr" lang="en">x', ['rtl', 'ar']],
+      ['<html dir="sideways"><body dir="rtl">x', ['rtl', null]],
+      ['<html dir="AUTO" lang="zh-Hant-TW"><body>x', ['AUTO', 'zh-Hant-TW']],
+      ['<html lang="x-klingon"><body>x', [null, 'x-klingon']],
+      ['<html dir="" lang=""><body>x', [null, null]],
+      ['<html dir="rtl;" lang="en_US"><body>x', [null, null]],
+      ['<html lang="en&quot;&gt;&lt;img src=x&gt;"><body>x', [null, null]],
+      ['<p dir="rtl" lang="ar">x</p>', [null, null]],
+    ])('of %s', async (html, expected) => {
+      for (const keepHead of [true, false]) expect(await languageOf(html, { keepHead })).toEqual(expected);
+    });
+
+    it('also of an article', async () => {
+      expect(await languageOf(`<html dir="rtl" lang="fa"><body>${article}`)).toEqual(['rtl', 'fa']);
+    });
+
+    it('of the place where something was selected', async () => {
+      const html = '<html dir="rtl" lang="ar"><body>x';
+      const selected = { selectionHtml: PICKED, selectionDir: 'ltr', selectionLang: 'en' };
+      expect(await languageOf(html, {}, selected)).toEqual(['ltr', 'en']);
+      expect(await languageOf(html, { content: 'full' }, selected)).toEqual(['rtl', 'ar']);
+      // As in a frame that says nothing about it: the page around it has no say.
+      const unknown = { selectionHtml: PICKED, selectionDir: '', selectionLang: '' };
+      for (const keepHead of [true, false])
+        expect(await languageOf(html, { keepHead }, unknown)).toEqual([null, null]);
+      expect(await languageOf(html, {}, { selectionHtml: PICKED })).toEqual(['rtl', 'ar']);
+    });
   });
 
   it('escapes the article title', async () => {
