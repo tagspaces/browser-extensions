@@ -15,10 +15,6 @@
         "message": "Edytuj tytuł pliku",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Pobierz treść WWW",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Dodaj tagi",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Zrób zrzut ekranu widocznego obszaru strony jako plik PNG. Zmień rozmiar okna przeglądarki, aby skupić się na dokładnym obszarze zrzutu.",
+        "message": "Zrób zrzut ekranu widocznego obszaru strony. Zmień rozmiar okna przeglądarki, aby skupić się na dokładnym obszarze zrzutu.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Robi zrzut ekranu całej strony jako plik PNG.",
+        "message": "Robi zrzut ekranu całej strony.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Zapisz zakładkę aktualnej strony jako plik URL, kompatybilny z Windows® i Mac OS®",
+        "message": "Zapisz zakładkę do tej strony jako plik",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Wytnij zaznaczenie",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Zapisz zaznaczoną zawartość wraz z obrazami jako jeden plik HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Pobierz plik",
@@ -111,6 +99,14 @@
         "message": "Automatycznie wyodrębniaj tagi z metadanych strony do pola tagów.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Format zrzutów ekranu:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Jakość zrzutów ekranu (JPEG i WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Licencja",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Poradnik",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Lista zmian",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Podfolder w folderze Pobrane (opcjonalnie)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Podaj nazwę folderu, na przykład Wycinki lub Wycinki/Artykuły.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Zawsze pytaj, gdzie zapisać",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox zawsze pyta, gdzie zapisać całe strony (PDF). To ustawienie i podfolder ich nie dotyczą.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Podczas zapisywania z menu kontekstowego",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Zapisz od razu",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Najpierw zapytaj o tytuł i tagi",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Pozycje widoczne w menu",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Zapisywanie",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Zrzuty ekranu",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Tagi",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Menu kontekstowe",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "eksperymentalne",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Nie udało się odczytać Twoich ustawień. Wyświetlane i używane są ustawienia domyślne.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Podgląd",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "uproszczony",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "pełny",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "zaznaczenie",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Otwórz ustawienia rozszerzenia",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Wyczyść wszystkie tagi",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Zamknij",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Zapisuję…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Zapisano",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Nie udało się odczytać treści z tej strony.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Rozszerzenie nie ma dostępu do tej witryny.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Bez dostępu do tej witryny nie można umieścić jej obrazów w pliku.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Aby zapisywać pliki lokalne, włącz opcję „Zezwalaj na dostęp do adresów URL plików” na stronie ze szczegółami rozszerzenia.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Przeglądarka nie pozwala rozszerzeniom odczytać tej strony.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "W międzyczasie strona zmieniła się lub została zamknięta. Spróbuj ponownie.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Karta nie wyświetla już tej strony. W odczytanej postaci można ją nadal zapisać jako HTML, Markdown lub zakładkę.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Nie udało się wykonać zrzutu strony.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Nie udało się przekonwertować strony.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Nie udało się wczytać obrazu.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Linki do plików lokalnych można zapisywać tylko ze strony lokalnej.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Nie udało się utworzyć pliku PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Nie udało się zapisać pliku.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Strona jest zbyt duża, aby zapisać ją w ten sposób.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Zezwól na dostęp",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Zapisz stronę jako HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Zapisz stronę jako Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Zapisz całą stronę",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Zrzut ekranu: widoczny obszar",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Zrzut ekranu: cała strona",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Zapisz zakładkę",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Zapisz zaznaczenie jako HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Zapisz zaznaczenie jako Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Zapisz obraz",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Zapisz link jako zakładkę",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Edytuj i zapisz…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Zapisz",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Anuluj",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "W tym oknie nie ma już nic do zapisania. Wybierz ponownie pozycję z menu kontekstowego.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Tego obrazu nie można tutaj wyświetlić, ale można go zapisać.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

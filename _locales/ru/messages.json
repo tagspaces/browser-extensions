@@ -15,10 +15,6 @@
         "message": "Изменить заголовок файла",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Получить содержимое страницы",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Добавить теги",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Сделайте скриншот видимой области страницы в виде файла PNG. Измените размер окна браузера, чтобы выделить точную область для скриншота.",
+        "message": "Сделайте скриншот видимой области страницы. Измените размер окна браузера, чтобы выделить точную область для скриншота.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Делает снимок экрана всей страницы в формате PNG.",
+        "message": "Делает снимок экрана всей страницы.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Сохранить закладку текущей страницы как файл URL, совместимый с Windows® и Mac OS®",
+        "message": "Сохранить закладку на эту страницу в виде файла",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Выбор клипа",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Сохранить выбранный контент, включая изображения, в виде одного файла HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Скачать файл",
@@ -111,6 +99,14 @@
         "message": "Автоматически извлекать теги из метаданных страницы в поле тегов.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Формат скриншотов:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Качество скриншотов (JPEG и WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Лицензия",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Руководство",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Список изменений",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Подпапка в папке «Загрузки» (необязательно)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Введите имя папки, например Вырезки или Вырезки/Статьи.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Всегда спрашивать, куда сохранять",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox всегда спрашивает, куда сохранять полные страницы (PDF). Этот параметр и подпапка к ним не применяются.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "При сохранении из контекстного меню",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Сохранять сразу",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Сначала спрашивать заголовок и теги",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Пункты, показываемые в меню",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Сохранение",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Скриншоты",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Теги",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Контекстное меню",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "экспериментально",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Не удалось сохранить настройку. Повторите попытку.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Не удалось прочитать ваши настройки. Показаны и используются настройки по умолчанию.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Просмотр",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "упрощённо",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "целиком",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "выделение",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Открыть настройки расширения",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Удалить все теги",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Закрыть",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Сохранение…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Сохранено",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Не удалось прочитать содержимое этой страницы.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "У расширения нет доступа к этому сайту.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Без доступа к этому сайту его изображения нельзя включить в файл.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Чтобы сохранять локальные файлы, включите параметр «Разрешить открывать локальные файлы по ссылкам» на странице сведений о расширении.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Браузер не разрешает расширениям читать эту страницу.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "За это время страница изменилась или была закрыта. Повторите попытку.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "На вкладке уже открыта другая страница. Прочитанное содержимое всё ещё можно сохранить как HTML, Markdown или закладку.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Не удалось сделать снимок страницы.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Не удалось преобразовать страницу.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Не удалось загрузить изображение.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Ссылки на локальные файлы можно сохранять только с локальной страницы.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Не удалось создать PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Не удалось сохранить файл.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Страница слишком велика, чтобы сохранить её таким способом.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Разрешить доступ",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Сохранить страницу как HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Сохранить страницу как Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Сохранить полную страницу",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Скриншот: видимая область",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Скриншот: вся страница",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Сохранить закладку",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Сохранить выделенное как HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Сохранить выделенное как Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Сохранить изображение",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Сохранить ссылку как закладку",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Изменить и сохранить…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Сохранить",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Отмена",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "В этом окне больше нечего сохранять. Выберите пункт в контекстном меню ещё раз.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Это изображение нельзя показать здесь, но его можно сохранить.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

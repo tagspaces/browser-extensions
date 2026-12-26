@@ -15,10 +15,6 @@
         "message": "編輯檔案標題",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "擷取 Web 內容",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "新增標籤",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "將當前頁面可視區域截圖為 PNG 文件。調整瀏覽器窗口大小以對焦所需的截圖區域。",
+        "message": "擷取頁面可見區域的螢幕截圖。調整瀏覽器視窗大小，以便將焦點集中在截圖的精確區域。",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "將整個頁面截圖儲存為 PNG 檔案。",
+        "message": "擷取整個頁面的螢幕截圖。",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "將當前頁面保存為兼容 Windows® 和 Mac OS® URL 檔案的書籤",
+        "message": "將此頁面的書籤儲存為檔案",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "擷取選擇",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "儲存所選內容(含圖片)為單一 HTML 文件",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "下載檔案",
@@ -111,6 +99,14 @@
         "message": "從頁面中繼資料自動擷取標籤至標籤欄位。",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "螢幕截圖格式：",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "螢幕截圖品質（JPEG 和 WebP）：",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "授權條款",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "使用教學",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "更新記錄",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "「下載」資料夾中的子資料夾（選填）",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "請輸入資料夾名稱，例如「剪輯」或「剪輯/文章」。",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "一律詢問儲存位置",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "儲存完整頁面（PDF）時，Firefox 一律會詢問儲存位置。這項設定和子資料夾對其不適用。",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "從右鍵選單儲存時",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "立即儲存",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "先詢問標題和標籤",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "選單中顯示的項目",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "儲存",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "螢幕截圖",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "標籤",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "右鍵選單",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "實驗性",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "無法儲存這項設定，請再試一次。",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "無法讀取您的設定。目前顯示並使用預設值。",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "預覽",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "簡化",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "完整",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "選取內容",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "開啟擴充功能設定",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "清除所有標籤",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "關閉",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "儲存中…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "已儲存",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "無法從此頁面讀取任何內容。",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "擴充功能沒有這個網站的存取權。",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "如果沒有這個網站的存取權，檔案中就無法包含網站的圖片。",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "如要儲存本機檔案，請在擴充功能的詳細資料頁面中開啟「允許存取檔案網址」。",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "瀏覽器不允許擴充功能讀取此頁面。",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "頁面在這段期間已變更或關閉，請再試一次。",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "分頁已不再顯示此頁面。已讀取的內容仍可儲存為 HTML、Markdown 或書籤。",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "無法擷取此頁面。",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "無法轉換此頁面。",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "無法載入圖片。",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "本機檔案的連結只能從本機頁面儲存。",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "無法建立 PDF。",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "無法儲存檔案。",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "頁面太大，無法以這種方式儲存。",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "允許存取",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "將頁面儲存為 HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "將頁面儲存為 Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "儲存完整頁面",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "螢幕截圖：可見區域",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "螢幕截圖：整個頁面",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "儲存書籤",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "將選取內容儲存為 HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "將選取內容儲存為 Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "儲存圖片",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "將連結儲存為書籤",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "編輯並儲存…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "儲存",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "取消",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "這個視窗中已沒有可儲存的內容。請重新從右鍵選單中選擇該項目。",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "這張圖片無法在此顯示，但可以儲存。",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

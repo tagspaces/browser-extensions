@@ -15,10 +15,6 @@
         "message": "ファイルのタイトルを編集",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "ウェブコンテンツのキャプチャ",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "タグの追加",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "PNGファイルとして表示しているページ範囲のスクリーンショットを撮影します。ブラウザウィンドウのサイズを変更して、スクリーンショットの正確な範囲にフォーカスを合わせます。",
+        "message": "表示しているページ範囲のスクリーンショットを撮影します。ブラウザウィンドウのサイズを変更して、スクリーンショットの範囲を正確に調整できます。",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "ページ全体をPNGファイルとしてスクリーンショットします。",
+        "message": "ページ全体のスクリーンショットを撮影します。",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "現在のページのブックマークをWindows®およびMac OS®と互換性があるURLファイルとして保存します。",
+        "message": "このページのブックマークをファイルとして保存します",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "選択を保存",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "1つのHTMLファイルとして画像を含む選択されたコンテンツをセーブします。",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "ファイルのダウンロード",
@@ -111,6 +99,14 @@
         "message": "ページのメタデータからタグを自動抽出してタグフィールドに追加します。",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "スクリーンショットの形式：",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "スクリーンショットの画質（JPEGとWebP）：",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "ライセンス",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "チュートリアル",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "変更履歴",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "「ダウンロード」内のサブフォルダ（任意）",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "「クリップ」や「クリップ/記事」のようなフォルダ名を入力してください。",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "保存場所を毎回確認する",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefoxでは、ページ全体（PDF）の保存場所が毎回確認されます。この設定とサブフォルダは適用されません。",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "右クリックメニューから保存するとき",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "すぐに保存する",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "先にタイトルとタグを入力する",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "メニューに表示する項目",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "保存",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "スクリーンショット",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "タグ",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "右クリックメニュー",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "試験運用",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "設定を保存できませんでした。もう一度お試しください。",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "設定を読み込めませんでした。既定の設定を表示して使用しています。",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "プレビュー",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "簡易",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "全体",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "選択範囲",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "拡張機能の設定を開く",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "タグをすべて消去",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "閉じる",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "保存しています…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "保存しました",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "このページからコンテンツを読み取れませんでした。",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "拡張機能には、このウェブサイトへのアクセス権がありません。",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "このウェブサイトへのアクセス権がないため、画像をファイルに含めることができません。",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "ローカルファイルを保存するには、拡張機能の詳細ページで「ファイルの URL へのアクセスを許可する」をオンにしてください。",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "ブラウザの制限により、拡張機能はこのページを読み取れません。",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "途中でページが変わったか、閉じられました。もう一度お試しください。",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "タブにこのページはもう表示されていません。読み取り済みの内容は、HTML、Markdown、ブックマークとして引き続き保存できます。",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "ページをキャプチャできませんでした。",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "ページを変換できませんでした。",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "画像を読み込めませんでした。",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "ローカルファイルへのリンクは、ローカルページからのみ保存できます。",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "PDFを作成できませんでした。",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "ファイルを保存できませんでした。",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "ページが大きすぎるため、この方法では保存できません。",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "アクセスを許可",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "ページをHTMLとして保存",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "ページをMarkdownとして保存",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "ページ全体を保存",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "スクリーンショット：表示範囲",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "スクリーンショット：ページ全体",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "ブックマークを保存",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "選択範囲をHTMLとして保存",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "選択範囲をMarkdownとして保存",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "画像を保存",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "リンクをブックマークとして保存",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "編集して保存…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "保存",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "キャンセル",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "このウィンドウには保存するものが残っていません。右クリックメニューの項目をもう一度選択してください。",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "この画像はここに表示できませんが、保存はできます。",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

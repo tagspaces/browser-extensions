@@ -15,10 +15,6 @@
         "message": "Dosya başlığını düzenle",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Web İçeriğini Yakala",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Etiket ekle",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Görünen sayfa alanının PNG olarak ekran görüntüsünü al. Ekran görüntüsü alınacak alana odaklanmak için tarayıcı ekranını yeniden boyutlandırın.",
+        "message": "Görünen sayfa alanının ekran görüntüsünü al. Ekran görüntüsü alınacak alana odaklanmak için tarayıcı penceresini yeniden boyutlandırın.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Tüm sayfanın ekran görüntüsünü PNG dosyası olarak alır.",
+        "message": "Tüm sayfanın ekran görüntüsünü alır.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Geçerli sayfanın yer imini Windows® ve Mac OS® ile uyumlu bir URL dosyası olarak kaydet",
+        "message": "Bu sayfanın yer imini dosya olarak kaydet",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Seçimi Kırp",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Görüntüler dahil seçilen içeriği bir HTML dosyası olarak kaydet",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Dosyayı İndir",
@@ -111,6 +99,14 @@
         "message": "Sayfa meta verilerinden etiketleri otomatik olarak etiket alanına çıkar.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Ekran görüntüsü biçimi:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Ekran görüntüsü kalitesi (JPEG ve WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Lisans",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Öğretici",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Değişiklik günlüğü",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "İndirilenler içinde alt klasör (isteğe bağlı)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Kırpıntılar veya Kırpıntılar/Makaleler gibi bir klasör adı girin.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Nereye kaydedileceğini her zaman sor",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox, tam sayfaların (PDF) nereye kaydedileceğini her zaman sorar. Bu ayar ve alt klasör onlar için geçerli değildir.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Sağ tıklama menüsünden kaydederken",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Hemen kaydet",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Önce başlığı ve etiketleri sor",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Menüde gösterilen öğeler",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Kaydetme",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Ekran görüntüleri",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Etiketler",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Sağ tıklama menüsü",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "deneysel",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Ayar kaydedilemedi. Lütfen tekrar deneyin.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Ayarlarınız okunamadı. Varsayılan ayarlar gösteriliyor ve kullanılıyor.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Önizleme",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "sade",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "tam",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "seçim",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Uzantı ayarlarını aç",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Tüm etiketleri temizle",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Kapat",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Kaydediliyor…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Kaydedildi",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Bu sayfadan içerik okunamadı.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Uzantının bu web sitesine erişimi yok.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Bu web sitesine erişim olmadan görselleri dosyaya eklenemez.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Yerel dosyaları kaydetmek için uzantının ayrıntılar sayfasında \"Dosya URL'lerine erişime izin ver\" seçeneğini açın.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Tarayıcı, uzantıların bu sayfayı okumasına izin vermiyor.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Bu sırada sayfa değişti veya kapatıldı. Lütfen tekrar deneyin.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Sekme artık bu sayfayı göstermiyor. Sayfa, okunduğu haliyle HTML, Markdown veya yer imi olarak hâlâ kaydedilebilir.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Sayfa yakalanamadı.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Sayfa dönüştürülemedi.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Görsel yüklenemedi.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Yerel dosyalara giden bağlantılar yalnızca yerel bir sayfadan kaydedilebilir.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "PDF oluşturulamadı.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Dosya kaydedilemedi.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Sayfa bu şekilde kaydedilemeyecek kadar büyük.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Erişime izin ver",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Sayfayı HTML olarak kaydet",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Sayfayı Markdown olarak kaydet",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Tüm sayfayı kaydet",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Ekran görüntüsü: görünen alan",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Ekran görüntüsü: tüm sayfa",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Yer imini kaydet",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Seçimi HTML olarak kaydet",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Seçimi Markdown olarak kaydet",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Görseli kaydet",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Bağlantıyı yer imi olarak kaydet",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Düzenle ve kaydet…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Kaydet",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "İptal",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "Bu pencerede kaydedilecek bir şey kalmadı. Lütfen sağ tıklama menüsünden öğeyi yeniden seçin.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Bu görsel burada gösterilemiyor ancak kaydedilebilir.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

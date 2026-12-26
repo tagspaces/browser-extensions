@@ -15,10 +15,6 @@
         "message": "Επεξεργασία τίτλου αρχείου",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Σύλληψη Περιεχομένου του Ιστού",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Προσθήκη ετικετών",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Τραβήξτε ένα στιγμιότυπο οθόνης της ορατής περιοχής σελίδας ως αρχείο PNG. Αλλάξτε το μέγεθος του παραθύρου του προγράμματος περιήγησης για να εστιάσετε στην ακριβή περιοχή για το στιγμιότυπο.",
+        "message": "Τραβήξτε ένα στιγμιότυπο οθόνης της ορατής περιοχής της σελίδας. Αλλάξτε το μέγεθος του παραθύρου του προγράμματος περιήγησης για να εστιάσετε στην ακριβή περιοχή για το στιγμιότυπο.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Τραβά ένα στιγμιότυπο ολόκληρης της σελίδας ως αρχείο PNG.",
+        "message": "Τραβά ένα στιγμιότυπο ολόκληρης της σελίδας.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Αποθηκεύστε έναν σελιδοδείκτη της τρέχουσας σελίδας ως αρχείο URL, συμβατό με Windows® και Mac OS®",
+        "message": "Αποθηκεύστε έναν σελιδοδείκτη για αυτήν τη σελίδα ως αρχείο",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Αποκοπή επιλογής",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Αποθήκευση επιλεγμένου περιεχομένου συμπεριλαμβανομένων εικόνων ως ένα αρχείο HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Λήψη αρχείου",
@@ -111,6 +99,14 @@
         "message": "Αυτόματη εξαγωγή ετικετών από τα μεταδεδομένα της σελίδας στο πεδίο ετικετών.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Μορφή στιγμιότυπων οθόνης:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Ποιότητα στιγμιότυπων οθόνης (JPEG και WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Άδεια χρήσης",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Οδηγός",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Αρχείο αλλαγών",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Υποφάκελος στις Λήψεις (προαιρετικά)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Εισαγάγετε ένα όνομα φακέλου, όπως Αποκόμματα ή Αποκόμματα/Άρθρα.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Να γίνεται πάντα ερώτηση για τη θέση αποθήκευσης",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Το Firefox ρωτά πάντα πού θα αποθηκευτούν οι πλήρεις σελίδες (PDF). Αυτή η ρύθμιση και ο υποφάκελος δεν ισχύουν για αυτές.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Κατά την αποθήκευση από το μενού δεξιού κλικ",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Άμεση αποθήκευση",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Ερώτηση πρώτα για τίτλο και ετικέτες",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Στοιχεία που εμφανίζονται στο μενού",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Αποθήκευση",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Στιγμιότυπα οθόνης",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Ετικέτες",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Μενού δεξιού κλικ",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "πειραματικό",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Δεν ήταν δυνατή η αποθήκευση της ρύθμισης. Δοκιμάστε ξανά.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεών σας. Εμφανίζονται και χρησιμοποιούνται οι προεπιλογές.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Προεπισκόπηση",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "απλή",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "πλήρης",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "επιλογή",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Άνοιγμα ρυθμίσεων επέκτασης",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Διαγραφή όλων των ετικετών",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Κλείσιμο",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Αποθήκευση…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Αποθηκεύτηκε",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Δεν ήταν δυνατή η ανάγνωση περιεχομένου από αυτήν τη σελίδα.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Η επέκταση δεν έχει πρόσβαση σε αυτόν τον ιστότοπο.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Χωρίς πρόσβαση σε αυτόν τον ιστότοπο, οι εικόνες του δεν μπορούν να συμπεριληφθούν στο αρχείο.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Για να αποθηκεύσετε τοπικά αρχεία, ενεργοποιήστε την επιλογή «Να επιτρέπεται η πρόσβαση σε διευθύνσεις URL αρχείων» στη σελίδα λεπτομερειών της επέκτασης.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Το πρόγραμμα περιήγησης δεν επιτρέπει στις επεκτάσεις να διαβάσουν αυτήν τη σελίδα.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Στο μεταξύ η σελίδα άλλαξε ή έκλεισε. Δοκιμάστε ξανά.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Η καρτέλα δεν εμφανίζει πλέον αυτήν τη σελίδα. Όπως διαβάστηκε, μπορεί ακόμα να αποθηκευτεί ως HTML, Markdown ή σελιδοδείκτης.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Δεν ήταν δυνατή η λήψη της σελίδας.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Δεν ήταν δυνατή η μετατροπή της σελίδας.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Δεν ήταν δυνατή η φόρτωση της εικόνας.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Οι σύνδεσμοι προς τοπικά αρχεία μπορούν να αποθηκευτούν μόνο από μια τοπική σελίδα.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Δεν ήταν δυνατή η δημιουργία του PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Η σελίδα είναι πολύ μεγάλη για να αποθηκευτεί με αυτόν τον τρόπο.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Να επιτρέπεται η πρόσβαση",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Αποθήκευση σελίδας ως HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Αποθήκευση σελίδας ως Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Αποθήκευση πλήρους σελίδας",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Στιγμιότυπο: ορατή περιοχή",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Στιγμιότυπο: ολόκληρη η σελίδα",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Αποθήκευση σελιδοδείκτη",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Αποθήκευση επιλογής ως HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Αποθήκευση επιλογής ως Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Αποθήκευση εικόνας",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Αποθήκευση συνδέσμου ως σελιδοδείκτη",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Επεξεργασία και αποθήκευση…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Αποθήκευση",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Ακύρωση",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "Δεν έχει μείνει τίποτα για αποθήκευση σε αυτό το παράθυρο. Επιλέξτε ξανά το στοιχείο από το μενού δεξιού κλικ.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Αυτή η εικόνα δεν μπορεί να εμφανιστεί εδώ, αλλά μπορεί να αποθηκευτεί.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

@@ -15,10 +15,6 @@
         "message": "Редагувати назву файлу",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Захопити веб-контент",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Додати мітки",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Зробіть скріншот видимої частини сторінки у вигляді PNG файлу. Змініть розмір вікна браузера, щоб зосередитися на потрібній ділянці для скріншота.",
+        "message": "Зробіть скріншот видимої частини сторінки. Змініть розмір вікна браузера, щоб зосередитися на потрібній ділянці для скріншота.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Робить знімок екрана всієї сторінки у форматі PNG.",
+        "message": "Робить знімок екрана всієї сторінки.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Зберегти закладку поточної сторінки у вигляді URL файлу, сумісного з Windows® і Mac OS®",
+        "message": "Зберегти закладку на цю сторінку як файл",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Обрізати вибране",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Зберегти вибраний контент разом із зображеннями як один HTML файл",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Завантажити файл",
@@ -111,6 +99,14 @@
         "message": "Автоматично витягувати мітки з метаданих сторінки в поле міток.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Формат скріншотів:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Якість скріншотів (JPEG і WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Ліцензія",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Посібник",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Список змін",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Підпапка в папці «Завантаження» (необов’язково)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Введіть назву папки, наприклад Вирізки або Вирізки/Статті.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Завжди запитувати, де зберегти",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox завжди запитує, де зберегти повні сторінки (PDF). Цей параметр і підпапка на них не поширюються.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Під час збереження з контекстного меню",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Зберігати відразу",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Спочатку запитувати назву й мітки",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Пункти, які показуються в меню",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Збереження",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Скріншоти",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Мітки",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Контекстне меню",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "експериментально",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Не вдалося зберегти параметр. Повторіть спробу.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Не вдалося прочитати ваші налаштування. Показано й використовуються стандартні.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Перегляд",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "спрощено",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "повністю",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "вибране",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Відкрити налаштування розширення",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Очистити всі мітки",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Закрити",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Збереження…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Збережено",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Не вдалося прочитати вміст цієї сторінки.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Розширення не має доступу до цього веб-сайту.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Без доступу до цього веб-сайту його зображення не можна додати до файлу.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Щоб зберігати локальні файли, увімкніть параметр «Надавати доступ до URL-адрес файлу» на сторінці з деталями розширення.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Браузер не дозволяє розширенням читати цю сторінку.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "За цей час сторінка змінилася або її було закрито. Повторіть спробу.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Вкладка більше не показує цю сторінку. Прочитаний вміст усе ще можна зберегти як HTML, Markdown або закладку.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Не вдалося зробити знімок сторінки.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Не вдалося перетворити сторінку.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Не вдалося завантажити зображення.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Посилання на локальні файли можна зберігати лише з локальної сторінки.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Не вдалося створити PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Не вдалося зберегти файл.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Сторінка завелика, щоб зберегти її в такий спосіб.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Дозволити доступ",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Зберегти сторінку як HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Зберегти сторінку як Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Зберегти всю сторінку",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Скріншот: видима частина",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Скріншот: уся сторінка",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Зберегти закладку",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Зберегти вибране як HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Зберегти вибране як Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Зберегти зображення",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Зберегти посилання як закладку",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Редагувати та зберегти…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Зберегти",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Скасувати",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "У цьому вікні більше нічого зберігати. Виберіть пункт у контекстному меню ще раз.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Це зображення не можна показати тут, але його можна зберегти.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

@@ -15,10 +15,6 @@
         "message": "ویرایش عنوان فایل",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "محتوای وب را بگیر",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "افزودن برچسب‌ها",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "از ناحیه قابل مشاهده صفحه به عنوان فایل PNG تصویر بگیرید. برای تمرکز بر ناحیه دقیق، اندازه پنجره مرورگر را تغییر دهید.",
+        "message": "از ناحیه قابل مشاهده صفحه اسکرین‌شات بگیرید. برای تمرکز بر ناحیه دقیق، اندازه پنجره مرورگر را تغییر دهید.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "یک اسکرین‌شات از کل صفحه به عنوان فایل PNG می‌گیرد.",
+        "message": "از کل صفحه اسکرین‌شات می‌گیرد.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "ذخیره نشانک صفحه جاری به عنوان فایل URL، سازگار با Windows® و Mac OS®",
+        "message": "ذخیره نشانک این صفحه به صورت فایل",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "برش انتخاب",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "ذخیره محتوای انتخابی شامل تصاویر به عنوان یک فایل HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "دانلود فایل",
@@ -111,6 +99,14 @@
         "message": "استخراج خودکار برچسب‌ها از متادیتای صفحه در فیلد برچسب‌ها.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "قالب اسکرین‌شات:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "کیفیت اسکرین‌شات (JPEG و WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "مجوز",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "آموزش",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "فهرست تغییرات",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "زیرپوشه در «بارگیری‌ها» (اختیاری)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "نام یک پوشه را وارد کنید، مانند کلیپ یا کلیپ/مقاله.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "همیشه محل ذخیره پرسیده شود",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "فایرفاکس همیشه محل ذخیره صفحه‌های کامل (PDF) را می‌پرسد. این تنظیم و زیرپوشه برای آن‌ها اعمال نمی‌شود.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "هنگام ذخیره از منوی کلیک راست",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "فوراً ذخیره شود",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "ابتدا عنوان و برچسب‌ها پرسیده شود",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "موارد نمایش‌داده‌شده در منو",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "ذخیره‌سازی",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "اسکرین‌شات‌ها",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "برچسب‌ها",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "منوی کلیک راست",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "آزمایشی",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "تنظیم ذخیره نشد. لطفاً دوباره امتحان کنید.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "تنظیمات شما خوانده نشد. تنظیمات پیش‌فرض نمایش داده و استفاده می‌شود.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "پیش‌نمایش",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "ساده",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "کامل",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "انتخاب",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "باز کردن تنظیمات افزونه",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "پاک کردن همه برچسب‌ها",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "بستن",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "در حال ذخیره…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "ذخیره شد",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "محتوایی از این صفحه خوانده نشد.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "افزونه به این وب‌سایت دسترسی ندارد.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "بدون دسترسی به این وب‌سایت، تصاویر آن را نمی‌توان در فایل گنجاند.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "برای ذخیره فایل‌های محلی، «اجازهٔ دسترسی به نشانی‌های وب فایل» را در صفحه جزئیات افزونه روشن کنید.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "مرورگر به افزونه‌ها اجازه خواندن این صفحه را نمی‌دهد.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "صفحه در این فاصله تغییر کرده یا بسته شده است. لطفاً دوباره امتحان کنید.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "این زبانه دیگر این صفحه را نشان نمی‌دهد. محتوای خوانده‌شده را همچنان می‌توان به صورت HTML، Markdown یا نشانک ذخیره کرد.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "تصویربرداری از صفحه انجام نشد.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "تبدیل صفحه انجام نشد.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "تصویر بارگذاری نشد.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "پیوند به فایل‌های محلی را فقط از یک صفحه محلی می‌توان ذخیره کرد.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "فایل PDF ایجاد نشد.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "فایل ذخیره نشد.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "صفحه برای ذخیره به این روش بیش از حد بزرگ است.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "اجازه دسترسی",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "ذخیره صفحه به صورت HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "ذخیره صفحه به صورت Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "ذخیره صفحه کامل",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "اسکرین‌شات: ناحیه قابل مشاهده",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "اسکرین‌شات: کل صفحه",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "ذخیره نشانک",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "ذخیره انتخاب به صورت HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "ذخیره انتخاب به صورت Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "ذخیره تصویر",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "ذخیره پیوند به صورت نشانک",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "ویرایش و ذخیره…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "ذخیره",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "لغو",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "چیزی برای ذخیره در این پنجره باقی نمانده است. لطفاً دوباره گزینه را از منوی کلیک راست انتخاب کنید.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "این تصویر را نمی‌توان اینجا نمایش داد، اما می‌توان آن را ذخیره کرد.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

@@ -15,10 +15,6 @@
         "message": "ערוך כותרת קובץ",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "לכוד תוכן אינטרנט",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "הוסף תגיות",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "צלם צילום מסך של אזור הדף הנראה כקובץ PNG. שנה את גודל חלון הדפדפן כדי להתמקד באזור המדויק לצילום המסך.",
+        "message": "צלם צילום מסך של אזור הדף הנראה. שנה את גודל חלון הדפדפן כדי להתמקד באזור המדויק לצילום המסך.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "צלם את כל העמוד כקובץ PNG.",
+        "message": "צלם צילום מסך של כל העמוד.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "שמור סימניה של הדף הנוכחי כקובץ URL, תואם ל-Windows® ו-Mac OS®",
+        "message": "שמור סימניה לדף הזה כקובץ",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "שמור בחירה",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "שמור תוכן נבחר כולל תמונות כקובץ HTML אחד",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "הורד קובץ",
@@ -111,6 +99,14 @@
         "message": "חלץ תגיות אוטומטית ממטא-נתוני הדף לשדה התגיות.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "פורמט צילומי המסך:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "איכות צילומי המסך (JPEG ו-WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "רישיון",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "מדריך",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "יומן שינויים",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "תיקיית משנה בתיקייה \"הורדות\" (לא חובה)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "יש להזין שם תיקייה, למשל קטעים או קטעים/מאמרים.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "שאל תמיד היכן לשמור",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "פיירפוקס שואל תמיד היכן לשמור דפים מלאים (PDF). ההגדרה הזו ותיקיית המשנה לא חלות עליהם.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "בשמירה מתפריט ההקשר",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "שמור מיד",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "שאל קודם על כותרת ותגיות",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "פריטים שמוצגים בתפריט",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "שמירה",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "צילומי מסך",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "תגיות",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "תפריט ההקשר (לחיצה ימנית)",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "ניסיוני",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "לא ניתן היה לשמור את ההגדרה. יש לנסות שוב.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "לא ניתן היה לקרוא את ההגדרות שלך. מוצגות ופועלות הגדרות ברירת המחדל.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "תצוגה מקדימה",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "פשוט",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "מלא",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "בחירה",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "פתח את הגדרות התוסף",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "נקה את כל התגיות",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "סגור",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "שומר…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "נשמר",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "לא ניתן היה לקרוא תוכן מהדף הזה.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "לתוסף אין גישה לאתר הזה.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "ללא גישה לאתר הזה לא ניתן לכלול את התמונות שלו בקובץ.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "כדי לשמור קבצים מקומיים, יש להפעיל את \"התרת גישה לכתובות אתרים של קבצים\" בדף הפרטים של התוסף.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "הדפדפן לא מאפשר לתוספים לקרוא את הדף הזה.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "בינתיים הדף השתנה או נסגר. יש לנסות שוב.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "הדף הזה כבר לא מוצג בכרטיסייה. עדיין ניתן לשמור אותו, כפי שנקרא, כ-HTML, כ-Markdown או כסימניה.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "לא ניתן היה לצלם את הדף.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "לא ניתן היה להמיר את הדף.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "לא ניתן היה לטעון את התמונה.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "ניתן לשמור קישורים לקבצים מקומיים רק מדף מקומי.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "לא ניתן היה ליצור את קובץ ה-PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "לא ניתן היה לשמור את הקובץ.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "הדף גדול מכדי לשמור אותו בדרך הזו.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "אפשר גישה",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "שמור דף כ-HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "שמור דף כ-Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "שמור דף מלא",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "צילום מסך: האזור הנראה",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "צילום מסך: עמוד מלא",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "שמור סימניה",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "שמור בחירה כ-HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "שמור בחירה כ-Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "שמור תמונה",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "שמור קישור כסימניה",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "ערוך ושמור…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "שמור",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "ביטול",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "לא נשאר מה לשמור בחלון הזה. יש לבחור שוב את הפריט בתפריט ההקשר.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "לא ניתן להציג את התמונה הזו כאן, אבל ניתן לשמור אותה.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

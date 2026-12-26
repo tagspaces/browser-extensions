@@ -15,10 +15,6 @@
         "message": "Redigera filtitel",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Fånga webbinnehåll",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Lägg till taggar",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Ta en skärmbild av det synliga sidområdet som en PNG-fil. Ändra storlek på webbläsarfönstret för att fokusera det exakta området för skärmbilden.",
+        "message": "Ta en skärmbild av det synliga sidområdet. Ändra storlek på webbläsarfönstret för att fokusera det exakta området för skärmbilden.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Ta en skärmbild av hela sidan som en PNG-fil.",
+        "message": "Ta en skärmbild av hela sidan.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Spara ett bokmärke för den aktuella sidan som URL-fil, kompatibel med Windows® och Mac OS®",
+        "message": "Spara ett bokmärke för den här sidan som en fil",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Klipp urval",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Spara markerat innehåll inklusive bilder som en HTML-fil",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Ladda ner fil",
@@ -111,6 +99,14 @@
         "message": "Extrahera taggar automatiskt från sidans metadata till taggfältet.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Format för skärmbilder:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Kvalitet för skärmbilder (JPEG och WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Licens",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Handledning",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Ändringslogg",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Undermapp i Nedladdningar (valfritt)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Ange ett mappnamn, till exempel Klipp eller Klipp/Artiklar.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Fråga alltid var filen ska sparas",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox frågar alltid var kompletta sidor (PDF) ska sparas. Den här inställningen och undermappen gäller inte för dem.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "När du sparar från snabbmenyn",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Spara direkt",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Fråga efter titel och taggar först",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Alternativ som visas i menyn",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Spara",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Skärmbilder",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Taggar",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Snabbmeny (högerklick)",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "experimentell",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Inställningen kunde inte sparas. Försök igen.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Dina inställningar kunde inte läsas. Standardvärdena visas och används.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Förhandsgranskning",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "förenklad",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "hel",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "markering",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Öppna tilläggets inställningar",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Rensa alla taggar",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Stäng",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Sparar…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Sparad",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Det gick inte att läsa något innehåll från den här sidan.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Tillägget har inte åtkomst till den här webbplatsen.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Utan åtkomst till den här webbplatsen kan dess bilder inte tas med i filen.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Om du vill spara lokala filer aktiverar du ”Tillåt åtkomst till webbadresser i filen” på tilläggets informationssida.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Webbläsaren tillåter inte att tillägg läser den här sidan.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Sidan ändrades eller stängdes under tiden. Försök igen.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Fliken visar inte längre den här sidan. Så som den lästes kan den fortfarande sparas som HTML, Markdown eller bokmärke.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Det gick inte att avbilda sidan.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Det gick inte att konvertera sidan.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Det gick inte att läsa in bilden.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Länkar till lokala filer kan bara sparas från en lokal sida.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Det gick inte att skapa PDF-filen.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Det gick inte att spara filen.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Sidan är för stor för att sparas på det här sättet.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Tillåt åtkomst",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Spara sidan som HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Spara sidan som Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Spara komplett sida",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Skärmbild: synligt område",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Skärmbild: hela sidan",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Spara bokmärke",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Spara markeringen som HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Spara markeringen som Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Spara bilden",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Spara länken som bokmärke",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Redigera och spara…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Spara",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Avbryt",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "Det finns inget kvar att spara i det här fönstret. Välj alternativet i snabbmenyn igen.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Den här bilden kan inte visas här, men den kan sparas.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

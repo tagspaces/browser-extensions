@@ -15,10 +15,6 @@
         "message": "Editar el título del archivo",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Capturar contenido web",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Añadir etiquetas",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Tomar una captura de pantalla del área visible de la página como un archivo PNG. Redimensione el tamaño de la ventana del navegador para poder enfocar el área exacta para la captura.",
+        "message": "Tomar una captura de pantalla del área visible de la página. Redimensione la ventana del navegador para poder enfocar el área exacta para la captura.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Toma una captura de pantalla de toda la página como archivo PNG.",
+        "message": "Toma una captura de pantalla de toda la página.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Guardar el marcador de la pagina actual como un archivo URL, compatible con Windows® i Mac OS®",
+        "message": "Guardar un marcador de esta página como archivo",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Selección del portapapeles",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Guardar el contenido seleccionado incluyendo imágenes como un solo archivo HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Descargar archivo",
@@ -111,6 +99,14 @@
         "message": "Extraer automáticamente etiquetas de los metadatos de la página en el campo de etiquetas.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Formato de las capturas de pantalla:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Calidad de las capturas de pantalla (JPEG y WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Licencia",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Tutorial",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Registro de cambios",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Subcarpeta en Descargas (opcional)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Ingrese un nombre de carpeta, como Recortes o Recortes/Artículos.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Preguntar siempre dónde guardar",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox siempre pregunta dónde guardar las páginas completas (PDF). Esta opción y la subcarpeta no se aplican a ellas.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Al guardar desde el menú contextual",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Guardar inmediatamente",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Preguntar primero el título y las etiquetas",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Elementos que se muestran en el menú",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Guardado",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Capturas de pantalla",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Etiquetas",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Menú contextual",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "experimental",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "No se pudo guardar la opción. Vuelva a intentarlo.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "No se pudieron leer sus opciones. Se muestran y se usan las predeterminadas.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Vista previa",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "simplificada",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "completa",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "selección",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Abrir la configuración de la extensión",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Borrar todas las etiquetas",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Cerrar",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Guardando…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Guardado",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "No se pudo leer ningún contenido de esta página.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "La extensión no tiene acceso a este sitio web.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Sin acceso a este sitio web, sus imágenes no se pueden incluir en el archivo.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Para guardar archivos locales, active \"Permitir el acceso a las URL del archivo\" en la página de detalles de la extensión.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "El navegador no permite que las extensiones lean esta página.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "La página cambió o se cerró mientras tanto. Vuelva a intentarlo.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "La pestaña ya no muestra esta página. Tal como se leyó, aún se puede guardar como HTML, Markdown o marcador.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "No se pudo capturar la página.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "No se pudo convertir la página.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "No se pudo cargar la imagen.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Los vínculos a archivos locales solo se pueden guardar desde una página local.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "No se pudo crear el PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "No se pudo guardar el archivo.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "La página es demasiado grande para guardarla de esta forma.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Permitir acceso",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Guardar página como HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Guardar página como Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Guardar página completa",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Captura de pantalla: área visible",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Captura de pantalla: página entera",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Guardar marcador",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Guardar selección como HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Guardar selección como Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Guardar imagen",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Guardar vínculo como marcador",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Editar y guardar…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Guardar",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Cancelar",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "No queda nada por guardar en esta ventana. Vuelva a elegir el elemento en el menú contextual.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Esta imagen no se puede mostrar aquí, pero se puede guardar.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

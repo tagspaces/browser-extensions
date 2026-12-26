@@ -15,10 +15,6 @@
         "message": "Upraviť názov súboru",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Zachytiť obsah webu",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Pridať štítky",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Urobte snímku obrazovky viditeľnej oblasti stránky ako súbor PNG. Zmeňte veľkosť okna prehliadača, aby ste zaostrili na presné miesto pre snímku.",
+        "message": "Urobte snímku obrazovky viditeľnej oblasti stránky. Zmeňte veľkosť okna prehliadača, aby ste zaostrili na presné miesto pre snímku.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Vytvorí snímku celej stránky ako súbor PNG.",
+        "message": "Vytvorí snímku celej stránky.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Uložiť záložku aktuálnej stránky ako súbor URL, kompatibilný s Windows® a Mac OS®",
+        "message": "Uložiť záložku na túto stránku ako súbor",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Vystrihnúť výber",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Uložiť vybraný obsah vrátane obrázkov ako jeden súbor HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Stiahnuť súbor",
@@ -111,6 +99,14 @@
         "message": "Automaticky extrahovať štítky z metadát stránky do poľa štítkov.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Formát snímok obrazovky:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Kvalita snímok obrazovky (JPEG a WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Licencia",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Návod",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Zoznam zmien",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Podpriečinok v priečinku Stiahnuté (voliteľné)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Zadajte názov priečinka, napríklad Výstrižky alebo Výstrižky/Články.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Vždy sa spýtať, kam uložiť",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox sa vždy pýta, kam uložiť celé stránky (PDF). Toto nastavenie ani podpriečinok sa na ne nevzťahujú.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Pri ukladaní z kontextovej ponuky",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Uložiť okamžite",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Najprv sa spýtať na názov a štítky",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Položky zobrazené v ponuke",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Ukladanie",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Snímky obrazovky",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Štítky",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Kontextová ponuka",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "experimentálne",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Nastavenie sa nepodarilo uložiť. Skúste to znova.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Vaše nastavenia sa nepodarilo načítať. Zobrazujú a používajú sa predvolené hodnoty.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Ukážka",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "zjednodušené",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "celé",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "výber",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Otvoriť nastavenia rozšírenia",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Vymazať všetky štítky",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Zavrieť",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Ukladá sa…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Uložené",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Z tejto stránky sa nepodarilo načítať žiadny obsah.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Rozšírenie nemá prístup k tomuto webu.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Bez prístupu k tomuto webu nemožno do súboru zahrnúť jeho obrázky.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Ak chcete ukladať miestne súbory, zapnite na stránke s podrobnosťami o rozšírení možnosť „Povoliť prístup k odkazom na miestne súbory“.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Prehliadač nedovoľuje rozšíreniam čítať túto stránku.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Stránka sa medzitým zmenila alebo bola zavretá. Skúste to znova.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Karta už túto stránku nezobrazuje. V načítanej podobe ju možno stále uložiť ako HTML, Markdown alebo záložku.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Stránku sa nepodarilo zachytiť.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Stránku sa nepodarilo previesť.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Obrázok sa nepodarilo načítať.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Odkazy na miestne súbory možno ukladať iba z miestnej stránky.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Súbor PDF sa nepodarilo vytvoriť.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Súbor sa nepodarilo uložiť.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Stránka je príliš veľká na to, aby sa dala takto uložiť.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Povoliť prístup",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Uložiť stránku ako HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Uložiť stránku ako Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Uložiť celú stránku",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Snímka obrazovky: viditeľná oblasť",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Snímka obrazovky: celá stránka",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Uložiť záložku",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Uložiť výber ako HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Uložiť výber ako Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Uložiť obrázok",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Uložiť odkaz ako záložku",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Upraviť a uložiť…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Uložiť",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Zrušiť",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "V tomto okne už nie je čo uložiť. Vyberte položku v kontextovej ponuke znova.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Tento obrázok sa tu nedá zobraziť, ale dá sa uložiť.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

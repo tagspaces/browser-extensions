@@ -15,10 +15,6 @@
         "message": "Bestandstitel bewerken",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Web Content vangen",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Tags toevoegen",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Maak een schermafbeelding van het zichtbare paginagebied als PNG-bestand. Verklein het browservenster om het exacte gebied voor de schermafbeelding te focussen.",
+        "message": "Maak een schermafbeelding van het zichtbare paginagebied. Pas de grootte van het browservenster aan om het exacte gebied voor de schermafbeelding te kiezen.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Maakt een schermafbeelding van de volledige pagina als PNG-bestand.",
+        "message": "Maakt een schermafbeelding van de volledige pagina.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Sla een bladwijzer van de huidige pagina op als URL-bestand, compatibel met Windows® en Mac OS®",
+        "message": "Sla een bladwijzer voor deze pagina op als bestand",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Selectie knippen",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Sla de geselecteerde inhoud inclusief afbeeldingen op als één HTML-bestand",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Bestand downloaden",
@@ -111,6 +99,14 @@
         "message": "Tags automatisch extraheren uit paginametadata naar het tagveld.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Indeling van schermafbeeldingen:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Kwaliteit van schermafbeeldingen (JPEG en WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Licentie",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Handleiding",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Wijzigingenlogboek",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Submap in Downloads (optioneel)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Voer een mapnaam in, zoals Knipsels of Knipsels/Artikelen.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Altijd vragen waar moet worden opgeslagen",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox vraagt altijd waar volledige pagina's (PDF) moeten worden opgeslagen. Deze instelling en de submap gelden daar niet voor.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Bij opslaan vanuit het contextmenu",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Direct opslaan",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Eerst om titel en tags vragen",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Items in het menu",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Opslaan",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Schermafbeeldingen",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Tags",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Contextmenu (rechtermuisknop)",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "experimenteel",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "De instelling kan niet worden opgeslagen. Probeer het opnieuw.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Uw instellingen kunnen niet worden gelezen. De standaardwaarden worden getoond en gebruikt.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Voorbeeld",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "eenvoudig",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "volledig",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "selectie",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Instellingen van de extensie openen",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Alle tags wissen",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Sluiten",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Opslaan…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Opgeslagen",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Er kan geen inhoud van deze pagina worden gelezen.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "De extensie heeft geen toegang tot deze website.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Zonder toegang tot deze website kunnen de afbeeldingen ervan niet in het bestand worden opgenomen.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Als u lokale bestanden wilt opslaan, schakelt u “Toegang tot bestand-URL's toestaan” in op de detailpagina van de extensie.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "De browser staat niet toe dat extensies deze pagina lezen.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "De pagina is intussen gewijzigd of gesloten. Probeer het opnieuw.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Het tabblad toont deze pagina niet meer. Zoals de pagina is gelezen, kan ze nog steeds worden opgeslagen als HTML, Markdown of bladwijzer.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "De pagina kan niet worden vastgelegd.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "De pagina kan niet worden geconverteerd.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "De afbeelding kan niet worden geladen.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Links naar lokale bestanden kunnen alleen vanaf een lokale pagina worden opgeslagen.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "De pdf kan niet worden gemaakt.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Het bestand kan niet worden opgeslagen.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "De pagina is te groot om op deze manier op te slaan.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Toegang toestaan",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Pagina opslaan als HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Pagina opslaan als Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Volledige pagina opslaan",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Schermafbeelding: zichtbaar gebied",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Schermafbeelding: volledige pagina",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Bladwijzer opslaan",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Selectie opslaan als HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Selectie opslaan als Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Afbeelding opslaan",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Link opslaan als bladwijzer",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Bewerken en opslaan…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Opslaan",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Annuleren",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "In dit venster valt niets meer op te slaan. Kies het item opnieuw in het contextmenu.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Deze afbeelding kan hier niet worden getoond, maar wel worden opgeslagen.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

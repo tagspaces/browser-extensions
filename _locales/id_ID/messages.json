@@ -15,10 +15,6 @@
         "message": "Edit judul file",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Ambil Konten Web",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Tambah tag",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Ambil tangkapan layar area halaman yang terlihat sebagai file PNG. Ubah ukuran jendela browser untuk memfokuskan area yang tepat untuk tangkapan layar.",
+        "message": "Ambil tangkapan layar area halaman yang terlihat. Ubah ukuran jendela browser untuk memfokuskan area yang tepat untuk tangkapan layar.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Mengambil tangkapan layar seluruh halaman sebagai file PNG.",
+        "message": "Mengambil tangkapan layar seluruh halaman.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Simpan bookmark halaman saat ini sebagai file URL, kompatibel dengan Windows® dan Mac OS®",
+        "message": "Simpan bookmark halaman ini sebagai file",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Potong Pilihan",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Simpan konten yang dipilih termasuk gambar sebagai satu file HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Unduh File",
@@ -111,6 +99,14 @@
         "message": "Ekstrak tag secara otomatis dari metadata halaman ke kolom tag.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Format tangkapan layar:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Kualitas tangkapan layar (JPEG dan WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Lisensi",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Tutorial",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Log perubahan",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Subfolder di Download (opsional)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Masukkan nama folder, misalnya Klip atau Klip/Artikel.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Selalu tanyakan lokasi penyimpanan",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox selalu menanyakan lokasi penyimpanan halaman lengkap (PDF). Setelan ini dan subfolder tidak berlaku untuk halaman tersebut.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Saat menyimpan dari menu klik kanan",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Langsung simpan",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Tanyakan judul dan tag terlebih dahulu",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Item yang ditampilkan di menu",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Penyimpanan",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Tangkapan layar",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Tag",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Menu klik kanan",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "eksperimental",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Setelan tidak dapat disimpan. Coba lagi.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Setelan Anda tidak dapat dibaca. Setelan default ditampilkan dan digunakan.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Pratinjau",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "sederhana",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "lengkap",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "pilihan",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Buka setelan ekstensi",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Hapus semua tag",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Tutup",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Menyimpan…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Tersimpan",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Tidak ada konten yang dapat dibaca dari halaman ini.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Ekstensi tidak memiliki akses ke situs web ini.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Tanpa akses ke situs web ini, gambarnya tidak dapat disertakan dalam file.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Untuk menyimpan file lokal, aktifkan \"Izinkan akses ke URL file\" di halaman detail ekstensi.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Browser tidak mengizinkan ekstensi membaca halaman ini.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Halaman berubah atau ditutup sebelum selesai. Coba lagi.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Tab ini tidak lagi menampilkan halaman tersebut. Isi yang sudah dibaca masih dapat disimpan sebagai HTML, Markdown, atau bookmark.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Halaman tidak dapat diambil.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Halaman tidak dapat dikonversi.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Gambar tidak dapat dimuat.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Tautan ke file lokal hanya dapat disimpan dari halaman lokal.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "PDF tidak dapat dibuat.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "File tidak dapat disimpan.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Halaman terlalu besar untuk disimpan dengan cara ini.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Izinkan akses",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Simpan halaman sebagai HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Simpan halaman sebagai Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Simpan halaman lengkap",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Tangkapan layar: area yang terlihat",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Tangkapan layar: halaman penuh",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Simpan bookmark",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Simpan pilihan sebagai HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Simpan pilihan sebagai Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Simpan gambar",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Simpan tautan sebagai bookmark",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Edit dan simpan…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Simpan",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Batal",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "Tidak ada lagi yang dapat disimpan di jendela ini. Pilih kembali item tersebut di menu klik kanan.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Gambar ini tidak dapat ditampilkan di sini, tetapi dapat disimpan.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

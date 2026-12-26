@@ -15,10 +15,6 @@
         "message": "Chỉnh sửa tiêu đề tệp",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Thu Thập Nội Dung Web",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Thêm thẻ",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Chụp màn hình khu vực trang hiển thị dưới dạng tệp PNG. Thay đổi kích thước cửa sổ trình duyệt để tập trung vào khu vực chính xác cho ảnh chụp màn hình.",
+        "message": "Chụp màn hình khu vực đang hiển thị của trang. Thay đổi kích thước cửa sổ trình duyệt để tập trung vào khu vực chính xác cho ảnh chụp màn hình.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Chụp ảnh màn hình toàn bộ trang dưới dạng tệp PNG.",
+        "message": "Chụp ảnh màn hình toàn bộ trang.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Lưu dấu trang của trang hiện tại dưới dạng tệp URL, tương thích với Windows® và Mac OS®",
+        "message": "Lưu dấu trang của trang này dưới dạng tệp",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Cắt vùng chọn",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Lưu nội dung đã chọn bao gồm hình ảnh dưới dạng một tệp HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Tải tệp xuống",
@@ -111,6 +99,14 @@
         "message": "Tự động trích xuất thẻ từ siêu dữ liệu trang vào trường thẻ.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Định dạng ảnh chụp màn hình:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Chất lượng ảnh chụp màn hình (JPEG và WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Giấy phép",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Hướng dẫn",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Nhật ký thay đổi",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Thư mục con trong thư mục Tải xuống (không bắt buộc)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Nhập tên thư mục, chẳng hạn như Clip hoặc Clip/Bài viết.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Luôn hỏi vị trí lưu",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox luôn hỏi vị trí lưu trang hoàn chỉnh (PDF). Cài đặt này và thư mục con không áp dụng cho các trang đó.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "Khi lưu từ menu chuột phải",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Lưu ngay",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Hỏi tiêu đề và thẻ trước",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Các mục hiển thị trong menu",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Lưu",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Ảnh chụp màn hình",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Thẻ",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Menu chuột phải",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "thử nghiệm",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Không thể lưu cài đặt. Vui lòng thử lại.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Không thể đọc cài đặt của bạn. Các giá trị mặc định đang được hiển thị và sử dụng.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Xem trước",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "đơn giản",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "đầy đủ",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "vùng chọn",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Mở cài đặt tiện ích",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Xóa tất cả thẻ",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Đóng",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Đang lưu…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Đã lưu",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "Không thể đọc nội dung nào từ trang này.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Tiện ích không có quyền truy cập vào trang web này.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Nếu không có quyền truy cập vào trang web này, hình ảnh của trang không thể được đưa vào tệp.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Để lưu tệp trên máy, hãy bật \"Cho phép truy cập vào các URL của tệp\" trong trang chi tiết của tiện ích.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Trình duyệt không cho phép tiện ích đọc trang này.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Trang đã thay đổi hoặc đã bị đóng trong lúc đó. Vui lòng thử lại.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Thẻ trình duyệt không còn hiển thị trang này nữa. Nội dung đã đọc vẫn có thể được lưu dưới dạng HTML, Markdown hoặc dấu trang.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Không thể chụp trang.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Không thể chuyển đổi trang.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Không thể tải hình ảnh.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Chỉ có thể lưu liên kết đến tệp trên máy từ một trang trên máy.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "Không thể tạo tệp PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Không thể lưu tệp.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Trang quá lớn nên không thể lưu theo cách này.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Cho phép truy cập",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Lưu trang dưới dạng HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Lưu trang dưới dạng Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Lưu trang hoàn chỉnh",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Chụp màn hình: khu vực đang hiển thị",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Chụp màn hình: toàn bộ trang",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Lưu dấu trang",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Lưu vùng chọn dưới dạng HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Lưu vùng chọn dưới dạng Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Lưu hình ảnh",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Lưu liên kết dưới dạng dấu trang",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Chỉnh sửa và lưu…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Lưu",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Hủy",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "Không còn gì để lưu trong cửa sổ này. Vui lòng chọn lại mục đó trong menu chuột phải.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Không thể hiển thị hình ảnh này ở đây, nhưng có thể lưu được.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

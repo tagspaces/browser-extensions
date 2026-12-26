@@ -15,10 +15,6 @@
         "message": "Edita el títol del fitxer",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Captura contingut web",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Afegir etiquetes",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Feu una captura de pantalla de l'àrea visible de la pàgina com a fitxer PNG. Canvieu la mida de la finestra del navegador per centrar-vos en l'àrea exacta per a la captura.",
+        "message": "Feu una captura de pantalla de l'àrea visible de la pàgina. Canvieu la mida de la finestra del navegador per centrar-vos en l'àrea exacta per a la captura.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Fa una captura de pantalla de tota la pàgina com a fitxer PNG.",
+        "message": "Fa una captura de pantalla de tota la pàgina.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Desa un marcador de la pàgina actual com a fitxer URL, compatible amb Windows® i Mac OS®",
+        "message": "Desa un marcador d'aquesta pàgina com a fitxer",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Retalla la selecció",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Desa el contingut seleccionat incloent imatges com un fitxer HTML",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Descarrega el fitxer",
@@ -111,6 +99,14 @@
         "message": "Extreu automàticament les etiquetes de les metadades de la pàgina al camp d'etiquetes.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Format de les captures de pantalla:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Qualitat de les captures de pantalla (JPEG i WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Llicència",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Tutorial",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Registre de canvis",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Subcarpeta de Baixades (opcional)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Introduïu un nom de carpeta, com ara Retalls o Retalls/Articles.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Demana sempre on s'ha de desar",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "El Firefox sempre demana on s'han de desar les pàgines completes (PDF). Aquesta opció i la subcarpeta no s'hi apliquen.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "En desar des del menú contextual",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Desa immediatament",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Demana primer el títol i les etiquetes",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Elements que es mostren al menú",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Desament",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Captures de pantalla",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Etiquetes",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Menú contextual",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "experimental",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "No s'ha pogut desar l'opció. Torneu-ho a provar.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "No s'han pogut llegir les vostres opcions. Es mostren i s'utilitzen les predeterminades.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Previsualització",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "simplificada",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "completa",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "selecció",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Obre la configuració de l'extensió",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Esborra totes les etiquetes",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Tanca",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "S'està desant…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Desat",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "No s'ha pogut llegir cap contingut d'aquesta pàgina.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "L'extensió no té accés a aquest lloc web.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Sense accés a aquest lloc web, les seves imatges no es poden incloure al fitxer.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "Per desar fitxers locals, activeu «Permet l'accés als URL de fitxer» a la pàgina de detalls de l'extensió.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "El navegador no permet que les extensions llegeixin aquesta pàgina.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Mentrestant, la pàgina ha canviat o s'ha tancat. Torneu-ho a provar.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "La pestanya ja no mostra aquesta pàgina. Encara es pot desar com a HTML, Markdown o marcador, tal com es va llegir.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "No s'ha pogut capturar la pàgina.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "No s'ha pogut convertir la pàgina.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "No s'ha pogut carregar la imatge.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Els enllaços a fitxers locals només es poden desar des d'una pàgina local.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "No s'ha pogut crear el PDF.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "No s'ha pogut desar el fitxer.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "La pàgina és massa gran per desar-la d'aquesta manera.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Permet l'accés",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Desa la pàgina com a HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Desa la pàgina com a Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Desa la pàgina completa",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Captura de pantalla: àrea visible",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Captura de pantalla: pàgina sencera",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Desa un marcador",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Desa la selecció com a HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Desa la selecció com a Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Desa la imatge",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Desa l'enllaç com a marcador",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Edita i desa…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Desa",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Cancel·la",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "No queda res per desar en aquesta finestra. Torneu a triar l'element al menú contextual.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Aquesta imatge no es pot mostrar aquí, però es pot desar.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

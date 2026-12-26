@@ -15,10 +15,6 @@
         "message": "Редактиране на заглавието на файла",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "Заснемете уеб съдържанието",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "Добави етикети",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Направете снимка на видимата част от страницата като PNG файл. Преоразмерете прозореца на браузъра, за да фокусирате точната зона за снимката.",
+        "message": "Направете снимка на видимата част от страницата. Преоразмерете прозореца на браузъра, за да фокусирате точната зона за снимката.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Прави снимка на екрана на цялата страница като PNG файл.",
+        "message": "Прави снимка на екрана на цялата страница.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Запазете отметка на текущата страница като URL файл, съвместим с Windows® и Mac OS®",
+        "message": "Запазете отметка към тази страница като файл",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "Запази избраното",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "Запазете избраното съдържание с изображенията като един HTML файл",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "Свали файла",
@@ -111,6 +99,14 @@
         "message": "Автоматично извличане на етикети от метаданните на страницата в полето за етикети.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "Формат на екранните снимки:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "Качество на екранните снимки (JPEG и WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "Лиценз",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "Ръководство",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "Списък с промените",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "Подпапка в „Изтегляния“ (по избор)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "Въведете име на папка, например Изрезки или Изрезки/Статии.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "Винаги да се пита къде да се запази",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox винаги пита къде да запази целите страници (PDF). Тази настройка и подпапката не важат за тях.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "При запазване от контекстното меню",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "Незабавно запазване",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "Първо да се пита за заглавие и етикети",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "Елементи, показвани в менюто",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "Запазване",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "Екранни снимки",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "Етикети",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "Контекстно меню",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "експериментално",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "Настройката не можа да бъде запазена. Моля, опитайте отново.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "Настройките Ви не можаха да бъдат прочетени. Показват се и се използват стандартните.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "Преглед",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "опростено",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "цяло",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "избрано",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "Отваряне на настройките на разширението",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "Изчистване на всички етикети",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "Затваряне",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "Запазва се…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "Запазено",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "От тази страница не можа да бъде прочетено съдържание.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "Разширението няма достъп до този уебсайт.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "Без достъп до този уебсайт изображенията му не могат да бъдат включени във файла.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "За да запазвате локални файлове, включете „Да се разреши достъп до URL адресите на файловете“ в страницата с подробности за разширението.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "Браузърът не позволява на разширенията да четат тази страница.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "Междувременно страницата се промени или беше затворена. Моля, опитайте отново.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "Разделът вече не показва тази страница. Прочетеното съдържание все още може да се запази като HTML, Markdown или отметка.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "Страницата не можа да бъде заснета.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "Страницата не можа да бъде преобразувана.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "Изображението не можа да бъде заредено.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "Връзки към локални файлове могат да се запазват само от локална страница.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "PDF файлът не можа да бъде създаден.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "Файлът не можа да бъде запазен.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "Страницата е твърде голяма, за да се запази по този начин.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "Разреши достъп",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "Запази страницата като HTML",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "Запази страницата като Markdown",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "Запази цялата страница",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "Екранна снимка: видимата част",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "Екранна снимка: цялата страница",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "Запази отметка",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "Запази избраното като HTML",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "Запази избраното като Markdown",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "Запази изображението",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "Запази връзката като отметка",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "Редактирай и запази…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "Запази",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "Отказ",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "В този прозорец не остана нищо за запазване. Моля, изберете отново елемента от контекстното меню.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "Това изображение не може да се покаже тук, но може да бъде запазено.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

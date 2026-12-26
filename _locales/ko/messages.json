@@ -15,10 +15,6 @@
         "message": "제목 편집",
         "description": "Title of label."
     },
-    "appLauncherLabel": {
-        "message": "웹페이지 캡처",
-        "description": "Title of label."
-    },
     "addTagLabel": {
         "message": "태그 추가",
         "description": "Title of label."
@@ -32,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "현재 페이지의 보이는 화면을 png 파일 포맷으로 저장합니다. 정확한 영역을 지정하려면 브라우저 창 크기를 조절하세요.",
+        "message": "현재 페이지의 보이는 화면을 스크린샷으로 저장합니다. 정확한 영역을 지정하려면 브라우저 창 크기를 조절하세요.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "전체 페이지를 PNG 파일로 캡처합니다.",
+        "message": "전체 페이지를 스크린샷으로 저장합니다.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -64,16 +60,8 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "현재 페이지의 북마크를 URL 파일로 저장하여 Windows® 및 Mac OS®와 호환됩니다.",
+        "message": "이 페이지의 북마크를 파일로 저장합니다",
         "description": "Title of bookmark button"
-    },
-    "saveAsSelectionLabel": {
-        "message": "선택 영역 수집",
-        "description": "Label of save selection button"
-    },
-    "saveSelectionAsHtmlTitle": {
-        "message": "선택한 부분 한 개의 HTML 파일로 저장 - 이미지 포함",
-        "description": "Title of save selection button"
     },
     "downloadLabel": {
         "message": "파일 다운로드",
@@ -111,6 +99,14 @@
         "message": "페이지 메타데이터에서 태그를 자동 추출하여 태그 필드에 추가합니다.",
         "description": "Label for the auto-tagging option"
     },
+    "optionsScreenshotFormat": {
+        "message": "스크린샷 형식:",
+        "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
+    },
+    "optionsScreenshotQuality": {
+        "message": "스크린샷 품질(JPEG 및 WebP):",
+        "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
+    },
     "optionsLicenseLink": {
         "message": "라이선스",
         "description": "Label for the license link"
@@ -122,5 +118,229 @@
     "optionsTutorialLink": {
         "message": "튜토리얼",
         "description": "Label for the tutorial link"
+    },
+    "optionsChangelogLink": {
+        "message": "변경 내역",
+        "description": "Label for the changelog link"
+    },
+    "optionsSubfolder": {
+        "message": "다운로드 폴더의 하위 폴더(선택사항)",
+        "description": "Label for the text field with the folder inside Downloads where files are saved"
+    },
+    "optionsSubfolderInvalid": {
+        "message": "'클립' 또는 '클립/기사'와 같은 폴더 이름을 입력하세요.",
+        "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
+    },
+    "optionsAlwaysAsk": {
+        "message": "항상 저장 위치 확인",
+        "description": "Label for the option to show the Save As window every time"
+    },
+    "optionsPdfNote": {
+        "message": "Firefox는 전체 페이지(PDF)를 저장할 때 항상 저장 위치를 묻습니다. 이 설정과 하위 폴더는 적용되지 않습니다.",
+        "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
+    },
+    "optionsMenuWhenSaving": {
+        "message": "마우스 오른쪽 버튼 메뉴에서 저장할 때",
+        "description": "Label for the choice of what happens after picking a right-click menu item"
+    },
+    "optionsMenuImmediately": {
+        "message": "바로 저장",
+        "description": "Choice for what happens after picking a right-click menu item: the file is saved at once"
+    },
+    "optionsMenuAskFirst": {
+        "message": "먼저 제목과 태그 입력",
+        "description": "Choice for what happens after picking a right-click menu item: a window for title and tags opens before the file is saved"
+    },
+    "optionsMenuItems": {
+        "message": "메뉴에 표시할 항목",
+        "description": "Label for the list of right-click menu items that can be shown or hidden"
+    },
+    "optionsSectionSaving": {
+        "message": "저장",
+        "description": "Heading of a group of settings: how pages are saved"
+    },
+    "optionsSectionScreenshots": {
+        "message": "스크린샷",
+        "description": "Heading of a group of settings: format and quality of screenshots"
+    },
+    "optionsSectionTags": {
+        "message": "태그",
+        "description": "Heading of a group of settings: where tags come from"
+    },
+    "optionsSectionMenu": {
+        "message": "마우스 오른쪽 버튼 메뉴",
+        "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
+    },
+    "optionsExperimental": {
+        "message": "실험용",
+        "description": "Marks a setting that is still being tried out. Shown behind its label"
+    },
+    "optionsSaveFailed": {
+        "message": "설정을 저장할 수 없습니다. 다시 시도해 주세요.",
+        "description": "Shown below a setting when the browser could not store the change"
+    },
+    "optionsLoadFailed": {
+        "message": "설정을 읽을 수 없습니다. 기본 설정을 표시하고 사용합니다.",
+        "description": "Shown above the settings when the browser could not read them"
+    },
+    "previewLabel": {
+        "message": "미리보기",
+        "description": "Heading of the preview of the page in the popup"
+    },
+    "modeSimplified": {
+        "message": "간단히",
+        "description": "Button above the preview: only the main article of the page"
+    },
+    "modeFull": {
+        "message": "전체",
+        "description": "Button above the preview: the whole page"
+    },
+    "modeMarkdown": {
+        "message": "markdown",
+        "description": "Button above the preview: the content converted to the Markdown format"
+    },
+    "modeSelection": {
+        "message": "선택 영역",
+        "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
+    },
+    "openSettingsTitle": {
+        "message": "확장 프로그램 설정 열기",
+        "description": "Tooltip of the button with the gear"
+    },
+    "clearTagsTitle": {
+        "message": "모든 태그 지우기",
+        "description": "Tooltip of the button that empties the tags field"
+    },
+    "closeTitle": {
+        "message": "닫기",
+        "description": "Tooltip of the button that closes the popup"
+    },
+    "savingLabel": {
+        "message": "저장 중…",
+        "description": "Shown while a file is being saved"
+    },
+    "savedLabel": {
+        "message": "저장됨",
+        "description": "Shown after saving, in front of the name of the file"
+    },
+    "noContentExtracted": {
+        "message": "이 페이지에서 콘텐츠를 읽을 수 없습니다.",
+        "description": "Shown in place of the preview"
+    },
+    "errorNoAccess": {
+        "message": "확장 프로그램에 이 웹사이트에 대한 액세스 권한이 없습니다.",
+        "description": "Reason why a page could not be read or saved"
+    },
+    "noticeImagesNoAccess": {
+        "message": "이 웹사이트에 대한 액세스 권한이 없으면 이미지를 파일에 포함할 수 없습니다.",
+        "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
+    },
+    "errorFileAccess": {
+        "message": "로컬 파일을 저장하려면 확장 프로그램 세부정보 페이지에서 '파일 URL에 대한 액세스 허용'을 켜세요.",
+        "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
+    },
+    "errorRestrictedPage": {
+        "message": "브라우저에서 확장 프로그램이 이 페이지를 읽는 것을 허용하지 않습니다.",
+        "description": "Reason why a page could not be read or saved, for example in the extension store"
+    },
+    "errorTabChanged": {
+        "message": "그사이 페이지가 변경되었거나 닫혔습니다. 다시 시도해 주세요.",
+        "description": "Reason why saving failed"
+    },
+    "errorTabWentOn": {
+        "message": "탭에 더 이상 이 페이지가 표시되지 않습니다. 이미 읽은 내용은 HTML, Markdown 또는 북마크로 계속 저장할 수 있습니다.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
+    "errorCaptureFailed": {
+        "message": "페이지를 캡처할 수 없습니다.",
+        "description": "Reason why a screenshot or a complete page could not be saved"
+    },
+    "errorConvertFailed": {
+        "message": "페이지를 변환할 수 없습니다.",
+        "description": "Reason why saving failed"
+    },
+    "errorImageFailed": {
+        "message": "이미지를 불러올 수 없습니다.",
+        "description": "Reason why saving an image failed"
+    },
+    "errorLocalLink": {
+        "message": "로컬 파일 링크는 로컬 페이지에서만 저장할 수 있습니다.",
+        "description": "Reason why a link on a website could not be saved as a bookmark. A local page is a file on the user's computer that is open in the browser"
+    },
+    "errorPdfFailed": {
+        "message": "PDF를 만들 수 없습니다.",
+        "description": "Reason why saving a page as PDF failed"
+    },
+    "errorSaveFailed": {
+        "message": "파일을 저장할 수 없습니다.",
+        "description": "Reason why saving failed"
+    },
+    "errorTooLarge": {
+        "message": "페이지가 너무 커서 이 방식으로 저장할 수 없습니다.",
+        "description": "Reason why saving failed"
+    },
+    "grantAccessLabel": {
+        "message": "액세스 허용",
+        "description": "Button that asks the browser to give the extension access to websites"
+    },
+    "menuPageHtml": {
+        "message": "페이지를 HTML로 저장",
+        "description": "Item in the right-click menu of a page. Keep it short"
+    },
+    "menuPageMarkdown": {
+        "message": "페이지를 Markdown으로 저장",
+        "description": "Item in the right-click menu of a page. Markdown is the name of a format"
+    },
+    "menuPageComplete": {
+        "message": "전체 페이지 저장",
+        "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
+    },
+    "menuScreenshot": {
+        "message": "스크린샷: 보이는 영역",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuFullScreenshot": {
+        "message": "스크린샷: 전체 페이지",
+        "description": "Item in the right-click menu of a page"
+    },
+    "menuBookmark": {
+        "message": "북마크 저장",
+        "description": "Item in the right-click menu of a page: saves its address as a file"
+    },
+    "menuSelectionHtml": {
+        "message": "선택 영역을 HTML로 저장",
+        "description": "Item in the right-click menu of selected text"
+    },
+    "menuSelectionMarkdown": {
+        "message": "선택 영역을 Markdown으로 저장",
+        "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
+    },
+    "menuImage": {
+        "message": "이미지 저장",
+        "description": "Item in the right-click menu of an image"
+    },
+    "menuLink": {
+        "message": "링크를 북마크로 저장",
+        "description": "Item in the right-click menu of a link: saves its address as a file"
+    },
+    "menuEdit": {
+        "message": "편집 후 저장…",
+        "description": "Item in the right-click menu of a page or a selection: opens a window where title and tags can be changed before saving. Keep it short"
+    },
+    "saveLabel": {
+        "message": "저장",
+        "description": "Button that saves the file under the title and with the tags shown above it"
+    },
+    "cancelLabel": {
+        "message": "취소",
+        "description": "Button that closes the window without saving"
+    },
+    "nothingToSave": {
+        "message": "이 창에는 더 이상 저장할 항목이 없습니다. 마우스 오른쪽 버튼 메뉴에서 항목을 다시 선택하세요.",
+        "description": "Shown in the window for title and tags when it was opened or loaded a second time"
+    },
+    "noImagePreview": {
+        "message": "이 이미지는 여기에 표시할 수 없지만 저장할 수는 있습니다.",
+        "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }
