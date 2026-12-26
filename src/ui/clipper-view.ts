@@ -29,6 +29,7 @@ import { detailOf, REASONS, reasonOf, withCauses } from '../shared/reasons';
 import { loadSettings } from '../shared/settings';
 import {
   ClipError,
+  OwnError,
   type CapturedFile,
   type CapturedPage,
   type ClipAction,
@@ -375,7 +376,7 @@ async function send(
     }
   }
   const result = await answer;
-  if (!result) throw new Error('No answer');
+  if (!result) throw new OwnError('No answer');
   return result as JobResult;
 }
 

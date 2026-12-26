@@ -17,7 +17,7 @@
  */
 
 import { t } from './i18n';
-import type { ClipErrorCode, Failure } from './types';
+import { OwnError, type ClipErrorCode, type Failure } from './types';
 
 /** Why something could not be saved, in the user's language. */
 export const REASONS: Record<ClipErrorCode, () => string> = {
@@ -47,6 +47,7 @@ const LONGEST = 150;
 
 /** What an error of the browser says, as one short line without addresses and paths. */
 export function detailOf(error: unknown): string | undefined {
+  if (error instanceof OwnError) return undefined;
   const message = String((error as Error | undefined)?.message ?? '')
     .replace(/[\s\p{Cc}]+/gu, ' ')
     // A path can have spaces, so nobody knows where it ends.

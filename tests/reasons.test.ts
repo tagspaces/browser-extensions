@@ -19,6 +19,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { detailOf, reasonOf } from '../src/shared/reasons';
+import { OwnError } from '../src/shared/types';
 
 beforeEach(() => {
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(((name: string) => name) as never);
@@ -47,7 +48,7 @@ describe('what the browser says', () => {
     expect(detailOf(new Error(message))).toBe(detail);
   });
 
-  it.each([new Error(''), undefined, null, {}])('may be nothing: %j', (error) => {
+  it.each([new Error(''), undefined, null, {}, new OwnError('Ours')])('may be nothing: %j', (error) => {
     expect(detailOf(error)).toBeUndefined();
   });
 });

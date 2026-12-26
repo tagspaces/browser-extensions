@@ -19,7 +19,7 @@
 
 import { browser } from 'wxt/browser';
 import { isOwnMessage } from '../shared/messages';
-import { ClipError, type ClipErrorCode } from '../shared/types';
+import { ClipError, OwnError, type ClipErrorCode } from '../shared/types';
 import type { Workspace } from './workspace';
 
 // Chrome limits a message to 64 MiB. In the worst case a character takes 3 bytes.
@@ -88,7 +88,7 @@ export function connectWorkspace(ensureOpen: () => Promise<void>): Workspace {
       if (!error) return value;
       throw error.code
         ? new ClipError(error.code, new Error(error.message))
-        : new Error(error.message);
+        : new OwnError(error.message);
     };
   const methods = Object.keys(METHODS).map((method) => [method, caller(method)]);
   return Object.fromEntries(methods) as Workspace;
@@ -146,7 +146,7 @@ async function sendCall(call: string, pieces: string[]): Promise<string> {
 
 async function sendOrThrow(message: WorkspaceMessage): Promise<PieceAnswer> {
   const answer = (await send(message)) as PieceAnswer | null | undefined;
-  if (!answer) throw new Error('The workspace did not answer');
+  if (!answer) throw new OwnError('The workspace did not answer');
   return answer;
 }
 

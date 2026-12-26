@@ -454,12 +454,25 @@ describe('a press', () => {
     await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
   });
 
+  it.each([
+    ['does not answer', undefined],
+    ['fails', { text: JSON.stringify({ error: { message: 'The workspace holds nothing with the ID 1' } }) }],
+  ])('has none of our own words in its reason if the workspace %s', async (_what, answer) => {
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: 'x'.repeat(8_000_001) });
+    mount();
+    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+    vi.mocked(browser.runtime.sendMessage).mockResolvedValue(answer as never);
+    find('saveWholePageAsHtml').click();
+    await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
+  });
+
   it('that nobody answers is an error, and the next one works', async () => {
     mount();
     vi.mocked(browser.runtime.sendMessage).mockResolvedValueOnce(undefined as never);
     find('saveAsBookmark').click();
-    const reason = 'errorSaveFailed (No answer)';
-    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
+    // The browser has said nothing about it.
+    await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('No answer'), expect.any(Error));
     find('saveAsBookmark').click();
     await vi.waitFor(() => expect(find('status').textContent).toBe('savedLabel a.html'));
   });

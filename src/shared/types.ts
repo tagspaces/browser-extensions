@@ -79,7 +79,10 @@ export type ClipErrorCode =
   | 'subfolderFailed'
   | 'tooLarge';
 
-export class ClipError extends Error {
+/** What only this program says, and not the browser. That is for the console. */
+export class OwnError extends Error {}
+
+export class ClipError extends OwnError {
   constructor(
     readonly code: ClipErrorCode,
     cause?: unknown,
