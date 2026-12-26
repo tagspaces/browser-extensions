@@ -191,6 +191,47 @@ describe('text next to a drawing that is not in the article', () => {
     expect(parse(result).querySelectorAll('img')).toHaveLength(1);
   });
 
+  it('is added for a single paragraph only next to a drawing', async () => {
+    const one = (inside: string) => simplify(columns(`${p('I1')}${inside}`, ps('A', 20)));
+    expect(order(await one(figure())).slice(0, 3)).toEqual(['I1', 'chart', 'A1']);
+    expect(await one('<figure><img src="i.png"></figure>')).not.toContain('I1');
+  });
+
+  // Readability's own numbering starts at the block then.
+  it('can be in an element that counts as text', async () => {
+    const result = await simplify(columns(`<pre>${intro()}</pre>`, ps('A', 20)));
+    expect(order(result).slice(0, 4)).toEqual(['I1', 'chart', 'I2', 'A1']);
+    const list = `<title>T</title><body>${columns(`<ul><li>${intro()}</li></ul>`, ps('A', 20))}`;
+    expect(order(await simplify(list)).slice(0, 2)).toEqual(['A1', 'A2']);
+    expect(inspectPage({ html: list, url: 'https://e.com/' })).toMatchObject({ readable: true, title: 'T' });
+  });
+
+  it('does not keep the article from being saved if it fails', async () => {
+    const page = columns(intro(), ps('A', 20));
+    vi.spyOn(DOMImplementation.prototype, 'createHTMLDocument').mockImplementation(() => {
+      throw new Error('broken');
+    });
+    expect(order(await simplify(page))).toEqual(Array.from({ length: 20 }, (_, i) => `A${i + 1}`));
+  });
+
+  it('is not looked for to inspect a page', () => {
+    const create = vi.spyOn(DOMImplementation.prototype, 'createHTMLDocument');
+    inspectPage({ html: columns(intro(), ps('A', 20)), url: 'https://e.com/', title: 'T' });
+    const before = create.mock.calls.length;
+    inspectPage({ html: columns(ps('I', 2), ps('A', 20)), url: 'https://e.com/', title: 'T' });
+    expect(create.mock.calls.length).toBe(before * 2);
+  });
+
+  // A list, in which looking at each figure would take long.
+  it('is not looked for behind hundreds of figures', async () => {
+    const page = (count: number) => {
+      const others = `<a href="/x">${figure('x')}</a>`.repeat(count);
+      return `<div>${others}</div>${columns(intro(), ps('A', 20))}`;
+    };
+    expect(await simplify(page(20))).toContain('I1');
+    expect(await simplify(page(300))).not.toContain('I1');
+  });
+
   it('is added once for several drawings', async () => {
     const inside = `${figure('a')}${p('I3')}<div>${p('I4')}${figure('b')}</div>`;
     const result = await simplify(columns(intro(inside), ps('A', 20)));
@@ -204,7 +245,18 @@ describe('text next to a drawing that is not in the article', () => {
   });
 
   const teaser = `<h2><a href="/other">Another article</a></h2>${figure()}${p('T')}`;
+  const photo = '<figure><img src="i.png"></figure>';
+  const item = (end: string, name = 'T') => `${photo}<h3>Another article</h3>${p(name)}${end}`;
+  const more = '<a href="/other">Read more</a>';
   it.each([
+    ['in a list of other articles', `<section class="latest-news">${`<div class="item">${item(more)}</div>`.repeat(3)}</section>`],
+    ['in a list of drawings', `<section>${`<div>${figure()}${p('T')}</div>`.repeat(3)}</section>`],
+    ['in a grid with columns', `<div><div>${intro()}</div></div><div><div>${intro()}</div></div>`],
+    ['in <ul>', `<ul>${`<li>${item('')}</li>`.repeat(3)}</ul>`],
+    ['in an item of <ul>', `<ul><li>${intro()}</li></ul>`],
+    ['with an offer', `<div class="box">${figure()}${p('T')}${p('U')}<a href="https://shop.com/">Buy now</a></div>`],
+    ['with an offer in a paragraph', `<div>${figure()}${p('T')}<p><a href="https://shop.com/">Buy now</a></p></div>`],
+    ['with a portrait', `<div class="box">${photo}${p('T')}</div>`],
     ['in <aside>', `<aside>${intro()}</aside>`],
     ['in <nav>', `<nav>${intro()}</nav>`],
     ['in <footer>', `<footer><div>${intro()}</div></footer>`],
@@ -236,5 +288,25 @@ describe('text next to a drawing that is not in the article', () => {
     const cut = `<div class="sponsor-widget">${figure()}</div><p class="sponsor">${long('S')}</p>`;
     const result = await simplify(`<article>${ps('A')}${cut}</article>`);
     expect(order(result)).toEqual(eight('A'));
+  });
+
+  it.each(['media', 'meta', 'scroll', 'shopping', 'contact', 'tags'])(
+    'does not come back at the end if Readability cuts "%s" out of the middle',
+    async (name) => {
+      for (const inside of [photo, figure()]) {
+        const cut = `<div class="${name}">${inside}${p('X1')}${p('X2')}</div>`;
+        for (const [before, after] of [[6, 6], [0, 8], [8, 0]] as const) {
+          const result = await simplify(`<article>${ps('A', before)}${cut}${ps('B', after)}</article>`);
+          expect(order(result).join()).not.toMatch(/X\d|chart|png/);
+        }
+      }
+    },
+  );
+
+  it('is left out if the article has an element of its own without it', async () => {
+    const inArticle = (name: string) =>
+      simplify(`<div>${column(intro())}<${name}>${column(ps('A', 20))}</${name}></div>`);
+    for (const name of ['article', 'main']) expect(await inArticle(name)).not.toContain('I1');
+    expect(await inArticle('div')).toContain('I1');
   });
 });

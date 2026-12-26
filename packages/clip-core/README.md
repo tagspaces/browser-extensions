@@ -20,7 +20,8 @@ Page text is escaped in Markdown so that it still reads as text, but Markdown
 dialects differ: an app that shows it must still sanitize the rendered HTML.
 
 Charts that a page draws as inline SVG are kept, in Markdown as embedded images.
-Charts on a canvas and colors that only external style sheets set are not.
+Charts on a canvas and colors that only external style sheets set are not, nor is
+text in a `<foreignObject>`, such as the labels of many Mermaid flowcharts.
 
 ## Exports
 

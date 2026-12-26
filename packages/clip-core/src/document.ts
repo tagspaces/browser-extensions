@@ -17,8 +17,9 @@
  */
 
 import DOMPurify from 'dompurify';
-import { extractArticle } from './article';
+import { findArticle } from './article';
 import { absoluteSrcset } from './images';
+import { addLeftOut } from './left-out';
 import type { ClipOptions, ContentChoice, PageSource } from './types';
 
 // Addresses are only ever built from these. A base such as "javascript://x/"
@@ -50,12 +51,14 @@ export function buildContentDocument(
   tidyAddresses(doc, base);
 
   if (!selection && (content === 'auto' || content === 'simplified')) {
-    const article = extractArticle(doc, base, pageTitle(source));
+    const article = findArticle(doc, base);
     if (article) {
-      doc.body.innerHTML = sanitize(article.content);
+      const title = article.title || pageTitle(source).trim();
+      addLeftOut(doc, article, title, base);
+      doc.body.innerHTML = sanitize(article.root.innerHTML);
       // Readability can bring back a <source srcset>.
       tidyAddresses(doc, base);
-      addHeading(doc, article.title);
+      addHeading(doc, title);
     }
   }
 

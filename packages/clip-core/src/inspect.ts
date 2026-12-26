@@ -17,7 +17,7 @@
  */
 
 import { isProbablyReaderable } from '@mozilla/readability';
-import { extractArticle } from './article';
+import { findArticle } from './article';
 import { buildContentDocument, pageTitle, parseHtml } from './document';
 import { extractPageTags, geoTagFromUrl } from './page-tags';
 import type { PageInspection, PageSource } from './types';
@@ -26,7 +26,7 @@ import type { PageInspection, PageSource } from './types';
 export function inspectPage(source: PageSource): PageInspection {
   const doc = buildContentDocument(source, { content: 'full' });
   // Only the title is used here, which no address is part of.
-  const articleTitle = source.selectionHtml ? '' : extractArticle(doc, source.url)?.title;
+  const articleTitle = source.selectionHtml ? '' : findArticle(doc, source.url)?.title;
   const geoTag = geoTagFromUrl(source.url);
   return {
     readable: isProbablyReaderable(doc),
