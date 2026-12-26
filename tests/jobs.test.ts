@@ -26,6 +26,7 @@ import { saveSetting } from '../src/shared/settings';
 import type { CapturedPage, ClipAction, ClipRequest, ClipSource } from '../src/shared/types';
 import { ClipError } from '../src/shared/types';
 import { createWorkspace } from '../src/workspace/workspace';
+import { createDownloadsWriter } from '../src/writer/downloads';
 import type { SaveOptions, Writer } from '../src/writer/writer';
 
 // Has tests of its own, in screenshots.test.ts.
@@ -220,8 +221,8 @@ describe('name', () => {
 
 describe('a name that Chrome refuses, as it does names with these four endings', () => {
   const REFUSED = ['url', 'lnk', 'scf', 'local'];
-  // All of them, with what else each needs
-  const SOURCES: Record<ClipAction, Partial<ClipSource>> = {
+  // All but "download", with what else each needs
+  const SOURCES: Record<Exclude<ClipAction, 'download'>, Partial<ClipSource>> = {
     html: {},
     markdown: {},
     complete: {},
@@ -230,10 +231,9 @@ describe('a name that Chrome refuses, as it does names with these four endings',
     bookmark: {},
     image: { targetUrl: 'https://e.com/image.url' },
     linkBookmark: { targetUrl: 'https://e.com/link.url' },
-    download: {},
   };
 
-  it.each(Object.keys(SOURCES) as ClipAction[])('is given to no file (%s)', async (action) => {
+  it.each(Object.keys(SOURCES) as (keyof typeof SOURCES)[])('is given to no file (%s)', async (action) => {
     const parts = fakeParts();
     vi.mocked(captureFullPage).mockImplementation(async () => 'stitch');
     const png = { base64: 'UE5H', mime: 'image/png', extension: 'png' };
@@ -247,8 +247,7 @@ describe('a name that Chrome refuses, as it does names with these four endings',
     });
     for (const ending of REFUSED) {
       const title = `Links.${ending}`;
-      // The popup offers to download only what has a known ending, such as this.
-      const url = action === 'download' ? 'https://e.com/film.mp4' : `https://e.com/page.${ending}`;
+      const url = `https://e.com/page.${ending}`;
       openPage(`<html><head><title>${title}</title></head><body><p>Text</p></body></html>`, { url });
       const source = { ...SOURCE, linkText: title, ...SOURCES[action] };
       for (const more of [{}, { title, tags: [] }, { title, tags: [`tag.${ending}`] }])
@@ -256,6 +255,32 @@ describe('a name that Chrome refuses, as it does names with these four endings',
     }
     expect(parts.saved).toHaveLength(12);
     for (const { name } of parts.saved) expect(name).not.toMatch(/\.(url|lnk|scf|local)\.?$/i);
+  });
+
+  // The popup doesn't offer to download such a file, whose name is its own.
+  it.each(REFUSED)('fails with what the browser says if the tab shows such a file (%s)', async (ending) => {
+    const parts = fakeParts();
+    const download = vi.fn<(options: { filename: string }) => Promise<number>>(async () => {
+      throw new Error('Invalid filename');
+    });
+    const { downloads } = fakeBrowser;
+    const event = { addListener: () => {} };
+    Object.assign(fakeBrowser, { downloads: { download, onChanged: event, onErased: event } });
+    try {
+      const writer = createDownloadsWriter({
+        release: async () => {},
+        closeWorkspaceIfIdle: parts.closeWorkspaceIfIdle,
+      });
+      openPage(PLAIN, { url: `https://e.com/Links.${ending}` });
+      expect(await runJob(request({ action: 'download' }), { ...parts, writer })).toEqual({
+        ok: false,
+        error: 'saveFailed',
+        detail: 'Invalid filename',
+      });
+      expect(download.mock.calls[0]![0].filename).toBe(`Real title.${ending}`);
+    } finally {
+      Object.assign(fakeBrowser, { downloads });
+    }
   });
 });
 
@@ -897,7 +922,7 @@ describe('a tab that goes on to another page', () => {
     page.state.url = 'https://e.com/loading';
     await runJob(request({ action: 'bookmark' }), parts);
     expect(parts.saved[1]!.name).toBe('Real title.html');
-    expect(parts.saved[1]!.content).toContain('<p>https://e.com/canonical</p>');
+    expect(bookmarkIn(parts.saved[1]!.content)).toMatchObject({ address: 'https://e.com/canonical' });
   });
 
   it.each(['bookmark', 'screenshot', 'fullScreenshot', 'download', 'html', 'complete'] as const)(
@@ -921,7 +946,7 @@ describe('a tab that goes on to another page', () => {
     openPage(ARTICLE, { url: 'https://e.com/a#two' });
     const seen = request({ action: 'bookmark', url: 'https://e.com/a#one' });
     expect((await runJob(seen, parts)).ok).toBe(true);
-    expect(parts.saved[0]!.content).toContain('<p>https://e.com/a#two</p>');
+    expect(bookmarkIn(parts.saved[0]!.content)).toMatchObject({ address: 'https://e.com/a#two' });
   });
 
   it('is not waited for if a bookmark has a title and tags', async () => {
@@ -938,7 +963,7 @@ describe('a tab that goes on to another page', () => {
     const page = { html: ARTICLE, url: 'https://e.com/before', title: 'Before' };
     const captured = { id: await parts.workspace.putPage(page), kind: 'page' } as const;
     await runJob(request({ action: 'bookmark', captured, title: 'Mine', tags: [] }), parts);
-    expect(parts.saved[0]!.content).toContain('<p>https://e.com/before</p>');
+    expect(bookmarkIn(parts.saved[0]!.content)).toMatchObject({ address: 'https://e.com/before' });
   });
 
   it('gets a bookmark with the title and address of one page', async () => {
@@ -947,7 +972,7 @@ describe('a tab that goes on to another page', () => {
     await runJob(request({ action: 'bookmark' }), parts);
     // Those from when it was asked for
     expect(parts.saved[0]!.name).toBe('How to keep web pages.html');
-    expect(parts.saved[0]!.content).toContain('<p>https://e.com/a/page.html</p>');
+    expect(bookmarkIn(parts.saved[0]!.content)).toMatchObject({ address: 'https://e.com/a/page.html' });
   });
 
   it('is not captured in place of the page read before', async () => {
@@ -1292,8 +1317,7 @@ describe('link', () => {
     ]);
   });
 
-  it('is a small page in Firefox, with its text as the heading', async () => {
-    vi.stubEnv('BROWSER', 'firefox');
+  it('is a small page with its text as the heading', async () => {
     const parts = fakeParts();
     openPage(ARTICLE);
     await runJob(link({ targetUrl: TARGET, linkText: 'Read <i>more</i>' }), parts);
@@ -1608,8 +1632,8 @@ describe('what was captured for a window', () => {
       await runJob(request({ action: 'linkBookmark', source, captured, title: 'Mine', tags: ['a1'] }), parts);
     }
     expect(parts.saved.map(({ name }) => name)).toEqual(['Mine [a1].html', 'Mine [a1].html']);
-    expect(parts.saved[0]!.content).toContain('<p>https://other.org/b</p>');
-    expect(parts.saved[1]!.content).toContain('<p>file:///b.html</p>');
+    expect(bookmarkIn(parts.saved[0]!.content)).toMatchObject({ address: 'https://other.org/b' });
+    expect(bookmarkIn(parts.saved[1]!.content)).toMatchObject({ address: 'file:///b.html' });
     expect(run).not.toHaveBeenCalled();
   });
 

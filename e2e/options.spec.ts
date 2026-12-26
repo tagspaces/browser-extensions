@@ -466,10 +466,14 @@ test.describe('the subfolder', () => {
     await type(options, 'Clips/..');
     await expect(problems(options)).toHaveCount(1);
     expect(await sendJob(options, { action: 'html', source })).toMatchObject({ ok: true });
-    expect((await savedFiles(worker)).map(({ name }) => name)).toEqual([
+    const files = await savedFiles(worker);
+    expect(files.map(({ name }) => name)).toEqual([
       `Clips/記事/${TITLE}.html`,
       `Clips/記事/${TITLE}.html`,
     ]);
+    // Only a bookmark has the address in its heading.
+    const headings = files.map(({ content }) => content.toString().includes('<h1 dir="auto"><a href="http'));
+    expect(headings).toEqual([true, false]);
   });
 
   test('is not replaced while it is typed', async ({ context, worker }) => {

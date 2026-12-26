@@ -559,7 +559,11 @@ test.describe('one press after another', () => {
     await expect(status(popup)).toHaveText('');
     await expect(popup.locator('#saveAsBookmark')).toHaveAttribute('aria-disabled', 'false');
     expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.html`);
-    expect(await names(worker)).toEqual([`${TITLE}.html`, `${TITLE}.html`]);
+    const files = await savedFiles(worker);
+    expect(files.map(({ name }) => name)).toEqual([`${TITLE}.html`, `${TITLE}.html`]);
+    // Only a bookmark has the address in its heading.
+    const headings = files.map(({ content }) => content.toString().includes('<h1 dir="auto"><a href="http'));
+    expect(headings).toEqual([false, true]);
   });
 
   test('saves the new page if the tab went on', async ({ context, worker, site }) => {
