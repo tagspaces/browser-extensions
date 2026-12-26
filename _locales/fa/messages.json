@@ -1,6 +1,6 @@
 {
     "appLauncher": {
-        "message": "TagSpaces را آغاز کن",
+        "message": "اجرای TagSpaces",
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
@@ -24,15 +24,15 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "گرفتن تصویر صفحه",
+        "message": "گرفتن اسکرین‌شات",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "از ناحیه قابل مشاهده صفحه اسکرین‌شات بگیرید. برای تمرکز بر ناحیه دقیق، اندازه پنجره مرورگر را تغییر دهید.",
+        "message": "از ناحیه قابل مشاهده صفحه اسکرین‌شات بگیرید. برای انتخاب دقیق ناحیه، اندازه پنجره مرورگر را تغییر دهید.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "اسکرین‌شات کامل صفحه",
+        "message": "اسکرین‌شات کل صفحه",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "دانلود فایل در فرمت اصلی آن",
+        "message": "دانلود فایل در قالب اصلی آن",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "محتوای جمع‌آوری‌شده را با برنامه دسکتاپ TagSpaces سازماندهی کنید. به صورت رایگان در دسترس است در ",
+        "message": "محتوای جمع‌آوری‌شده را با برنامه دسکتاپ TagSpaces سازماندهی کنید. این برنامه به صورت رایگان در دسترس است:",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "فعال‌سازی جاسازی اسکرین‌شات صفحه وب در فایل‌های URL و HTML.",
+        "message": "فعال‌سازی جاسازی اسکرین‌شات صفحه وب در نشانک‌ها و فایل‌های HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -128,7 +128,7 @@
         "description": "Label for the text field with the folder inside Downloads where files are saved"
     },
     "optionsSubfolderInvalid": {
-        "message": "نام یک پوشه را وارد کنید، مانند کلیپ یا کلیپ/مقاله.",
+        "message": "نام یک پوشه را وارد کنید، مانند بریده‌ها یا بریده‌ها/مقاله‌ها.",
         "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
     },
     "optionsAlwaysAsk": {
@@ -200,7 +200,7 @@
         "description": "Button above the preview: the content converted to the Markdown format"
     },
     "modeSelection": {
-        "message": "انتخاب",
+        "message": "انتخاب‌شده",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
     "openSettingsTitle": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "تصویربرداری از صفحه انجام نشد.",
+        "message": "تصویر یا نسخه‌ای از صفحه ایجاد نشد.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "grantAccessLabel": {
-        "message": "اجازه دسترسی",
+        "message": "دادن اجازه دسترسی",
         "description": "Button that asks the browser to give the extension access to websites"
     },
     "menuPageHtml": {
@@ -308,11 +308,11 @@
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
-        "message": "ذخیره انتخاب به صورت HTML",
+        "message": "ذخیره بخش انتخاب‌شده به صورت HTML",
         "description": "Item in the right-click menu of selected text"
     },
     "menuSelectionMarkdown": {
-        "message": "ذخیره انتخاب به صورت Markdown",
+        "message": "ذخیره بخش انتخاب‌شده به صورت Markdown",
         "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
     },
     "menuImage": {

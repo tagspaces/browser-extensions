@@ -34,11 +34,11 @@
     "saveFullScreenshotLabel": {
         "message": "Full-Page Screenshot",
         "description": "Label of the take full-page screenshot button"
-    },    
+    },
     "saveFullScreenshotTitle": {
         "message": "Take a screenshot of the whole page.",
         "description": "Title of the full screenshot button"
-    }, 
+    },
     "saveAsMhtmlLabel": {
         "message": "Save complete page",
         "description": "Label of the save as MHTML button"
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Enable embedding a web page screenshot in URL and HTML files.",
+        "message": "Enable embedding a web page screenshot in bookmarks and HTML files.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

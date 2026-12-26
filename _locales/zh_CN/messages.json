@@ -4,7 +4,7 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "使用纯文本收集和组织网页内容",
+        "message": "将网页内容收集并整理到普通文件中。",
         "description": "Description of the extension"
     },
     "addTagHelp": {
@@ -24,11 +24,11 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "截屏",
+        "message": "截图",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "截取页面可见区域的屏幕截图。调整浏览器窗口大小，以便将焦点集中在屏幕截图的准确区域。",
+        "message": "截取页面的可见区域。调整浏览器窗口大小，即可精确选定要截取的区域。",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -36,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "截取整个页面的屏幕截图。",
+        "message": "截取整个页面。",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -44,15 +44,15 @@
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "在 Firefox 上将包含图片的完整页面保存为 PDF，在所有其他浏览器上将包含图片的完整页面保存为 MHTML",
+        "message": "在 Firefox 上将包含图片的整个网页保存为 PDF，在所有其他浏览器上保存为 MHTML",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
-        "message": "保存编辑页面",
+        "message": "保存可编辑页面",
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "将包含图像的完整页面保存为一个 HTML 文件，原始设计将不会保留",
+        "message": "将包含图片的整个网页保存为一个 HTML 文件，原始设计将不会保留",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "在 TagSpaces 桌面应用中组织所选内容",
+        "message": "使用 TagSpaces 桌面应用整理收集的内容。可免费获取：",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "在 URL 和 HTML 文件中嵌入网页截图。",
+        "message": "在书签和 HTML 文件中嵌入网页截图。",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -136,7 +136,7 @@
         "description": "Label for the option to show the Save As window every time"
     },
     "optionsPdfNote": {
-        "message": "保存完整页面（PDF）时，Firefox 始终会询问保存位置。此设置和子文件夹对其不适用。",
+        "message": "保存整个网页（PDF）时，Firefox 始终会询问保存位置。此设置和子文件夹对其不适用。",
         "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
     },
     "optionsMenuWhenSaving": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "无法截取此页面。",
+        "message": "无法生成此页面的图片或副本。",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

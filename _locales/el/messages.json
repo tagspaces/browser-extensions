@@ -1,6 +1,6 @@
 {
     "appLauncher": {
-        "message": "TagSpaces Έναρξη",
+        "message": "Εκκίνηση του TagSpaces",
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
@@ -24,11 +24,11 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "Λήψη Στιγμιότυπου",
+        "message": "Λήψη στιγμιότυπου",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Τραβήξτε ένα στιγμιότυπο οθόνης της ορατής περιοχής της σελίδας. Αλλάξτε το μέγεθος του παραθύρου του προγράμματος περιήγησης για να εστιάσετε στην ακριβή περιοχή για το στιγμιότυπο.",
+        "message": "Τραβήξτε ένα στιγμιότυπο οθόνης της ορατής περιοχής της σελίδας. Αλλάξτε το μέγεθος του παραθύρου του προγράμματος περιήγησης, ώστε να φαίνεται ακριβώς η περιοχή που θέλετε στο στιγμιότυπο.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Ενεργοποίηση ενσωμάτωσης στιγμιότυπου οθόνης της ιστοσελίδας σε αρχεία URL και HTML.",
+        "message": "Ενεργοποίηση ενσωμάτωσης στιγμιότυπου οθόνης της ιστοσελίδας σε σελιδοδείκτες και αρχεία HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Η καρτέλα δεν εμφανίζει πλέον αυτήν τη σελίδα. Όπως διαβάστηκε, μπορεί ακόμα να αποθηκευτεί ως HTML, Markdown ή σελιδοδείκτης.",
+        "message": "Η καρτέλα δεν εμφανίζει πλέον αυτήν τη σελίδα. Η σελίδα μπορεί ακόμα να αποθηκευτεί ως HTML, Markdown ή σελιδοδείκτης, όπως διαβάστηκε.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Δεν ήταν δυνατή η λήψη της σελίδας.",
+        "message": "Δεν ήταν δυνατή η δημιουργία εικόνας ή αντιγράφου της σελίδας.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

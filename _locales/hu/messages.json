@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Webtartalom összegyűjtése és -rendezése egyszerű szövegfájlba.",
+        "message": "Webtartalom összegyűjtése és rendszerezése egyszerű fájlokban.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "A címkéket vesszővel kell elválasztani. A címkéknek legalább 2 karakternek hosszúnak kell lenni és nem tartalmazhatnak speciális karaktereket, mint a szóköz, #, / vagy \\.",
+        "message": "A címkéket vesszővel kell elválasztani. A címkéknek legalább 2 karakter hosszúnak kell lenniük, és nem tartalmazhatnak speciális karaktereket, például szóközt, #, / vagy \\ jelet.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -16,11 +16,11 @@
         "description": "Title of label."
     },
     "addTagLabel": {
-        "message": "Címke hozzáadása",
+        "message": "Címkék hozzáadása",
         "description": "Title of label."
     },
     "saveFileLabel": {
-        "message": "Válaszd ki a mentési műveletet",
+        "message": "Válassza ki a mentési műveletet",
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Teljes oldal mentése képekkel együtt egy HTML fájlba, az eredeti kinézetet nélkül",
+        "message": "Teljes oldal mentése képekkel együtt egy HTML-fájlba, az eredeti kinézet nélkül",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "Fájl letöltése az eredeti forrmátumában",
+        "message": "Fájl letöltése az eredeti formátumában",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Rendezze az összegyűjtött tartalmat a TagSpaces asztali alkalmazással. Szabadon hozzáférhető",
+        "message": "Rendezze az összegyűjtött tartalmat a TagSpaces asztali alkalmazással. Ingyenesen elérhető itt:",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -80,23 +80,23 @@
         "description": "The name of the extension"
     },
     "optionsTitle": {
-        "message": "TagSpaces Web Clipper beállítások",
+        "message": "A TagSpaces Web Clipper beállításai",
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Képernyőkép beágyazása a weboldal URL és HTML fájlokba.",
+        "message": "A weboldal képernyőképének beágyazása a könyvjelzőkbe és a HTML-fájlokba.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
-        "message": "YAML front matter (URL, dátum, címkék) hozzáadása a mentett Markdown fájlokhoz.",
+        "message": "YAML front matter (URL, dátum, címkék) hozzáadása a mentett Markdown-fájlokhoz.",
         "description": "Label for the front matter option"
     },
     "optionsImageDataUrl": {
-        "message": "Képek beágyazása data URL-ként a mentett HTML és Markdown fájlokba.",
+        "message": "Képek beágyazása data URL-ként a mentett HTML- és Markdown-fájlokba.",
         "description": "Label for the image data URL option"
     },
     "optionsAutoTagging": {
-        "message": "Címkék automatikus kinyerése az oldal metaadataiból a címke mezőbe.",
+        "message": "Címkék automatikus kinyerése az oldal metaadataiból a címkemezőbe.",
         "description": "Label for the auto-tagging option"
     },
     "optionsScreenshotFormat": {
@@ -140,7 +140,7 @@
         "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
     },
     "optionsMenuWhenSaving": {
-        "message": "Mentéskor a helyi menüből",
+        "message": "A helyi menüből való mentéskor",
         "description": "Label for the choice of what happens after picking a right-click menu item"
     },
     "optionsMenuImmediately": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "A lapon már nem ez az oldal látható. A beolvasott állapotában továbbra is menthető HTML-ként, Markdownként vagy könyvjelzőként.",
+        "message": "A lapon már nem ez az oldal látható. Az oldal a beolvasott állapotban továbbra is menthető HTML-ként, Markdownként vagy könyvjelzőként.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Az oldalról nem sikerült felvételt készíteni.",
+        "message": "Az oldalt nem sikerült rögzíteni.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

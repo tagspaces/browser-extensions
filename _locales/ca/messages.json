@@ -16,7 +16,7 @@
         "description": "Title of label."
     },
     "addTagLabel": {
-        "message": "Afegir etiquetes",
+        "message": "Afegeix etiquetes",
         "description": "Title of label."
     },
     "saveFileLabel": {
@@ -24,15 +24,15 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "Fer captura de pantalla",
+        "message": "Fes una captura de pantalla",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Feu una captura de pantalla de l'àrea visible de la pàgina. Canvieu la mida de la finestra del navegador per centrar-vos en l'àrea exacta per a la captura.",
+        "message": "Feu una captura de pantalla de l'àrea visible de la pàgina. Canvieu la mida de la finestra del navegador perquè mostri exactament l'àrea que voleu capturar.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Captura de pantalla completa",
+        "message": "Captura de la pàgina sencera",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -56,11 +56,11 @@
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
-        "message": "Crea un marcador",
+        "message": "Crea una adreça d'interès",
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Desa un marcador d'aquesta pàgina com a fitxer",
+        "message": "Desa una adreça d'interès d'aquesta pàgina com a fitxer",
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Activa la incrustació d'una captura de pantalla de la pàgina web en fitxers URL i HTML.",
+        "message": "Activa la incrustació d'una captura de pantalla de la pàgina web en adreces d'interès i fitxers HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -248,7 +248,7 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "La pestanya ja no mostra aquesta pàgina. Encara es pot desar com a HTML, Markdown o marcador, tal com es va llegir.",
+        "message": "La pestanya ja no mostra aquesta pàgina. Encara es pot desar com a HTML, Markdown o adreça d'interès, tal com es va llegir.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
@@ -304,7 +304,7 @@
         "description": "Item in the right-click menu of a page"
     },
     "menuBookmark": {
-        "message": "Desa un marcador",
+        "message": "Desa una adreça d'interès",
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
@@ -320,7 +320,7 @@
         "description": "Item in the right-click menu of an image"
     },
     "menuLink": {
-        "message": "Desa l'enllaç com a marcador",
+        "message": "Desa l'enllaç com a adreça d'interès",
         "description": "Item in the right-click menu of a link: saves its address as a file"
     },
     "menuEdit": {

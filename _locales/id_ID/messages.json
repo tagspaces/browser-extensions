@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Ambil tangkapan layar area halaman yang terlihat. Ubah ukuran jendela browser untuk memfokuskan area yang tepat untuk tangkapan layar.",
+        "message": "Ambil tangkapan layar area halaman yang terlihat. Ubah ukuran jendela browser untuk menentukan area tangkapan layar dengan tepat.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Aktifkan penyematan tangkapan layar halaman web di file URL dan HTML.",
+        "message": "Aktifkan penyematan tangkapan layar halaman web di bookmark dan file HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -124,11 +124,11 @@
         "description": "Label for the changelog link"
     },
     "optionsSubfolder": {
-        "message": "Subfolder di Download (opsional)",
+        "message": "Subfolder di folder Unduhan (opsional)",
         "description": "Label for the text field with the folder inside Downloads where files are saved"
     },
     "optionsSubfolderInvalid": {
-        "message": "Masukkan nama folder, misalnya Klip atau Klip/Artikel.",
+        "message": "Masukkan nama folder, misalnya Kliping atau Kliping/Artikel.",
         "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
     },
     "optionsAlwaysAsk": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Tab ini tidak lagi menampilkan halaman tersebut. Isi yang sudah dibaca masih dapat disimpan sebagai HTML, Markdown, atau bookmark.",
+        "message": "Tab tidak lagi menampilkan halaman ini. Isi yang sudah dibaca masih dapat disimpan sebagai HTML, Markdown, atau bookmark.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Halaman tidak dapat diambil.",
+        "message": "Tidak dapat mengambil gambar atau salinan halaman.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

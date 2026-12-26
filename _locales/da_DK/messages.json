@@ -28,11 +28,11 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Tag et skærmbillede af det synlige sideområde. Tilpas browservinduets størrelse for at fokusere det nøjagtige område til skærmbilledet.",
+        "message": "Tag et skærmbillede af det synlige sideområde. Tilpas browservinduets størrelse, så det viser præcis det område, du vil have med på skærmbilledet.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Fuld-side skærmbillede",
+        "message": "Skærmbillede af hele siden",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organiser det indsamlede indhold med TagSpaces desktopapp. Det er frit tilgængeligt på ",
+        "message": "Organiser det indsamlede indhold med TagSpaces-skrivebordsappen. Den er gratis tilgængelig på",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -80,11 +80,11 @@
         "description": "The name of the extension"
     },
     "optionsTitle": {
-        "message": "TagSpaces Web Clipper Indstillinger",
+        "message": "Indstillinger for TagSpaces Web Clipper",
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Aktivér indlejring af et skærmbillede af websiden i URL- og HTML-filer.",
+        "message": "Aktivér indlejring af et skærmbillede af websiden i bogmærker og HTML-filer.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -104,7 +104,7 @@
         "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
     },
     "optionsScreenshotQuality": {
-        "message": "Kvalitet for skærmbilleder (JPEG og WebP):",
+        "message": "Kvalitet af skærmbilleder (JPEG og WebP):",
         "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
     },
     "optionsLicenseLink": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Fanen viser ikke længere denne side. Den kan stadig gemmes som HTML, Markdown eller bogmærke, sådan som den blev læst.",
+        "message": "Fanen viser ikke længere denne side. Siden kan stadig gemmes som HTML, Markdown eller bogmærke, sådan som den blev læst.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Siden kunne ikke optages.",
+        "message": "Der kunne ikke oprettes et billede eller en kopi af siden.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

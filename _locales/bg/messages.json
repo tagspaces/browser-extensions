@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Направете снимка на видимата част от страницата. Преоразмерете прозореца на браузъра, за да фокусирате точната зона за снимката.",
+        "message": "Направете екранна снимка на видимата част от страницата. Преоразмерете прозореца на браузъра, за да обхване точно областта, която искате да заснемете.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -36,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Прави снимка на екрана на цялата страница.",
+        "message": "Прави екранна снимка на цялата страница.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -56,7 +56,7 @@
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
-        "message": "Създайте отметка",
+        "message": "Създай отметка",
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
@@ -64,7 +64,7 @@
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
-        "message": "Свали файла",
+        "message": "Изтегли файла",
         "description": "Label of the download button"
     },
     "downloadTitle": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Организирайте събраното съдържание с настолното приложение TagSpaces. Изтегли безплатно на ",
+        "message": "Организирайте събраното съдържание с настолното приложение TagSpaces. Изтеглете го безплатно от",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Вграждане на екранна снимка на уеб страницата в URL и HTML файлове.",
+        "message": "Вграждане на екранна снимка на уеб страницата в отметки и HTML файлове.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Страницата не можа да бъде заснета.",
+        "message": "Не можа да бъде създадено изображение или копие на страницата.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

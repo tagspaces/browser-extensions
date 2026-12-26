@@ -1,14 +1,14 @@
 {
     "appLauncher": {
-        "message": "启动 TagSpaces",
+        "message": "啟動 TagSpaces",
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "使用純文字收集和組織網頁內容",
+        "message": "將網頁內容收集並整理到一般檔案中。",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "多個標籤使用逗號分隔。標籤應該有2個字元的最小長度，不應該包含特殊字元。例：空格、＃、 /、\\等。",
+        "message": "多個標籤請以逗號分隔。標籤長度至少應為 2 個字元，且不應包含空格、#、/ 或 \\ 等特殊字元。",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "擷取頁面可見區域的螢幕截圖。調整瀏覽器視窗大小，以便將焦點集中在截圖的精確區域。",
+        "message": "擷取頁面可見區域的螢幕截圖。調整瀏覽器視窗大小，即可精確選定要擷取的區域。",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,7 +40,7 @@
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
-        "message": "儲存完整檔案",
+        "message": "儲存完整頁面",
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "將包含圖像的完整頁面儲存為一個 HTML 檔案，原始設計將不會保留",
+        "message": "將包含圖片的完整頁面儲存為單一 HTML 檔案，不保留原始網頁設計",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "下載原格式文件",
+        "message": "下載原始格式的檔案",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "使用 TagSpaces 桌面應用程式整理收集的內容。它可免費取得，請前往 ",
+        "message": "使用 TagSpaces 桌面應用程式整理收集的內容。可免費取得：",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "啟用在 URL 和 HTML 檔案中嵌入網頁螢幕截圖。",
+        "message": "在書籤和 HTML 檔案中嵌入網頁截圖。",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -92,7 +92,7 @@
         "description": "Label for the front matter option"
     },
     "optionsImageDataUrl": {
-        "message": "在儲存的 HTML 和 Markdown 檔案中將圖像嵌入為資料 URL。",
+        "message": "在儲存的 HTML 和 Markdown 檔案中將圖片嵌入為資料 URL。",
         "description": "Label for the image data URL option"
     },
     "optionsAutoTagging": {

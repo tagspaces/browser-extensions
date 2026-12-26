@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Colleziona e organizza contenuti web in semplici file.",
+        "message": "Raccogli e organizza contenuti web in semplici file.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Più etichette dovrebbero essere separate con una virgola. L'etichette devono avere una lunghezza minima di 2 caratteri e non devono contenere caratteri speciali come spazi, #, / o \\.",
+        "message": "Più etichette devono essere separate da virgole. Le etichette devono avere una lunghezza minima di 2 caratteri e non devono contenere caratteri speciali come spazi, #, / o \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Fai uno screenshot dell'area visibile della pagina. Ridimensiona la finestra del browser per mettere a fuoco l'area esatta dello screenshot.",
+        "message": "Fai uno screenshot dell'area visibile della pagina. Ridimensiona la finestra del browser per inquadrare esattamente l'area da acquisire.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Salva la pagina completa includendo le immagini come un unico file HTML, la formtazzione originale non verrà preservata",
+        "message": "Salva la pagina completa includendo le immagini come un unico file HTML, la formattazione originale non verrà conservata",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -76,7 +76,7 @@
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
-        "message": "Web Clipper di TagSpacesc",
+        "message": "TagSpaces Web Clipper",
         "description": "The name of the extension"
     },
     "optionsTitle": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Incorpora uno screenshot della pagina web nei file URL e HTML.",
+        "message": "Incorpora uno screenshot della pagina web nei segnalibri e nei file HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

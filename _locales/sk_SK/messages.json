@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Urobte snímku obrazovky viditeľnej oblasti stránky. Zmeňte veľkosť okna prehliadača, aby ste zaostrili na presné miesto pre snímku.",
+        "message": "Urobte snímku obrazovky viditeľnej oblasti stránky. Zmeňte veľkosť okna prehliadača tak, aby zobrazovalo presne tú oblasť, ktorú chcete zachytiť.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Povoliť vkladanie snímky obrazovky webovej stránky do súborov URL a HTML.",
+        "message": "Povoliť vkladanie snímky obrazovky webovej stránky do záložiek a súborov HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

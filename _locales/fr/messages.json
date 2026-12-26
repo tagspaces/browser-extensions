@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Recueillir et organiser contenu d'Internet dans des fichiers simples",
+        "message": "Recueillir et organiser du contenu d'Internet dans des fichiers simples",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Plusieurs étiquettes doivent être séparées par des virgules.\nLes étiquettes doivent posséder une longueur minimale de 2 caractères et ne doivent pas contenir de caractères spéciaux tels que: espace, #, / or \\.",
+        "message": "Plusieurs étiquettes doivent être séparées par des virgules. Les étiquettes doivent avoir au moins 2 caractères et ne doivent pas contenir de caractères spéciaux tels que des espaces, #, / ou \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Enregistrer une capture d'écran de la zone visible de la page. Redimensionner la fenêtre du navigateur afin de mettre au point la zone exacte pour la capture d'écran.",
+        "message": "Enregistrer une capture d'écran de la zone visible de la page. Redimensionner la fenêtre du navigateur afin d'afficher exactement la zone à capturer.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -36,7 +36,7 @@
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Prend une capture d'écran de toute la page.",
+        "message": "Enregistrer une capture d'écran de toute la page.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -56,11 +56,11 @@
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
-        "message": "Créer un signet",
+        "message": "Créer un favori",
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Enregistrer un signet vers cette page dans un fichier",
+        "message": "Enregistrer un favori vers cette page dans un fichier",
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organiser les fichiers téléchargés avec l'application de bureau TagSpaces disponible gratuitement sur ",
+        "message": "Organisez le contenu recueilli avec l'application de bureau TagSpaces. Elle est disponible gratuitement sur",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Activer l'intégration d'une capture d'écran de la page web dans les fichiers URL et HTML.",
+        "message": "Activer l'intégration d'une capture d'écran de la page web dans les favoris et les fichiers HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -100,11 +100,11 @@
         "description": "Label for the auto-tagging option"
     },
     "optionsScreenshotFormat": {
-        "message": "Format des captures d'écran :",
+        "message": "Format des captures d'écran :",
         "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
     },
     "optionsScreenshotQuality": {
-        "message": "Qualité des captures d'écran (JPEG et WebP) :",
+        "message": "Qualité des captures d'écran (JPEG et WebP) :",
         "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
     },
     "optionsLicenseLink": {
@@ -236,7 +236,7 @@
         "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
     },
     "errorFileAccess": {
-        "message": "Pour enregistrer des fichiers locaux, activez « Autoriser l'accès aux URL de fichier » sur la page de détails de l'extension.",
+        "message": "Pour enregistrer des fichiers locaux, activez « Autoriser l'accès aux URL de fichier » sur la page de détails de l'extension.",
         "description": "Reason why a local file could not be read. The text in quotes is the name of a switch in Chrome's settings"
     },
     "errorRestrictedPage": {
@@ -248,7 +248,7 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "L'onglet n'affiche plus cette page. Telle qu'elle a été lue, elle peut encore être enregistrée en HTML, en Markdown ou comme signet.",
+        "message": "L'onglet n'affiche plus cette page. Telle qu'elle a été lue, elle peut encore être enregistrée en HTML, en Markdown ou comme favori.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
@@ -296,15 +296,15 @@
         "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
     },
     "menuScreenshot": {
-        "message": "Capture d'écran : zone visible",
+        "message": "Capture d'écran : zone visible",
         "description": "Item in the right-click menu of a page"
     },
     "menuFullScreenshot": {
-        "message": "Capture d'écran : page entière",
+        "message": "Capture d'écran : page entière",
         "description": "Item in the right-click menu of a page"
     },
     "menuBookmark": {
-        "message": "Enregistrer un signet",
+        "message": "Enregistrer un favori",
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
@@ -320,7 +320,7 @@
         "description": "Item in the right-click menu of an image"
     },
     "menuLink": {
-        "message": "Enregistrer le lien comme signet",
+        "message": "Enregistrer le lien comme favori",
         "description": "Item in the right-click menu of a link: saves its address as a file"
     },
     "menuEdit": {

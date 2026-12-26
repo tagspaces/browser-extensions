@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "蒐集與組織網頁內容到文字檔",
+        "message": "將網頁內容收集並整理到一般檔案中。",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "多個標籤使用逗號分隔。標籤應該有2個字元的最小長度，不應該包含特殊字元。例：空格、＃、 /、\\等。",
+        "message": "多個標籤請以逗號分隔。標籤長度至少應為 2 個字元，且不應包含空格、#、/ 或 \\ 等特殊字元。",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "擷取頁面可見區域的螢幕截圖。調整瀏覽器視窗大小，以便將焦點集中在截圖的精確區域。",
+        "message": "擷取頁面可見區域的螢幕截圖。調整瀏覽器視窗大小，即可精確選定要擷取的區域。",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,11 +40,11 @@
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
-        "message": "儲存完整檔案",
+        "message": "儲存完整頁面",
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "在Firefox中保存包含圖片的完整網頁為PDF格式，於其他瀏覽器可以保存為MHTML",
+        "message": "在 Firefox 中將包含圖片的完整頁面儲存為 PDF，在所有其他瀏覽器中儲存為 MHTML",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "將完整頁面(含圖片)保存為單一 HTML 文件，不保留原始網頁設計",
+        "message": "將包含圖片的完整頁面儲存為單一 HTML 檔案，不保留原始網頁設計",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "下載原格式文件",
+        "message": "下載原始格式的檔案",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "使用 TagSpaces 桌面應用整理收集的內容。 它是免費提供的 ",
+        "message": "使用 TagSpaces 桌面應用程式整理收集的內容。可免費取得：",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "在 URL 和 HTML 檔案中嵌入網頁截圖。",
+        "message": "在書籤和 HTML 檔案中嵌入網頁截圖。",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

@@ -4,7 +4,7 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Samle og organiser nettinnhold enkle filer",
+        "message": "Samle og organiser nettinnhold i enkle filer.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
@@ -12,7 +12,7 @@
         "description": "Add tag help message"
     },
     "editTitleLabel": {
-        "message": "Endre tittelfil",
+        "message": "Endre filtittel",
         "description": "Title of label."
     },
     "addTagLabel": {
@@ -28,11 +28,11 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Ta skjermbilde av den synlige delen av siden. Endre størrelsen på nettleservinduet for å fokusere det nøyaktige området for skjermbildet.",
+        "message": "Ta skjermbilde av den synlige delen av siden. Endre størrelsen på nettleservinduet for å velge nøyaktig hvilket område som skal være med på skjermbildet.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Helsidessskjermbilde",
+        "message": "Skjermbilde av hele siden",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -40,7 +40,7 @@
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
-        "message": "Lagre den ferdige siden",
+        "message": "Lagre komplett side",
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
@@ -48,11 +48,11 @@
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
-        "message": "Lage redigerbar side",
+        "message": "Lagre redigerbar side",
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Lage ferdig side inkludert bilder som én HTML-fil, det originale designet vil ikke lagres",
+        "message": "Lagre komplett side inkludert bilder som én HTML-fil, det originale designet blir ikke bevart",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organiser det samlede innholdet med TagSpaces skriverbordsprogram. Det er tilgjengelig gratis på",
+        "message": "Organiser det innsamlede innholdet med skrivebordsprogrammet TagSpaces. Det er tilgjengelig gratis på",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Aktiver innbygging av skjermbilde av nettsiden i URL- og HTML-filer.",
+        "message": "Aktiver innbygging av skjermbilde av nettsiden i bokmerker og HTML-filer.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Fanen viser ikke lenger denne siden. Slik den ble lest, kan den fortsatt lagres som HTML, Markdown eller bokmerke.",
+        "message": "Fanen viser ikke lenger denne siden. Siden kan fortsatt lagres som HTML, Markdown eller bokmerke, slik den var da den ble lest.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Det gikk ikke å ta bilde av siden.",
+        "message": "Det gikk ikke å lage et bilde eller en kopi av siden.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

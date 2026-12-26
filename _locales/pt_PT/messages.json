@@ -24,11 +24,11 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "Tirar fotografia do ecrã",
+        "message": "Tirar captura de ecrã",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Tirar uma captura de ecrã da área visível da página. Redimensione a janela do navegador para focar a área exata para a captura.",
+        "message": "Tirar uma captura de ecrã da área visível da página. Redimensione a janela do navegador para mostrar exatamente a área que pretende capturar.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Ativar a incorporação de uma captura de ecrã da página em ficheiros URL e HTML.",
+        "message": "Ativar a incorporação de uma captura de ecrã da página em marcadores e ficheiros HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

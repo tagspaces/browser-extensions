@@ -8,7 +8,7 @@
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Кілька міток повинні бути розділені комами. Мітки повинні мати мінімальну довжину 2 символи і не повинні містити спеціальних символів, таких як пробіли, #, / або \\\\.",
+        "message": "Кілька міток слід розділяти комами. Мітки повинні мати щонайменше 2 символи й не повинні містити спеціальних символів, таких як пробіли, #, / або \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -24,35 +24,35 @@
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "Зробити скріншот",
+        "message": "Зробити скриншот",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Зробіть скріншот видимої частини сторінки. Змініть розмір вікна браузера, щоб зосередитися на потрібній ділянці для скріншота.",
+        "message": "Зробіть скриншот видимої частини сторінки. Змініть розмір вікна браузера, щоб у ньому було видно саме ту ділянку, яку потрібно зняти.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Знімок всієї сторінки",
+        "message": "Скриншот усієї сторінки",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Робить знімок екрана всієї сторінки.",
+        "message": "Робить скриншот усієї сторінки.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
-        "message": "Зберегти усю сторінку",
+        "message": "Зберегти всю сторінку",
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "Зберегти повну сторінку разом із зображеннями у форматі PDF на Firefox або MHTML в інших браузерах",
+        "message": "Зберегти всю сторінку разом із зображеннями у форматі PDF у Firefox або MHTML в інших браузерах",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
-        "message": "Зберегти редаговану сторінку",
+        "message": "Зберегти сторінку для редагування",
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Зберегти повну сторінку разом із зображеннями як один HTML файл, оригінальний дизайн не збережеться",
+        "message": "Зберегти всю сторінку разом із зображеннями як один HTML-файл, оригінальний дизайн не збережеться",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Організуйте зібраний контент за допомогою настільного додатку TagSpaces. Він безкоштовно доступний на",
+        "message": "Організуйте зібраний контент за допомогою настільного застосунку TagSpaces. Він безкоштовно доступний на",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,11 +84,11 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Увімкнути вбудовування знімка веб-сторінки у файли URL та HTML.",
+        "message": "Увімкнути вбудовування скриншота веб-сторінки в закладки та файли HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
-        "message": "Додавати YAML метадані (URL, дата, мітки) до збережених файлів Markdown.",
+        "message": "Додавати метадані YAML (URL, дата, мітки) до збережених файлів Markdown.",
         "description": "Label for the front matter option"
     },
     "optionsImageDataUrl": {
@@ -100,11 +100,11 @@
         "description": "Label for the auto-tagging option"
     },
     "optionsScreenshotFormat": {
-        "message": "Формат скріншотів:",
+        "message": "Формат скриншотів:",
         "description": "Label for the screenshot image format selector (WebP, JPEG, PNG)"
     },
     "optionsScreenshotQuality": {
-        "message": "Якість скріншотів (JPEG і WebP):",
+        "message": "Якість скриншотів (JPEG і WebP):",
         "description": "Label for the slider that sets the image quality of JPEG and WebP screenshots"
     },
     "optionsLicenseLink": {
@@ -136,7 +136,7 @@
         "description": "Label for the option to show the Save As window every time"
     },
     "optionsPdfNote": {
-        "message": "Firefox завжди запитує, де зберегти повні сторінки (PDF). Цей параметр і підпапка на них не поширюються.",
+        "message": "Firefox завжди запитує, де зберегти всю сторінку (PDF). Цей параметр і підпапка на це не поширюються.",
         "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
     },
     "optionsMenuWhenSaving": {
@@ -160,7 +160,7 @@
         "description": "Heading of a group of settings: how pages are saved"
     },
     "optionsSectionScreenshots": {
-        "message": "Скріншоти",
+        "message": "Скриншоти",
         "description": "Heading of a group of settings: format and quality of screenshots"
     },
     "optionsSectionTags": {
@@ -180,11 +180,11 @@
         "description": "Shown below a setting when the browser could not store the change"
     },
     "optionsLoadFailed": {
-        "message": "Не вдалося прочитати ваші налаштування. Показано й використовуються стандартні.",
+        "message": "Не вдалося прочитати ваші налаштування. Відображаються й використовуються стандартні.",
         "description": "Shown above the settings when the browser could not read them"
     },
     "previewLabel": {
-        "message": "Перегляд",
+        "message": "Попередній перегляд",
         "description": "Heading of the preview of the page in the popup"
     },
     "modeSimplified": {
@@ -200,7 +200,7 @@
         "description": "Button above the preview: the content converted to the Markdown format"
     },
     "modeSelection": {
-        "message": "вибране",
+        "message": "виділене",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
     "openSettingsTitle": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Не вдалося зробити знімок сторінки.",
+        "message": "Не вдалося створити зображення або копію сторінки.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
@@ -296,11 +296,11 @@
         "description": "Item in the right-click menu of a page: saves it with images and design, as MHTML or in Firefox as PDF"
     },
     "menuScreenshot": {
-        "message": "Скріншот: видима частина",
+        "message": "Скриншот: видима частина",
         "description": "Item in the right-click menu of a page"
     },
     "menuFullScreenshot": {
-        "message": "Скріншот: уся сторінка",
+        "message": "Скриншот: уся сторінка",
         "description": "Item in the right-click menu of a page"
     },
     "menuBookmark": {
@@ -308,11 +308,11 @@
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
-        "message": "Зберегти вибране як HTML",
+        "message": "Зберегти виділене як HTML",
         "description": "Item in the right-click menu of selected text"
     },
     "menuSelectionMarkdown": {
-        "message": "Зберегти вибране як Markdown",
+        "message": "Зберегти виділене як Markdown",
         "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
     },
     "menuImage": {

@@ -4,19 +4,19 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Sammle und organisiere Webinhalte in einfachen Dateien.",
+        "message": "Sammeln und organisieren Sie Webinhalte in einfachen Dateien.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Mehrere Etiketten sollten durch ein Komma getrennt sein. Etiketten sollten mindestens 2 Zeichen lang sein und dürfen keine Sonderzeichen, wie Leerzeichen, #, /, oder \\ enthalten. ",
+        "message": "Mehrere Tags sollten durch Kommas getrennt sein. Tags sollten mindestens 2 Zeichen lang sein und keine Sonderzeichen wie Leerzeichen, #, / oder \\ enthalten.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
-        "message": "Dateiname editieren",
+        "message": "Dateititel bearbeiten",
         "description": "Title of label."
     },
     "addTagLabel": {
-        "message": "Etiketten hinzufügen",
+        "message": "Tags hinzufügen",
         "description": "Title of label."
     },
     "saveFileLabel": {
@@ -32,11 +32,11 @@
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Ganzseitiger Screenshot",
+        "message": "Ganzseitiges Bildschirmfoto",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Erstellt einen Screenshot der gesamten Seite.",
+        "message": "Erstellt ein Bildschirmfoto der gesamten Seite.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -44,7 +44,7 @@
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "Speichern Sie die komplette Seite inklusive Bilder als PDF in Firefox oder als MHTML in allen anderen Browsern",
+        "message": "Speichern Sie die komplette Seite einschließlich der Bilder als PDF in Firefox oder als MHTML in allen anderen Browsern",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Speichern Sie die komplette Seite einschließlich Bilder als eine HTML-Datei, das ursprüngliche Design wird nicht beibehalten",
+        "message": "Speichern Sie die komplette Seite einschließlich der Bilder als eine HTML-Datei, das ursprüngliche Design wird nicht beibehalten",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organisieren Sie die gesammelten Inhalten mit der Desktop-App TagSpaces. Es ist frei verfügbar auf",
+        "message": "Organisieren Sie die gesammelten Inhalte mit der Desktop-App TagSpaces. Sie ist kostenlos verfügbar auf",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -80,15 +80,15 @@
         "description": "The name of the extension"
     },
     "optionsTitle": {
-        "message": "TagSpaces Web Clipper Einstellungen",
+        "message": "Einstellungen für TagSpaces Web Clipper",
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Bildschirmfoto der Webseite in URL- und HTML-Dateien einbetten.",
+        "message": "Bildschirmfoto der Webseite in Lesezeichen und HTML-Dateien einbetten.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
-        "message": "YAML-Frontmatter (URL, Datum, Tags) in gespeicherten Markdown-Dateien hinzufügen.",
+        "message": "YAML-Frontmatter (URL, Datum, Tags) zu gespeicherten Markdown-Dateien hinzufügen.",
         "description": "Label for the front matter option"
     },
     "optionsImageDataUrl": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Die Seite konnte nicht aufgenommen werden.",
+        "message": "Die Seite konnte nicht erfasst werden.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
@@ -336,11 +336,11 @@
         "description": "Button that closes the window without saving"
     },
     "nothingToSave": {
-        "message": "In diesem Fenster gibt es nichts mehr zu speichern. Bitte wählen Sie den Eintrag im Kontextmenü erneut.",
+        "message": "In diesem Fenster gibt es nichts mehr zu speichern. Bitte wählen Sie den Eintrag im Kontextmenü erneut aus.",
         "description": "Shown in the window for title and tags when it was opened or loaded a second time"
     },
     "noImagePreview": {
-        "message": "Dieses Bild kann hier nicht angezeigt, aber gespeichert werden.",
+        "message": "Dieses Bild kann hier nicht angezeigt werden, lässt sich aber speichern.",
         "description": "Shown in place of the preview of an image in a format that the browser does not know"
     }
 }

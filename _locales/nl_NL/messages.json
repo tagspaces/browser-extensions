@@ -32,7 +32,7 @@
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Volledige paginaschermafbeelding",
+        "message": "Schermafbeelding van volledige pagina",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organiseer de verzamelde inhoud met de TagSpaces-desktopapp. Het is gratis beschikbaar op ",
+        "message": "Organiseer de verzamelde inhoud met de TagSpaces-desktopapp. Deze is gratis beschikbaar op",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Insluiting van een schermafbeelding van de webpagina in URL- en HTML-bestanden inschakelen.",
+        "message": "Insluiting van een schermafbeelding van de webpagina in bladwijzers en HTML-bestanden inschakelen.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -248,7 +248,7 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Het tabblad toont deze pagina niet meer. Zoals de pagina is gelezen, kan ze nog steeds worden opgeslagen als HTML, Markdown of bladwijzer.",
+        "message": "Het tabblad toont deze pagina niet meer. De pagina kan nog steeds worden opgeslagen als HTML, Markdown of bladwijzer, zoals die is gelezen.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {

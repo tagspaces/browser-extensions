@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "ウェブコンテンツをプレーンファイルで収集整理します。",
+        "message": "ウェブコンテンツを普通のファイルとして収集、整理します。",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "複数のタグは、コンマで区切る必要があります。タグは、2文字以上必要であり、スペース、#、/、\\などの特殊文字を使用できません。",
+        "message": "複数のタグは、コンマで区切ってください。タグは2文字以上で、スペース、#、/、\\などの特殊文字は使用できません。",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -44,7 +44,7 @@
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "画像を含む完全なページをFirefoxではPDFとして、他のすべてのブラウザではMHTMLとして保存します。",
+        "message": "画像を含むページ全体を、FirefoxではPDFとして、他のすべてのブラウザではMHTMLとして保存します。",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "1つのHTMLファイルとして画像を含む全ページを保存します。元のデザインは、維持されないでしょう。",
+        "message": "画像を含むページ全体を1つのHTMLファイルとして保存します。元のデザインは維持されません。",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -60,7 +60,7 @@
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "このページのブックマークをファイルとして保存します",
+        "message": "このページのブックマークをファイルとして保存します。",
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "オリジナルのファイルフォーマットでファイルをダウンロードします。",
+        "message": "元の形式でファイルをダウンロードします。",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "TagSpacesのデスクトップアプリで収集したコンテンツを整理します。自由に利用できます。",
+        "message": "TagSpacesのデスクトップアプリで収集したコンテンツを整理します。無料で入手できます：",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "URLファイルとHTMLファイルにウェブページのスクリーンショットを埋め込む機能を有効にします。",
+        "message": "ブックマークとHTMLファイルにウェブページのスクリーンショットを埋め込む機能を有効にします。",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -136,7 +136,7 @@
         "description": "Label for the option to show the Save As window every time"
     },
     "optionsPdfNote": {
-        "message": "Firefoxでは、ページ全体（PDF）の保存場所が毎回確認されます。この設定とサブフォルダは適用されません。",
+        "message": "Firefoxでは、ページ全体（PDF）の保存場所が毎回確認されます。この設定とサブフォルダは、ページ全体の保存には適用されません。",
         "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
     },
     "optionsMenuWhenSaving": {

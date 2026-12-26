@@ -1,6 +1,6 @@
 {
     "appLauncher": {
-        "message": "TagSpaces를 시작합니다",
+        "message": "TagSpaces 시작",
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
@@ -8,7 +8,7 @@
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "여러개의 태그는 쉼표로 구분해야 합니다. 최소 2글자 이상이어야 하고 공백, #, /, \\ 같은 특수문자를 포함해서는 안됩니다.",
+        "message": "여러 개의 태그는 쉼표로 구분해야 합니다. 태그는 2글자 이상이어야 하고 공백, #, /, \\ 같은 특수문자를 포함해서는 안 됩니다.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -52,15 +52,15 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "전체 페이지 저장 - 한 개의 HTML 파일로 이미지 저장",
+        "message": "이미지를 포함한 전체 페이지를 하나의 HTML 파일로 저장합니다. 원래 디자인은 유지되지 않습니다.",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
-        "message": "책갈피 생성",
+        "message": "북마크 생성",
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "이 페이지의 북마크를 파일로 저장합니다",
+        "message": "이 페이지의 북마크를 파일로 저장합니다.",
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
@@ -68,11 +68,11 @@
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "원본 파일 포맷으로 파일 다운로드",
+        "message": "파일을 원본 형식으로 다운로드합니다.",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "TagSpaces 데스트탑 앱으로 수집한 컨텐츠를 정리하세요. 다음 항목에 자유롭게 사용 가능합니다: ",
+        "message": "TagSpaces 데스크톱 앱으로 수집한 콘텐츠를 정리하세요. 다음에서 무료로 받을 수 있습니다:",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "URL 및 HTML 파일에 웹 페이지 스크린샷 삽입을 활성화합니다.",
+        "message": "북마크와 HTML 파일에 웹페이지 스크린샷 삽입을 활성화합니다.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -136,7 +136,7 @@
         "description": "Label for the option to show the Save As window every time"
     },
     "optionsPdfNote": {
-        "message": "Firefox는 전체 페이지(PDF)를 저장할 때 항상 저장 위치를 묻습니다. 이 설정과 하위 폴더는 적용되지 않습니다.",
+        "message": "Firefox는 전체 페이지(PDF)를 저장할 때 항상 저장 위치를 묻습니다. 전체 페이지에는 이 설정과 하위 폴더가 적용되지 않습니다.",
         "description": "Shown below the option to always ask where to save, only in Firefox, which saves pages with its own window for PDF files. A complete page is what saveAsMhtmlLabel saves"
     },
     "optionsMenuWhenSaving": {
@@ -172,7 +172,7 @@
         "description": "Heading of a group of settings: the items that the extension adds to the menu of the browser"
     },
     "optionsExperimental": {
-        "message": "실험용",
+        "message": "실험적",
         "description": "Marks a setting that is still being tried out. Shown behind its label"
     },
     "optionsSaveFailed": {

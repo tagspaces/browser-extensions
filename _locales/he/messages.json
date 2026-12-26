@@ -28,15 +28,15 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "צלם צילום מסך של אזור הדף הנראה. שנה את גודל חלון הדפדפן כדי להתמקד באזור המדויק לצילום המסך.",
+        "message": "צלם צילום מסך של אזור הדף הנראה. שנה את גודל חלון הדפדפן כדי לבחור במדויק את האזור לצילום המסך.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "צילום מסך של עמוד מלא",
+        "message": "צילום מסך של הדף המלא",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "צלם צילום מסך של כל העמוד.",
+        "message": "צלם צילום מסך של כל הדף.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "ארגן את התוכן שנאסף עם אפליקציית שולחן העבודה של TagSpaces. זה זמין בחינם ב",
+        "message": "ארגן את התוכן שנאסף עם אפליקציית שולחן העבודה של TagSpaces. היא זמינה בחינם באתר",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "הטמע צילום מסך של דף אינטרנט בקבצי URL ו-HTML.",
+        "message": "הטמע צילום מסך של דף אינטרנט בסימניות ובקבצי HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -200,7 +200,7 @@
         "description": "Button above the preview: the content converted to the Markdown format"
     },
     "modeSelection": {
-        "message": "בחירה",
+        "message": "קטע מסומן",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
     "openSettingsTitle": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "לא ניתן היה לצלם את הדף.",
+        "message": "לא ניתן היה ללכוד את הדף.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
@@ -300,7 +300,7 @@
         "description": "Item in the right-click menu of a page"
     },
     "menuFullScreenshot": {
-        "message": "צילום מסך: עמוד מלא",
+        "message": "צילום מסך: הדף המלא",
         "description": "Item in the right-click menu of a page"
     },
     "menuBookmark": {
@@ -308,11 +308,11 @@
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
-        "message": "שמור בחירה כ-HTML",
+        "message": "שמור את הקטע המסומן כ-HTML",
         "description": "Item in the right-click menu of selected text"
     },
     "menuSelectionMarkdown": {
-        "message": "שמור בחירה כ-Markdown",
+        "message": "שמור את הקטע המסומן כ-Markdown",
         "description": "Item in the right-click menu of selected text. Markdown is the name of a format"
     },
     "menuImage": {

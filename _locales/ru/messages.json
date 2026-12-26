@@ -8,7 +8,7 @@
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Несколько тегов должны быть разделены запятой. Метки должны иметь минимальную длину 2 символа и не должны содержать специальных символов, таких как пробелы, #, / или \\.",
+        "message": "Несколько тегов нужно разделять запятыми. Теги должны быть не короче 2 символов и не должны содержать специальных символов, таких как пробелы, #, / или \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -32,11 +32,11 @@
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Снимок всей страницы",
+        "message": "Скриншот всей страницы",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
-        "message": "Делает снимок экрана всей страницы.",
+        "message": "Делает скриншот всей страницы.",
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Сохраните полную страницу, включая изображения, как один файл HTML, оригинальный дизайн не будет сохранен",
+        "message": "Сохранить полную страницу, включая изображения, как один файл HTML, оригинальный дизайн не будет сохранён",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Организуйте собранный контент с настольным приложением TagSpaces. Это свободно доступно на",
+        "message": "Организуйте собранный контент с помощью настольного приложения TagSpaces. Оно бесплатно доступно на",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Включить встраивание скриншота веб-страницы в файлы URL и HTML.",
+        "message": "Включить встраивание скриншота веб-страницы в закладки и файлы HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -184,7 +184,7 @@
         "description": "Shown above the settings when the browser could not read them"
     },
     "previewLabel": {
-        "message": "Просмотр",
+        "message": "Предпросмотр",
         "description": "Heading of the preview of the page in the popup"
     },
     "modeSimplified": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Не удалось сделать снимок страницы.",
+        "message": "Не удалось создать изображение или копию страницы.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

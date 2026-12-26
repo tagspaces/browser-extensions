@@ -4,31 +4,31 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Recolher e organizar conteúdo web em ficheiros simples.",
+        "message": "Colete e organize conteúdo da web em arquivos simples.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Várias etiquetas devem ser separadas por vírgula. As etiquetas devem ter um comprimento mínimo de 2 caracteres e não devem conter caracteres especiais como espaços, #, / ou \\.",
+        "message": "Separe várias tags com vírgula. As tags devem ter no mínimo 2 caracteres e não devem conter caracteres especiais, como espaços, #, / ou \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
-        "message": "Editar título do ficheiro",
+        "message": "Editar título do arquivo",
         "description": "Title of label."
     },
     "addTagLabel": {
-        "message": "Adicionar etiquetas",
+        "message": "Adicionar tags",
         "description": "Title of label."
     },
     "saveFileLabel": {
-        "message": "Escolha a ação de guardar",
+        "message": "Escolha como salvar",
         "description": "Saving action label."
     },
     "saveScreenshotLabel": {
-        "message": "Tirar fotografia do ecrã",
+        "message": "Fazer captura de tela",
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Faça uma captura de tela da área visível da página. Redimensione a janela do navegador para focar a área exata para a captura.",
+        "message": "Faça uma captura de tela da área visível da página. Redimensione a janela do navegador para mostrar exatamente a área que deseja capturar.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -40,39 +40,39 @@
         "description": "Title of the full screenshot button"
     },
     "saveAsMhtmlLabel": {
-        "message": "Guardar página completa",
+        "message": "Salvar página completa",
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "Guardar a página completa incluindo imagens como PDF no Firefox ou MHTML em todos os outros navegadores",
+        "message": "Salvar a página completa, incluindo imagens, como PDF no Firefox ou MHTML em todos os outros navegadores",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
-        "message": "Guardar página editável",
+        "message": "Salvar página editável",
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Guardar a página completa incluindo imagens como um arquivo HTML, o design original não será preservado",
+        "message": "Salvar a página completa, incluindo imagens, como um arquivo HTML; o design original não será preservado",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
-        "message": "Criar marcador",
+        "message": "Criar favorito",
         "description": "Lable of bookmark button"
     },
     "saveBookmarkTitle": {
-        "message": "Salvar um marcador desta página como arquivo",
+        "message": "Salvar um favorito desta página como arquivo",
         "description": "Title of bookmark button"
     },
     "downloadLabel": {
-        "message": "Descarregar ficheiro",
+        "message": "Baixar arquivo",
         "description": "Label of the download button"
     },
     "downloadTitle": {
-        "message": "Descarregar ficheiro no seu formato original",
+        "message": "Baixar o arquivo no formato original",
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organize o conteúdo recolhido com a aplicação TagSpaces para desktop. Está disponível gratuitamente em ",
+        "message": "Organize o conteúdo coletado com o aplicativo TagSpaces para desktop. Ele está disponível gratuitamente em",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Ativar incorporação de captura de tela da página em arquivos URL e HTML.",
+        "message": "Ativar incorporação de captura de tela da página em favoritos e arquivos HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -248,7 +248,7 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "A guia não exibe mais esta página. Como ela já foi lida, ainda é possível salvá-la como HTML, Markdown ou marcador.",
+        "message": "A guia não exibe mais esta página. Ela ainda pode ser salva, do jeito que foi lida, como HTML, Markdown ou favorito.",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
@@ -304,7 +304,7 @@
         "description": "Item in the right-click menu of a page"
     },
     "menuBookmark": {
-        "message": "Salvar marcador",
+        "message": "Salvar favorito",
         "description": "Item in the right-click menu of a page: saves its address as a file"
     },
     "menuSelectionHtml": {
@@ -320,7 +320,7 @@
         "description": "Item in the right-click menu of an image"
     },
     "menuLink": {
-        "message": "Salvar link como marcador",
+        "message": "Salvar link como favorito",
         "description": "Item in the right-click menu of a link: saves its address as a file"
     },
     "menuEdit": {

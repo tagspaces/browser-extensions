@@ -1,6 +1,6 @@
 {
     "appLauncher": {
-        "message": "Գործարկել TagSpaces-ը։",
+        "message": "Գործարկել TagSpaces-ը",
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
@@ -8,7 +8,7 @@
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Մեկից ավելի պիտակները պետք է զատվեն ստորակետով։ Պիտակի անունը պետք է բաղկանա նվազագույնը 2 նիշից և չպարունակի բացատ ու հատուկ նշաններ, օրինակ՝ #, / or \\ ։",
+        "message": "Մեկից ավելի պիտակները պետք է զատվեն ստորակետով։ Պիտակի անունը պետք է բաղկանա նվազագույնը 2 նիշից և չպարունակի բացատ ու հատուկ նշաններ, օրինակ՝ #, / կամ \\։",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -28,11 +28,11 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Էկրանահանել էջի տեսանելի մասը։ Դիտարկիչի պատուհանի չափերը փոխել էկրանահանի անհրաժեշտ հատվածն ընտրելու համար։",
+        "message": "Էկրանահանել էջի տեսանելի մասը։ Փոխեք դիտարկիչի պատուհանի չափերը՝ էկրանահանի անհրաժեշտ հատվածն ընտրելու համար։",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Ամբողջ էջի սքրինշոթ",
+        "message": "Ամբողջ էջի էկրանահան",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Կազմակերպել հավաքված նյութերը TagSpaces ծրագրով, որն ազատ կարելի է ձեռք բերել այստեղից՝ ",
+        "message": "Կազմակերպել հավաքված նյութերը TagSpaces ծրագրով, որն անվճար կարելի է ձեռք բերել այստեղից՝",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Ներալել վեբ էջի էկրանահանը URL և HTML նիշքերում։",
+        "message": "Ներալել վեբ էջի էկրանահանը էջանիշներում և HTML նիշքերում։",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -228,11 +228,11 @@
         "description": "Shown in place of the preview"
     },
     "errorNoAccess": {
-        "message": "Ընդլայնումն այս կայքին հասանելիություն չունի։",
+        "message": "Ընդլայնումն այս կայքը մատչելու թույլտվություն չունի։",
         "description": "Reason why a page could not be read or saved"
     },
     "noticeImagesNoAccess": {
-        "message": "Առանց այս կայքի հասանելիության՝ դրա նկարները հնարավոր չէ ներառել նիշքում։",
+        "message": "Առանց այս կայքը մատչելու թույլտվության՝ դրա նկարները հնարավոր չէ ներառել նիշքում։",
         "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
     },
     "errorFileAccess": {
@@ -248,11 +248,11 @@
         "description": "Reason why saving failed"
     },
     "errorTabWentOn": {
-        "message": "Ներդիրն այլևս այս էջը չի ցուցադրում։ Այն դեռ կարելի է պահպանել որպես HTML, Markdown կամ էջանիշ՝ այնպես, ինչպես կարդացվել է։",
+        "message": "Ներդիրն այլևս այս էջը չի ցուցադրում։ Էջը դեռ կարելի է պահպանել որպես HTML, Markdown կամ էջանիշ՝ այնպես, ինչպես կարդացվել է։",
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Չհաջողվեց էկրանահանել էջը։",
+        "message": "Չհաջողվեց ստանալ էջի պատկերը կամ պատճենը։",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
@@ -280,7 +280,7 @@
         "description": "Reason why saving failed"
     },
     "grantAccessLabel": {
-        "message": "Թույլատրել հասանելիությունը",
+        "message": "Թույլատրել մուտքը",
         "description": "Button that asks the browser to give the extension access to websites"
     },
     "menuPageHtml": {

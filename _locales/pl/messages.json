@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Zrób zrzut ekranu widocznego obszaru strony. Zmień rozmiar okna przeglądarki, aby skupić się na dokładnym obszarze zrzutu.",
+        "message": "Zrób zrzut ekranu widocznego obszaru strony. Zmień rozmiar okna przeglądarki, aby widoczny był dokładnie ten obszar, który ma się znaleźć na zrzucie.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Zapisz całą stronę wraz z obrazami jako jeden plik HTML, oryginalny projekt nie zostanie zachowany",
+        "message": "Zapisz całą stronę wraz z obrazami jako jeden plik HTML, oryginalny wygląd nie zostanie zachowany",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Włącz osadzanie zrzutu ekranu strony w plikach URL i HTML.",
+        "message": "Włącz osadzanie zrzutu ekranu strony w zakładkach i plikach HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -216,7 +216,7 @@
         "description": "Tooltip of the button that closes the popup"
     },
     "savingLabel": {
-        "message": "Zapisuję…",
+        "message": "Zapisywanie…",
         "description": "Shown while a file is being saved"
     },
     "savedLabel": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Nie udało się wykonać zrzutu strony.",
+        "message": "Nie udało się utworzyć obrazu ani kopii strony.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {

@@ -4,11 +4,11 @@
         "description": "Title of the application launcher in the browser."
     },
     "appDesc": {
-        "message": "Recoger y organizar el contenido web en archivos planos",
+        "message": "Recopile y organice contenido web en archivos sencillos.",
         "description": "Description of the extension"
     },
     "addTagHelp": {
-        "message": "Etiquetas múltiples deberían estar separadas por comas. Etiquetas deben tener un largo mínimo de 2 caracteres y no deben contener caracteres especiales como espacios, #, / o \\",
+        "message": "Separe varias etiquetas con comas. Las etiquetas deben tener al menos 2 caracteres y no deben contener caracteres especiales como espacios, #, / o \\.",
         "description": "Add tag help message"
     },
     "editTitleLabel": {
@@ -16,7 +16,7 @@
         "description": "Title of label."
     },
     "addTagLabel": {
-        "message": "Añadir etiquetas",
+        "message": "Agregar etiquetas",
         "description": "Title of label."
     },
     "saveFileLabel": {
@@ -28,11 +28,11 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Tomar una captura de pantalla del área visible de la página. Redimensione la ventana del navegador para poder enfocar el área exacta para la captura.",
+        "message": "Tomar una captura de pantalla del área visible de la página. Redimensione la ventana del navegador para que muestre exactamente el área que quiere capturar.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
-        "message": "Captura de pantalla completa",
+        "message": "Captura de la página entera",
         "description": "Label of the take full-page screenshot button"
     },
     "saveFullScreenshotTitle": {
@@ -44,7 +44,7 @@
         "description": "Label of the save as MHTML button"
     },
     "saveAsMhtmlTitle": {
-        "message": "Guardar la pagina al completo incluyendo imagenes, como PDF en Firefox o MHTML para todos los demas navegadores",
+        "message": "Guardar la página completa, incluidas las imágenes, como PDF en Firefox o MHTML en los demás navegadores",
         "description": "Title of the save as MHTML button"
     },
     "savePageAsHtmlLabel": {
@@ -52,7 +52,7 @@
         "description": "Label of the save as html button"
     },
     "savePageAsHtmlTitle": {
-        "message": "Guardar página completa incluyendo imágenes como un solo archivo HTML, el diseño original no se preservará",
+        "message": "Guardar la página completa, incluidas las imágenes, como un solo archivo HTML; el diseño original no se conservará",
         "description": "Title of the save as html button"
     },
     "saveBookmarkLabel": {
@@ -72,7 +72,7 @@
         "description": "Title of the download button"
     },
     "desktopTagSpacesLabel": {
-        "message": "Organizar el contenido recogido con la aplicación de escritorio TagSpaces. Disponible gratuitamente",
+        "message": "Organice el contenido recopilado con la aplicación de escritorio TagSpaces. Disponible gratuitamente en",
         "description": "Reference to TagSpaces Desktop label"
     },
     "appName": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Habilitar la incrustación de una captura de pantalla en archivos URL y HTML.",
+        "message": "Habilitar la incrustación de una captura de pantalla de la página web en marcadores y archivos HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {

@@ -28,7 +28,7 @@
         "description": "Label of the take screenshot button"
     },
     "saveScreenshotTitle": {
-        "message": "Chụp màn hình khu vực đang hiển thị của trang. Thay đổi kích thước cửa sổ trình duyệt để tập trung vào khu vực chính xác cho ảnh chụp màn hình.",
+        "message": "Chụp màn hình khu vực đang hiển thị của trang. Thay đổi kích thước cửa sổ trình duyệt để chọn chính xác khu vực cần chụp.",
         "description": "Title of the take screenshot button"
     },
     "saveFullScreenshotLabel": {
@@ -84,7 +84,7 @@
         "description": "Title of the options page"
     },
     "optionsScreenshotEmbedding": {
-        "message": "Cho phép nhúng ảnh chụp màn hình trang web vào tệp URL và HTML.",
+        "message": "Cho phép nhúng ảnh chụp màn hình trang web vào dấu trang và tệp HTML.",
         "description": "Label for the screenshot embedding option"
     },
     "optionsFrontMatter": {
@@ -128,7 +128,7 @@
         "description": "Label for the text field with the folder inside Downloads where files are saved"
     },
     "optionsSubfolderInvalid": {
-        "message": "Nhập tên thư mục, chẳng hạn như Clip hoặc Clip/Bài viết.",
+        "message": "Nhập tên thư mục, chẳng hạn như Đã lưu hoặc Đã lưu/Bài viết.",
         "description": "Shown below the text field for the folder inside Downloads when its text is no valid folder. The names are examples"
     },
     "optionsAlwaysAsk": {
@@ -232,7 +232,7 @@
         "description": "Reason why a page could not be read or saved"
     },
     "noticeImagesNoAccess": {
-        "message": "Nếu không có quyền truy cập vào trang web này, hình ảnh của trang không thể được đưa vào tệp.",
+        "message": "Nếu không có quyền truy cập vào trang web này, không thể đưa hình ảnh của trang vào tệp.",
         "description": "Shown above the preview of a page that can be saved, next to the button of grantAccessLabel"
     },
     "errorFileAccess": {
@@ -252,7 +252,7 @@
         "description": "Reason why saving failed, in a window that stays with its page"
     },
     "errorCaptureFailed": {
-        "message": "Không thể chụp trang.",
+        "message": "Không thể tạo hình ảnh hoặc bản sao của trang.",
         "description": "Reason why a screenshot or a complete page could not be saved"
     },
     "errorConvertFailed": {
