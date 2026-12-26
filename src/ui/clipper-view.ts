@@ -239,6 +239,11 @@ export function mountClipper(
 
   // ------------------------------------------------------------------------- actions
 
+  root.addEventListener('keydown', (event) => {
+    // A held key would press a button again and again, or another one that got the focus.
+    const isHeld = event.key === 'Enter' && event.repeat;
+    if (isHeld && (event.target as Element).closest('button')) event.preventDefault();
+  });
   title.addEventListener('input', () => update({ ...state, title: title.value }));
   tags.addEventListener('input', () => update({ ...state, tags: tags.value }));
   find('clearTags').addEventListener('click', () => {

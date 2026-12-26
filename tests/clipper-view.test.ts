@@ -352,6 +352,18 @@ describe('the focus', () => {
   });
 });
 
+it('a held Enter presses a button only once', async () => {
+  mount();
+  await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
+  /** Whether the browser presses the button, or does what else the key is for. */
+  const isPassedOn = (id: string, more: KeyboardEventInit) =>
+    find(id).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...more }));
+  expect(isPassedOn('saveAsBookmark', {})).toBe(true);
+  expect(isPassedOn('saveAsBookmark', { repeat: true })).toBe(false);
+  expect(isPassedOn('saveAsBookmark', { key: 'Tab', repeat: true })).toBe(true);
+  expect(isPassedOn('title', { repeat: true })).toBe(true);
+});
+
 describe('the button for the settings', () => {
   const open = (work: () => Promise<void>) =>
     vi.spyOn(browser.runtime, 'openOptionsPage').mockImplementation(work as never);

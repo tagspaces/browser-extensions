@@ -177,6 +177,15 @@ export async function openPopup(
   return popup;
 }
 
+/** Holds Enter for a while. Playwright reports each further `down` as a repeated one. */
+export async function holdEnter(page: Page): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(25);
+  }
+  await page.keyboard.up('Enter');
+}
+
 /**
  * Opens the popup at the toolbar button, for the active tab. Playwright does not show it
  * as a page. Returns the function that runs code in there.

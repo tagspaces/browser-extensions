@@ -22,6 +22,7 @@ import en from '../_locales/en/messages.json' with { type: 'json' };
 import images from './images.json' with { type: 'json' };
 import { expect, test } from './fixture';
 import {
+  holdEnter,
   leftBehind,
   openPopup,
   openRealPopup,
@@ -713,6 +714,34 @@ test('the focus stays near a button that cannot be pressed any more', async ({ c
   // `toBeDisabled` is also true while it saves.
   await expect(popup.locator('#saveAsMhtml')).toHaveJSProperty('disabled', true);
   await expect(popup.locator('#saveScreenshot')).toBeFocused();
+});
+
+test.describe('a held Enter', () => {
+  test('saves once', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const popup = await openPopup(context, worker, page);
+    await expect(preview(popup)).toContainText('Pages on the web change');
+    await popup.locator('#saveAsBookmark').focus();
+    await holdEnter(popup);
+    await expect(status(popup)).toHaveText(`Saved ${TITLE}.html`);
+    expect(await names(worker)).toEqual([`${TITLE}.html`]);
+    // The next press counts again.
+    expect(await save(popup, '#saveAsBookmark')).toBe(`${TITLE}.html`);
+    expect(await names(worker)).toHaveLength(2);
+  });
+
+  test('presses no other button that gets the focus meanwhile', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const popup = await openPopup(context, worker, page);
+    await expect(preview(popup)).toContainText('Pages on the web change');
+    await page.goto('chrome://version');
+    await popup.locator('#saveFullScreenshot').focus();
+    await holdEnter(popup);
+    await expect(popup.locator('#saveAsBookmark')).toBeFocused();
+    expect(await names(worker)).toEqual([]);
+  });
 });
 
 test('everything can be done with the keyboard', async ({ context, worker, site }) => {

@@ -26,6 +26,7 @@ import {
   badge,
   clickMenu,
   frameIdOf,
+  holdEnter,
   leftBehind,
   restart,
   savedFiles,
@@ -136,6 +137,16 @@ test.describe('"Edit and save…"', () => {
     const bookmark = (await savedFiles(worker))[1]!;
     expect(bookmark.name).toBe('Mine [later].html');
     expect(bookmark.content.toString()).toMatch(/<h1 dir="auto"><a href="[^"]+\/article\.html">/);
+  });
+
+  test('saves once while Enter is held', async ({ context, worker, site }) => {
+    const page = await openSite(context, site.url('article.html'));
+    const window = await openWith(context, worker, page, 'edit');
+    await expect(preview(window)).toContainText('Choosing a format');
+    await window.locator('#saveAsBookmark').focus();
+    await holdEnter(window);
+    await expect(window.locator('#status')).toContainText('.html');
+    expect(await savedFiles(worker)).toHaveLength(1);
   });
 
   test('takes pictures of the page behind it', async ({ context, worker, site }) => {
