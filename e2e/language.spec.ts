@@ -17,9 +17,9 @@
  */
 
 import { writeFileSync } from 'node:fs';
-import { chromium, type LaunchOptions } from '@playwright/test';
+import type { LaunchOptions } from '@playwright/test';
 import danish from '../_locales/da_DK/messages.json' with { type: 'json' };
-import { expect, openBrowser, test } from './fixture';
+import { expect, openBrowser, PROGRAM, test } from './fixture';
 
 /**
  * Options for a browser in another language. It takes the language of the system, which
@@ -33,7 +33,7 @@ function inLanguage(language: string, script: string): LaunchOptions {
     script,
     `#!/bin/bash
 for arg; do shift; [ "$arg" = about:blank ] || set -- "$@" "$arg"; done
-exec "${chromium.executablePath()}" "$@" -AppleLanguages "(${language})"
+exec "${PROGRAM}" "$@" -AppleLanguages "(${language})"
 `,
     { mode: 0o755 },
   );

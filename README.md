@@ -105,6 +105,14 @@ npm run build:e2e && npm run build:chrome
 npm run test:e2e
 ```
 
+To run them in another version of the browser, set `CLIPPER_BROWSER` to the path of the program. It has to be Chrome for Testing or Chromium, because Google Chrome loads no extension this way. `npx @puppeteer/browsers install chrome@stable`, run in another folder, downloads the current Chrome for Testing and shows the path:
+
+```
+CLIPPER_BROWSER="<path of the program>" npm run test:e2e
+```
+
+A version much newer than Playwright's own can fail because of Playwright. Then update Playwright first.
+
 ### Package
 
 ```

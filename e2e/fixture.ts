@@ -34,6 +34,8 @@ import { recordDownloads, showButton } from './helpers';
 
 const EXTENSION = path.resolve('build/chrome-e2e');
 const PAGES = path.resolve('e2e/pages');
+/** The program of the browser to test in. By default the one of Playwright. */
+export const PROGRAM = process.env.CLIPPER_BROWSER || chromium.executablePath();
 
 interface Site {
   /** The address of a file in e2e/pages. */
@@ -65,7 +67,8 @@ export function openBrowser(
 ): Promise<BrowserContext> {
   if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
   return chromium.launchPersistentContext(profile, {
-    channel: 'chromium',
+    // By the channel, Playwright chooses the complete browser, not the one without extensions.
+    ...(process.env.CLIPPER_BROWSER ? { executablePath: PROGRAM } : { channel: 'chromium' }),
     headless: true,
     // With a size for pages, Playwright only pretends to have another scale. Pictures
     // from captureVisibleTab do not have it then.
