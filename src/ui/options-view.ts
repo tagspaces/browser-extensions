@@ -278,15 +278,26 @@ function text(definition: SettingDefinition): Control {
   /** The text that stands for the stored value, and the one that was last read. */
   let shown = '';
   let lastRead: string | undefined;
+  /** The user finished with Enter and has not typed since. */
+  let entered = false;
+  /** Not when the page loses the focus: the field keeps it for when the user comes back. */
+  const isLeft = () => entered || document.activeElement !== input;
   const show = (value: Value) => {
     // Not without need: that moves the cursor.
     if (input.value !== value) input.value = value as string;
     shown = input.value;
+    entered = false;
   };
   const report = () => input.dispatchEvent(new Event('change'));
   input.addEventListener('keydown', (event) => {
-    // Tries again. The browser only reports a text that is new.
-    if (event.key === 'Enter' && input.value === lastRead && input.value !== shown) report();
+    if (event.key !== 'Enter') return;
+    entered = true;
+    // The browser only reports a text that is new. This one could not be stored, or was
+    // reported when the page lost the focus.
+    if (input.value === lastRead) report();
+  });
+  input.addEventListener('input', () => {
+    entered = false;
   });
   // Closing the page does not count as leaving the field. Firefox stores nothing any more
   // at `pagehide`, and not every way of closing comes with a `beforeunload`.
@@ -305,11 +316,11 @@ function text(definition: SettingDefinition): Control {
     invalid: t('optionsSubfolderInvalid'),
     show,
     accept: (value) => {
-      if (input.value === lastRead) show(value);
-      // The user goes on typing, but may come back to this.
+      if (input.value === lastRead && isLeft()) show(value);
+      // The user may go on typing, and come back to this.
       else shown = lastRead!;
     },
-    isEditing: () => document.activeElement === input || input.value !== shown,
+    isEditing: () => !isLeft() || input.value !== shown,
   };
 }
 

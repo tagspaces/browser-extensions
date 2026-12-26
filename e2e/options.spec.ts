@@ -260,6 +260,94 @@ test.describe('the subfolder', () => {
     await page.keyboard.press('Tab');
   };
 
+  /** Types with nobody pretending that the page always has the focus, and goes elsewhere. */
+  const reallySwitch = async (context: BrowserContext, page: Page) => {
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    const other = await context.newPage();
+    const isFocused = () => page.evaluate(() => document.hasFocus());
+    await page.bringToFront();
+    await expect.poll(isFocused).toBe(true);
+    return {
+      away: async () => {
+        await other.bringToFront();
+        await expect.poll(isFocused).toBe(false);
+      },
+      back: async () => {
+        await page.bringToFront();
+        await expect.poll(isFocused).toBe(true);
+      },
+    };
+  };
+
+  for (const [first, half, rest, whole] of [
+    ['Clips/', 'Clips', 'Web', 'Clips/Web'],
+    ['My ', 'My', 'clips', 'My clips'],
+  ] as const)
+    test(`keeps "${first}" while the user is in another tab`, async ({ context, worker }) => {
+      const page = await openOptions(context, worker);
+      const { away, back } = await reallySwitch(context, page);
+      await folder(page).focus();
+      await page.keyboard.type(first);
+      await away();
+      await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: half });
+      // Nothing tells that nothing happens.
+      await page.waitForTimeout(200);
+      await expect(folder(page)).toHaveValue(first);
+      await back();
+      await expect(folder(page)).toBeFocused();
+      await page.keyboard.type(rest);
+      await expect(folder(page)).toHaveValue(whole);
+      await page.keyboard.press('Tab');
+      await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: whole });
+
+      // Back again, but with nothing to add
+      for (const key of ['Tab', 'Enter']) {
+        await folder(page).fill('Other/');
+        await away();
+        await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'Other' });
+        await back();
+        await expect(folder(page)).toHaveValue('Other/');
+        await page.keyboard.press(key);
+        await expect(folder(page)).toHaveValue('Other');
+        await type(page, whole);
+        await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: whole });
+      }
+    });
+
+  test('keeps it also if the user is back before it is stored', async ({ context, worker }) => {
+    const page = await openOptions(context, worker);
+    const { away, back } = await reallySwitch(context, page);
+    await planSets(page, [{ wait: 600 }]);
+    await folder(page).focus();
+    await page.keyboard.type('Clips/');
+    await away();
+    await back();
+    expect(await stored(worker)).toEqual({});
+    await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'Clips' });
+    await page.waitForTimeout(200);
+    await expect(folder(page)).toHaveValue('Clips/');
+  });
+
+  test('keeps an invalid text, with the reason, while the user is in another tab', async ({
+    context,
+    worker,
+  }) => {
+    const page = await openOptions(context, worker);
+    const { away, back } = await reallySwitch(context, page);
+    await folder(page).focus();
+    await page.keyboard.type('Clips//');
+    await away();
+    await expect(problems(page)).toHaveText(en.optionsSubfolderInvalid.message);
+    await expect(folder(page)).toHaveValue('Clips//');
+    await back();
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('Web');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => stored(worker)).toEqual({ downloadSubfolder: 'Clips/Web' });
+    await expect(problems(page)).toHaveCount(0);
+  });
+
   test('is stored in its proper form, which the field then shows', async ({ context, worker }) => {
     const page = await openOptions(context, worker);
     for (const [text, value] of [
