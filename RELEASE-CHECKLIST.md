@@ -64,7 +64,7 @@ yarn install && yarn package
 
 Loading an unpacked extension never asks for permissions. Google's [Extension Update Testing Tool](https://github.com/GoogleChromeLabs/extension-update-testing-tool) makes real updates from packages on this computer. Use it with Chromium, which takes such packages as they are. Don't follow its steps under "Install via Policy": they change all profiles of Google Chrome on this computer.
 
-1. In an empty folder, run `npx @puppeteer/browsers install chromium@latest`. It shows where the program is. Start that with a new profile: `"<path of the program>" --user-data-dir="$PWD/profile"`
+1. In an empty folder, run `npx @puppeteer/browsers install chromium@latest`. It shows where the program is. Start that with a new profile: `"<path of the program>" --user-data-dir="$PWD/profile"`. On Windows, use PowerShell, with `& ` before the command
 2. Clone the tool, and run `npm install` and `npm start` in its folder. Leave it running until the last check here: when it starts again, it gives the extension another ID, and there is no update
 3. In Chromium, open `http://localhost:8080` and drag the old Chrome package onto the page. Under "Install manually", click "Download" and save the file
 4. At `chrome://extensions`, turn on "Developer mode". Drag the saved file onto that page and agree to add the extension
@@ -83,7 +83,7 @@ A real update needs Firefox Developer Edition or Nightly, because other editions
 
 1. In an empty folder, run `mkdir profile`, then start Firefox with that folder as its profile: `"<path of Firefox>" --new-instance --profile "$PWD/profile"`. Your own Firefox can stay open, but do everything else in the window that opens. The path is shown at `about:support`, as "Application Binary". It is usually:
    - macOS: `/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox`
-   - Windows: `C:\Program Files\Firefox Developer Edition\firefox.exe`. In PowerShell, put `& ` before the command
+   - Windows: `C:\Program Files\Firefox Developer Edition\firefox.exe`. Use PowerShell, with `& ` before the command
    - Linux: `firefox` in the folder where it was unpacked
 2. In `about:config`, set `xpinstall.signatures.required` to `false`, and create `extensions.checkUpdateSecurity` and `extensions.install.requireSecureOrigin` as `false`
 3. Unpack both Firefox packages. In each `manifest.json`, add `"update_url": "http://127.0.0.1:8000/updates.json"` next to `"id"`. Pack each again, with `manifest.json` at the top level, as `old.xpi` and `new.xpi`
