@@ -69,7 +69,7 @@ npm run build
 - Chrome, Edge and Brave: `build/chrome/`
 - Firefox: `build/firefox/`
 
-`npm run build:safari` writes the version for Safari to `build/safari/`.
+`npm run build:safari` writes the version for Safari to `build/safari/`. It builds, but it can't save files yet.
 
 To try it in Chrome:
 
