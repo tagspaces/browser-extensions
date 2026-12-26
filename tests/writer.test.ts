@@ -19,8 +19,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import type { ClipError } from '../src/shared/types';
-import type { ReadyFile } from '../src/workspace/workspace';
+import { runJob } from '../src/background/jobs';
+import type { ClipError, ClipRequest } from '../src/shared/types';
+import { createWorkspace, type ReadyFile } from '../src/workspace/workspace';
 import { createDownloadsWriter } from '../src/writer/downloads';
 
 const FILE: ReadyFile = { id: 'file-1', url: 'blob:x/1', extension: 'html', size: 3 };
@@ -645,5 +646,56 @@ describe('writeUrl', () => {
     await expect(writer.writeUrl('https://e.com/x.pdf', 'X.pdf', PLAIN)).rejects.toMatchObject({
       code: 'saveFailed',
     });
+  });
+});
+
+describe('a Save As window that stays open for longer than the workspace keeps unused content', () => {
+  const PAGE = { html: '<p>Text</p>', url: 'https://e.com/', title: 'Page', screenshot: 'data:,' };
+  const { createObjectURL, revokeObjectURL } = URL;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    vi.spyOn(browser.runtime, 'getPlatformInfo').mockImplementation((async () => ({})) as never);
+    vi.spyOn(browser.tabs, 'get').mockRejectedValue(new Error('No tab with id: 7.'));
+  });
+  afterEach(() => {
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    vi.useRealTimers();
+  });
+
+  it.each(['page', 'file'] as const)('still gets the file (made of a %s that was captured before)', async (kind) => {
+    const files = new Set<string>();
+    let count = 0;
+    // jsdom has no object URLs.
+    URL.createObjectURL = () => {
+      const url = `blob:x/${++count}`;
+      files.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => void files.delete(url);
+    const workspace = createWorkspace({ fetch, now: () => new Date() });
+    const closeWorkspaceIfIdle = async () => {};
+    const writer = createDownloadsWriter({ release: (id) => workspace.release(id), closeWorkspaceIfIdle });
+    // Both would be given up after 5 minutes if nobody asked to save them.
+    const file = { base64: btoa('PNG'), mime: 'image/png', extension: 'png', expires: true };
+    const id = kind === 'page' ? await workspace.putPage(PAGE) : (await workspace.putFile(file)).id;
+    const request: ClipRequest = {
+      action: kind === 'page' ? 'html' : 'screenshot',
+      source: { tabId: 7, windowId: 3, incognito: false },
+      captured: { id, kind },
+      title: 'Mine',
+      tags: [],
+    };
+    const saving = runJob(request, { workspace, writer, closeWorkspaceIfIdle });
+    await vi.waitFor(() => expect(downloads.download).toHaveBeenCalled());
+    const { url } = downloads.download.mock.calls[0]![0];
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(files).toContain(url);
+    expect(await workspace.isIdle()).toBe(false);
+
+    downloads.end(1, 'complete');
+    expect(await saving).toMatchObject({ ok: true });
+    expect(files).not.toContain(url);
+    expect(await workspace.isIdle()).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
