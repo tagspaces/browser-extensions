@@ -1410,6 +1410,13 @@ describe('file shown in the tab', () => {
     expect(result).toEqual({ ok: true, fileName: 'Report.pdf' });
     expect(parts.saved).toEqual([{ url, name: 'Report.pdf', options: SAVED_AT }]);
   });
+
+  it.each(['mp4', 'mp3', 'ogv', 'pdf'])('has its ending once, also if that is in the title (%s)', async (ending) => {
+    const parts = fakeParts();
+    protectPage(`https://e.com/film.${ending}`, `film.${ending}`);
+    const result = await runJob(request({ action: 'download' }), parts);
+    expect(result).toEqual({ ok: true, fileName: `film.${ending}` });
+  });
 });
 
 describe('result', () => {

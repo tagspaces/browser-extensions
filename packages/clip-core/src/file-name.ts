@@ -62,11 +62,20 @@ export function buildFileName(parts: {
   const room = Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix()));
   // Marked again after shortening, which can cut a title down to a reserved name.
   // The first mark is counted in the length, so the result still fits.
-  // Titles such as "report.pdf" would otherwise end up with two extensions.
-  const given = dropExtension(parts.title) || parts.title;
+  const given = withoutEnding(parts.title, parts.extension);
   const title = markReserved(truncate(markReserved(cleanTitle(given)), room));
   while (tags.length && byteLength(title + suffix()) > MAX_BYTES) tags.pop();
   return title + suffix();
+}
+
+/** Titles such as "report.pdf" or "film.mp4" would otherwise end up with two extensions. */
+function withoutEnding(title: string, extension: string): string {
+  const dot = title.lastIndexOf('.');
+  // After a space, it is a word, as in "How to open .docx".
+  if (!/[^\s.]/.test(title.charAt(dot - 1))) return title;
+  const name = title.slice(0, dot);
+  const isSame = title.slice(dot + 1).toLowerCase() === extension.toLowerCase();
+  return isSame ? name : dropExtension(title);
 }
 
 /** Without the ending of a page, an image or a document. Any other ending stays. */

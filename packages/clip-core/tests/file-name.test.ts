@@ -57,7 +57,9 @@ describe('buildFileName', () => {
 
   it.each([
     'Firefox 162.0', 'photo.v2', 'v1.2', 'IMG_2024.01.15', 'logo.min', 'example.com', 'Release 5.0', 'Node.js',
-    'ASP.NET', 'Version 2.0 released', 'No. 5', 'Costs 3.50', 'a.html5', 'pdf',
+    'ASP.NET', 'Version 2.0 released', 'No. 5', 'Costs 3.50', 'a.html5', 'pdf', 'film.mp4',
+    // Words, not endings
+    'How to open .docx', 'What is .pdf', 'Icons as .png',
   ])('keeps all of "%s"', (title) => {
     expect(buildFileName({ title, tags: ['a1'], extension: 'png' })).toBe(`${title} [a1].png`);
   });
@@ -65,6 +67,18 @@ describe('buildFileName', () => {
   it('drops only the last one, and never all there is', () => {
     expect(html('scan.pdf.jpg')).toBe('scan.pdf.html');
     expect(html('.pdf')).toBe('pdf.html');
+  });
+
+  it.each([
+    ['film.mp4', 'mp4', 'film.mp4'],
+    ['film.MP4', 'mp4', 'film.mp4'],
+    ['song.v2.mp3', 'mp3', 'song.v2.mp3'],
+    ['film.mp4.mp4', 'mp4', 'film.mp4.mp4'],
+    ['film.ogv', 'mp4', 'film.ogv.mp4'],
+    ['Notes on .mp4', 'mp4', 'Notes on .mp4.mp4'],
+    ['Costs 3.', '', 'Costs 3.'],
+  ])('has the extension only once ("%s" as "%s")', (title, extension, name) => {
+    expect(buildFileName({ title, tags: [], extension })).toBe(name);
   });
 
   it('replaces characters that are invalid in file names', () => {
