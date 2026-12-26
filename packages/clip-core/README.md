@@ -35,6 +35,7 @@ dialects differ: an app that shows it must still sanitize the rendered HTML.
 | `extractPageTags(document)`                  | The tags a page declares about itself                               |
 | `geoTagFromUrl(url)`                         | A location tag from a map address                                   |
 | `largestImageUrl(img, baseUrl)`              | The largest of an image's `src` and `srcset`                        |
+| `NoContentError`                             | What `mustHaveContent: true` fails with if there is nothing to see  |
 | `PageSource`, `ClipOptions`, `ContentChoice`, `PageInspection` | Types, documented in [src/types.ts](src/types.ts) |
 
 ## Moving from the app's `web-content.ts`

@@ -28,6 +28,8 @@ beforeEach(() => {
 describe('the reason', () => {
   it.each([
     [{ error: 'saveFailed' }, 'errorSaveFailed'],
+    // The same as in place of the preview
+    [{ error: 'noContent' }, 'noContentExtracted'],
     [{ error: 'saveFailed', detail: 'FILE_ACCESS_DENIED' }, 'errorSaveFailed (FILE_ACCESS_DENIED)'],
     [{ error: 'noSpace', detail: 'FILE_NO_SPACE' }, 'errorNoSpace (FILE_NO_SPACE)'],
     [{ error: 'subfolderFailed', detail: 'FILE_FAILED' }, 'errorSubfolderFailed (FILE_FAILED)'],

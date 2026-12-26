@@ -126,6 +126,7 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
     screenshot,
     createdWith: createdWith(),
     incognito: job.options.incognito,
+    mustHaveContent: job.request.unseen,
   });
   return writeFile(job, file, name);
 }

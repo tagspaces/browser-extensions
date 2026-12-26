@@ -18,7 +18,7 @@
 
 // Stands in for another TagSpaces app: only the public exports, only downloaded HTML.
 import { describe, expect, it, vi } from 'vitest';
-import { inspectPage, parseTags, toHtml, toMarkdown } from '../src';
+import { inspectPage, NoContentError, parseTags, toHtml, toMarkdown } from '../src';
 import type { ClipOptions, PageSource } from '../src';
 
 const paragraph = `<p>${'Readable words, with commas, in a long sentence. '.repeat(12)}</p>`;
@@ -120,5 +120,41 @@ describe('use outside the extension', () => {
     const stripped = await html({ content: 'full', stripStyles: true });
     expect(stripped.querySelector('style, [style]')).toBeNull();
     expect(await markdown({ content: 'full', stripStyles: true })).not.toContain('color: red');
+  });
+});
+
+describe('a page that must have content', () => {
+  const convert = (as: typeof toHtml, html: string, more: Partial<PageSource> = {}) =>
+    as({ html, url: 'https://e.com/', ...more }, appOptions({ mustHaveContent: true, tags: ['a'] }));
+
+  it.each([
+    ['nothing', ''],
+    ['white space', '<title>Title</title><div> \n&nbsp;</div>'],
+    ['a frame', '<title>Title</title><iframe src="https://f.com/"></iframe>'],
+    ['frames', '<frameset><frame src="https://f.com/"></frameset>'],
+    ['a shadow tree', '<my-page><template shadowrootmode="open"><p>Text</p></template></my-page>'],
+    ['scripts and styles', '<script>1</script><style>p {}</style><noscript></noscript>'],
+  ])('fails with only %s in it', async (_what, html) => {
+    for (const as of [toHtml, toMarkdown]) {
+      await expect(convert(as, html)).rejects.toBeInstanceOf(NoContentError);
+      // It is for the caller to decide.
+      expect(await as({ html, url: 'https://e.com/' }, appOptions())).not.toBe('');
+    }
+  });
+
+  it('may have only pictures', async () => {
+    expect(await convert(toHtml, '<img src="a.png">')).toContain('<img src="data:');
+    expect(await convert(toMarkdown, '<img src="a.png">')).toContain('![](data:');
+    for (const html of ['<svg></svg>', '<video src="a"></video>', '<audio src="a"></audio>'])
+      expect(await convert(toHtml, html)).toContain(html.slice(0, 4));
+    const picked = { selectionHtml: '<p><img src="a.png"></p>' };
+    for (const as of [toHtml, toMarkdown])
+      expect(await convert(as, '<p>Around</p>', picked)).toContain('data:image/png');
+  });
+
+  it('is about the part that is wanted', async () => {
+    const around = '<p>Around</p>';
+    for (const as of [toHtml, toMarkdown])
+      await expect(convert(as, around, { selectionHtml: '<p> </p>' })).rejects.toThrow();
   });
 });

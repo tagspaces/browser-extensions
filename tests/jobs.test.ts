@@ -315,6 +315,39 @@ describe('page', () => {
       expect(await saveAround(something)).toBe(false);
   });
 
+  describe('without readable content', () => {
+    const FRAME = '<html><head><title>Mail</title></head><body><iframe src="https://f.com/"></iframe></body></html>';
+    beforeEach(() => saveSetting('enableFrontMatter', true));
+
+    it.each(['html', 'markdown'] as const)('is not saved if nobody saw that, as from the menu (%s)', async (action) => {
+      const parts = fakeParts();
+      openPage(FRAME);
+      const job = request({ action, content: 'simplified', unseen: true });
+      expect(await runJob(job, parts)).toEqual({ ok: false, error: 'noContent' });
+      expect(parts.saved).toEqual([]);
+      expect(parts.idleWhenClosing).toEqual([true]);
+    });
+
+    it.each(['html', 'markdown'] as const)('can still be saved from the popup, which says so (%s)', async (action) => {
+      const parts = fakeParts();
+      openPage(FRAME);
+      const job = request({ action, content: 'full' });
+      expect(await runJob(job, parts)).toMatchObject({ ok: true });
+    });
+
+    it.each(['html', 'markdown'] as const)('is not one with only a picture (%s)', async (action) => {
+      const parts = fakeParts();
+      openPage(PICK.replace('<p>Only <b>this</b></p>', '<img src="a.png">'));
+      select();
+      const selection = request({ action, content: 'selection', unseen: true });
+      expect(await runJob(selection, parts)).toMatchObject({ ok: true });
+      openPage('<html><head></head><body><img src="a.png"></body></html>');
+      const page = request({ action, content: 'simplified', unseen: true });
+      expect(await runJob(page, parts)).toMatchObject({ ok: true });
+      for (const { content } of parts.saved) expect(content).toContain('/a.png');
+    });
+  });
+
   describe('that was clicked in a frame, as for editing', () => {
     const FRAME = { html: '<p>In the frame</p>', url: 'https://f.com/x', baseUrl: 'https://f.com/', title: 'Frame' };
     const OUTER = { ...FRAME, html: '<p>Around</p>', url: 'https://e.com/a/page.html', title: 'Page' };

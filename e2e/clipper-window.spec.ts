@@ -277,6 +277,22 @@ test('no window waits for ever for a picture', async ({ context, worker, site })
 });
 
 test.describe('asking first', () => {
+  for (const item of ['page-html', 'page-markdown'])
+    test(`says that a page has no content, and can save it nevertheless (${item})`, async ({ context, worker, site }) => {
+      await askFirst(worker);
+      await context.route('**/unreadable.html', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<title>Mail</title><iframe srcdoc="<p>All of the text</p>"></iframe>',
+        }),
+      );
+      const page = await openSite(context, site.url('unreadable.html'));
+      const window = await openWith(context, worker, page, item);
+      await expect(window.locator('#previewMessage')).toHaveText(en.noContentExtracted.message);
+      await window.locator('#saveConfirmed').click();
+      expect((await onlyFile(worker)).name).toMatch(/^Mail\./);
+    });
+
   for (const [item, shows, name, part] of [
     ['page-html', 'Choosing a format', 'Mine [later].html', '<h2>Choosing a format</h2>'],
     ['page-markdown', '## Choosing a format', 'Mine [later].md', '## Choosing a format'],

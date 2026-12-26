@@ -16,9 +16,9 @@
  *
  */
 
-import { buildContentDocument, parseHtml, selectionOf } from './document';
+import { buildContentDocument, hasContent, parseHtml, selectionOf } from './document';
 import { embedImages } from './images';
-import type { ClipOptions, PageSource } from './types';
+import { NoContentError, type ClipOptions, type PageSource } from './types';
 
 const FIT_IMAGES =
   'img, figure, video { max-width: 100%; height: auto; } html { overflow-x: hidden; }';
@@ -33,6 +33,7 @@ const LANGUAGE = {
 /** The page as a self-contained HTML file without active content. A RangeError if it gets too long. */
 export async function toHtml(source: PageSource, options: ClipOptions): Promise<string> {
   const doc = buildContentDocument(source, options);
+  if (options.mustHaveContent && !hasContent(doc)) throw new NoContentError('Nothing to see');
   await embedImages(doc, options, source.url);
   if (options.fitImages) fitImages(doc);
   setLanguage(doc, source, options);

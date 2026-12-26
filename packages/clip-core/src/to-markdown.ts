@@ -20,7 +20,7 @@ import TurndownService from 'turndown';
 import { buildContentDocument } from './document';
 import { injectFrontMatter } from './front-matter';
 import { embedImages } from './images';
-import type { ClipOptions, PageSource } from './types';
+import { NoContentError, type ClipOptions, type PageSource } from './types';
 
 // Marks where code spans begin and end, and where links begin. Parsed HTML has no NUL.
 const SPAN_EDGE = '\0';
@@ -59,6 +59,7 @@ export async function toMarkdown(source: PageSource, options: ClipOptions): Prom
     .replaceAll(SPAN_EDGE + SPAN_EDGE, ' ')
     .replaceAll(SPAN_EDGE, '');
 
+  if (options.mustHaveContent && !markdown.trim()) throw new NoContentError('Nothing to see');
   if (!options.frontMatter) return markdown;
   return injectFrontMatter(markdown, {
     url: source.url,

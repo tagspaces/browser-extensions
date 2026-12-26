@@ -61,7 +61,12 @@ export interface ClipOptions {
   clippedAt: string;
   /** A `data:` URL. */
   screenshot?: string;
+  /** Fail with a `NoContentError` if there would be nothing to see. Off by default. */
+  mustHaveContent?: boolean;
 }
+
+/** The page has nothing to see in it, or only where it can't be read, as in a frame. */
+export class NoContentError extends Error {}
 
 export interface PageInspection {
   readable: boolean;

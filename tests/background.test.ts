@@ -195,7 +195,8 @@ describe('the menu', () => {
   it('starts a job, and the toolbar button tells how it ended', async () => {
     const tab = { id: 7, windowId: 3, url: 'https://e.com/' };
     expect(await click({ menuItemId: 'page-bookmark', frameId: 0 }, tab)).toEqual([
-      { action: 'bookmark', source: { tabId: 7, windowId: 3 }, url: 'https://e.com/' },
+      // Without a preview that says what may be wrong with the page
+      { action: 'bookmark', source: { tabId: 7, windowId: 3 }, url: 'https://e.com/', unseen: true },
     ]);
     expect(badge).toEqual(['', '…', '!']);
   });

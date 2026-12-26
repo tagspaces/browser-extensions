@@ -17,7 +17,7 @@
  */
 
 
-import { inspectPage, toHtml, toMarkdown } from '@tagspaces/clip-core';
+import { inspectPage, NoContentError, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import type { ClipOptions, ContentChoice, PageInspection } from '@tagspaces/clip-core';
 import { fromBase64, toBase64, toDataUrl } from '../shared/base64';
 import type { Settings } from '../shared/settings';
@@ -44,6 +44,8 @@ export interface ConvertOptions {
   createdWith: string;
   /** Whether the page is from a private window. */
   incognito: boolean;
+  /** Fail with `noContent` if there is nothing to see in the page. */
+  mustHaveContent?: boolean;
 }
 
 /**
@@ -252,12 +254,14 @@ export function createWorkspace(deps: { fetch: typeof fetch; now(): Date }): Wor
           createdWith: options.createdWith,
           clippedAt: now().toISOString(),
           screenshot: options.screenshot,
+          mustHaveContent: options.mustHaveContent,
         };
         try {
           return options.as === 'markdown'
             ? addFile(await toMarkdown(source, clip), 'md', '')
             : addFile(await toHtml(source, clip), 'html', '');
         } catch (error) {
+          if (error instanceof NoContentError) throw new ClipError('noContent', error);
           if (error instanceof RangeError && /string length/i.test(error.message))
             throw new ClipError('tooLarge', error);
           throw error;

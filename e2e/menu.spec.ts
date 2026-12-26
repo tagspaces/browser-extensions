@@ -163,6 +163,37 @@ test.describe('a page', () => {
     await expect.poll(() => badge(worker)).toEqual({ text: '', title: WAITING });
   });
 
+  for (const [kind, html] of [
+    ['a frame', '<title>Mail</title><iframe srcdoc="<p>All of the text</p>"></iframe>'],
+    [
+      'a shadow tree',
+      '<title>App</title><my-app><template shadowrootmode="open"><p>All of the text</p></template></my-app>',
+    ],
+  ] as const)
+    test(`with all of its text in ${kind} is not saved, but shows why`, async ({ context, worker, site }) => {
+      await context.route('**/unreadable.html', (route) =>
+        route.fulfill({ contentType: 'text/html', body: html }),
+      );
+      const page = await context.newPage();
+      await page.goto(site.url('unreadable.html'));
+      await failWith(worker, page, 'page-html', 'noContentExtracted');
+      await failWith(worker, page, 'page-markdown', 'noContentExtracted');
+      await expect.poll(async () => (await leftBehind(worker)).hiddenPages).toBe(0);
+      // Its other items need no text.
+      await saveWith(worker, page, 'page-complete');
+    });
+
+  test('with only a picture is saved', async ({ context, worker, site }) => {
+    await context.route('**/picture.html', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>One</title><img id="pick" src="/images/shelf.png">' }),
+    );
+    const page = await context.newPage();
+    await page.goto(site.url('picture.html'));
+    await page.evaluate(() => getSelection()!.selectAllChildren(document.body));
+    for (const item of ['page-html', 'page-markdown', 'selection-html', 'selection-markdown'])
+      expect((await saveWith(worker, page, item)).text).toContain('data:image/png;base64,');
+  });
+
   test('that is closed right after the click shows why', async ({ context, worker, site }) => {
     const page = await context.newPage();
     await page.goto(site.url('article.html'));

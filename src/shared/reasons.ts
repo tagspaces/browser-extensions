@@ -29,6 +29,7 @@ export const REASONS: Record<ClipErrorCode, () => string> = {
   convertFailed: () => t('errorConvertFailed'),
   imageFailed: () => t('errorImageFailed'),
   localLink: () => t('errorLocalLink'),
+  noContent: () => t('noContentExtracted'),
   noSpace: () => t('errorNoSpace'),
   pdfFailed: () => t('errorPdfFailed'),
   saveFailed: () => t('errorSaveFailed'),

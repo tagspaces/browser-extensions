@@ -54,7 +54,7 @@ async function saveOrAsk(request: ClipRequest, edit: boolean): Promise<JobResult
   const asksItself = request.action === 'complete' && import.meta.env.BROWSER === 'firefox';
   if (!asksItself && (await loadSettings()).contextMenuAskFirst)
     return openInstead(request, 'confirm');
-  return runJob(request);
+  return runJob({ ...request, unseen: true });
 }
 
 // Browsers stop the background when nothing happens, and start it for an event. They only

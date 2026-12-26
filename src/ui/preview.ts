@@ -17,7 +17,7 @@
  */
 
 // The preview: what a state of the clipper saves, or why there is nothing to show.
-import { toHtml, toMarkdown } from '@tagspaces/clip-core';
+import { NoContentError, toHtml, toMarkdown } from '@tagspaces/clip-core';
 import { browser } from 'wxt/browser';
 import { fromBase64 } from '../shared/base64';
 import { t } from '../shared/i18n';
@@ -93,14 +93,15 @@ export function createPreview(box: HTMLElement) {
     void previewOf(page, base, markdown).then(
       (html) => {
         if (shown !== current) return;
-        frame.srcdoc = html ? (isPrivateElsewhere(state) ? offline(html) : html) : '';
-        problem = html ? '' : t('noContentExtracted');
+        frame.srcdoc = isPrivateElsewhere(state) ? offline(html) : html;
         showMessage(state);
       },
       (error: unknown) => {
-        console.warn('The preview failed', error);
+        const isEmpty = error instanceof NoContentError;
+        if (!isEmpty) console.warn('The preview failed', error);
         if (shown !== current) return;
-        problem = REASONS.convertFailed();
+        if (isEmpty) frame.srcdoc = '';
+        problem = isEmpty ? REASONS.noContent() : REASONS.convertFailed();
         showMessage(state);
       },
     );
@@ -133,12 +134,12 @@ function addressOf({ parts, mime }: CapturedFile): string {
   return URL.createObjectURL(new Blob(parts.map(fromBase64), { type: mime }));
 }
 
-/** The sanitized content as an HTML document, or null if there is none. */
+/** The sanitized content as an HTML document. Fails with a `NoContentError` if there is none. */
 async function previewOf(
   page: CapturedPage,
   content: ClipperState['base'],
   markdown: boolean,
-): Promise<string | null> {
+): Promise<string> {
   const options = {
     content,
     fetchImage: async () => null,
@@ -146,11 +147,11 @@ async function previewOf(
     fitImages: true,
     createdWith: '',
     clippedAt: '',
+    mustHaveContent: true,
   };
   if (markdown) {
     const doc = document.implementation.createHTMLDocument();
     const text = await toMarkdown(page, options);
-    if (!text.trim()) return null;
     const block = doc.createElement('pre');
     block.style.cssText = 'white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;';
     block.textContent = text;
@@ -158,10 +159,6 @@ async function previewOf(
     return doc.documentElement.outerHTML;
   }
   const html = await toHtml(page, options);
-  // Only to look at it. Nothing runs or loads in a document that is not shown.
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll('style').forEach((style) => style.remove());
-  if (!doc.body.textContent!.trim() && !doc.querySelector('img, svg, video, audio')) return null;
   // Its links would open in the preview, or keep the keyboard in there.
   return html.replace('<body', '<body inert');
 }

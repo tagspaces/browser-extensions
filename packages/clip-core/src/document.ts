@@ -66,6 +66,14 @@ export function buildContentDocument(
   return doc;
 }
 
+/** Whether there is something to see in a sanitized document. */
+export function hasContent(doc: Document): boolean {
+  if (doc.querySelector('img, svg, video, audio')) return true;
+  const body = doc.body.cloneNode(true) as HTMLElement;
+  body.querySelectorAll('style').forEach((style) => style.remove());
+  return !!body.textContent!.trim();
+}
+
 /** The HTML of the selection if that is what is saved. */
 export function selectionOf(
   { selectionHtml }: PageSource,

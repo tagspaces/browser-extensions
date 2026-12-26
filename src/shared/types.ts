@@ -62,6 +62,11 @@ export interface ClipRequest {
   content?: ContentChoice;
   title?: string;
   tags?: string[];
+  /**
+   * Saved without a preview, so nobody was told if the page has nothing to see in it. HTML
+   * and Markdown fail with `noContent` then.
+   */
+  unseen?: boolean;
 }
 
 export type ClipErrorCode =
@@ -73,6 +78,7 @@ export type ClipErrorCode =
   | 'convertFailed'
   | 'imageFailed'
   | 'localLink'
+  | 'noContent'
   | 'noSpace'
   | 'pdfFailed'
   | 'saveFailed'
