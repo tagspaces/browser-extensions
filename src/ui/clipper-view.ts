@@ -435,11 +435,14 @@ function setTags(input: HTMLInputElement, value: string): void {
   );
 }
 
-function showStatus(element: HTMLElement, { busy, error, saved }: ClipperState): void {
+function showStatus(element: HTMLElement, state: ClipperState): void {
+  const { busy, error, saved, pinned, page } = state;
+  // Trying again would not help: the window stays with its page.
+  const wentOn = pinned && page && error === 'tabChanged';
   element.classList.toggle('is-error', !busy && !!error);
   element.title = saved ?? '';
   if (busy) element.textContent = t('savingLabel');
-  else if (error) element.textContent = REASONS[error]();
+  else if (error) element.textContent = wentOn ? t('errorTabWentOn') : REASONS[error]();
   else if (saved) {
     // Isolated, as the name can be in another direction than the rest.
     const label = document.createElement('strong');

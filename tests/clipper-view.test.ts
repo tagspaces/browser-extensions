@@ -492,7 +492,7 @@ describe('in a window', () => {
       await fakeBrowser.tabs.onUpdated.trigger(7, { url: 'https://e.com/b' } as never, { id: 7 } as never);
       result = { ok: false, error: 'tabChanged' };
       find('saveScreenshot').click();
-      await vi.waitFor(() => expect(find('status').textContent).toBe('errorTabChanged'));
+      await vi.waitFor(() => expect(find('status').textContent).toBe('errorTabWentOn'));
       await settled();
       expect(readPage).not.toHaveBeenCalled();
       expect(readClicked).not.toHaveBeenCalled();

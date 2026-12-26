@@ -116,7 +116,7 @@ test.describe('"Edit and save…"', () => {
     await type(window, 'Mine', 'later');
     await page.goto(site.url('tall.html'));
     await window.locator('#saveScreenshot').click();
-    await expect(window.locator('#status')).toHaveText(en.errorTabChanged.message);
+    await expect(window.locator('#status')).toHaveText(en.errorTabWentOn.message);
     await expect(window.locator('#title')).toHaveValue('Mine');
     await expect(preview(window)).toContainText('Choosing a format');
     await window.locator('#saveWholePageAsHtml').click();

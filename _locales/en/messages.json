@@ -239,6 +239,10 @@
         "message": "The page changed or was closed in the meantime. Please try again.",
         "description": "Reason why saving failed"
     },
+    "errorTabWentOn": {
+        "message": "The tab does not show this page any more. As it was read, it can still be saved as HTML, Markdown or bookmark.",
+        "description": "Reason why saving failed, in a window that stays with its page"
+    },
     "errorCaptureFailed": {
         "message": "The page could not be captured.",
         "description": "Reason why a screenshot or a complete page could not be saved"
