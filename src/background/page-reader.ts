@@ -70,7 +70,13 @@ export async function readPage(
       args: [options.selection],
     });
     const read = injected?.result;
-    if (!read) throw new Error('The page returned nothing');
+    if (!read) {
+      // Chrome ends the script like this if the tab leaves a page that is still loading. It
+      // can still give the old address then. Firefox runs the script first in this case.
+      const { pendingUrl } = await browser.tabs.get(tabId);
+      if (pendingUrl && !isSamePage(pendingUrl, before.url)) throw new ClipError('tabChanged');
+      throw new Error('The page returned nothing');
+    }
     // The browser's own viewer, which only has an empty page to offer.
     if (read.type === 'application/pdf') throw new ClipError('restrictedPage');
     // Chrome gives an empty text for one that gets too long.
@@ -88,6 +94,7 @@ export async function readPage(
       url,
     };
   } catch (error) {
+    if (error instanceof ClipError && error.code === 'tabChanged') throw error;
     // If the tab went on or was closed, that is the reason.
     await expectPage(tabId, before.url ?? '');
     throw new ClipError(await classifyPageError(before.url ?? '', error), error);

@@ -176,6 +176,22 @@ describe('a selection in the page', () => {
   });
 });
 
+describe('a page that gives nothing back, as when the tab leaves it while it is loading', () => {
+  const read = (tab: object) => {
+    vi.spyOn(browser.tabs, 'get').mockImplementation((async () => ({ url: URL_B, title: 'T', ...tab })) as never);
+    run.mockImplementation((async () => [{ frameId: 0, result: null }]) as never);
+    return readPage({ tabId: 7, windowId: 3 }, { selection: false });
+  };
+
+  it('has changed if the tab is on its way to another page', async () => {
+    await expect(read({ pendingUrl: 'https://e.com/next' })).rejects.toMatchObject({ code: 'tabChanged' });
+  });
+
+  it.each([{}, { pendingUrl: `${URL_B}#below` }])('could not be read otherwise (%j)', async (tab) => {
+    await expect(read(tab)).rejects.toMatchObject({ code: 'convertFailed' });
+  });
+});
+
 describe('readClicked', () => {
   it('reads the page that was clicked, and never the one that came after it', async () => {
     const url = location.href;
