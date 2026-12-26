@@ -36,7 +36,10 @@ interface Progress {
   filename?: string;
 }
 
-/** One that is taken out of the list before its end will never have one. */
+/**
+ * For one that is taken out of the list before its end. Chrome stops it then. Firefox
+ * goes on with it, but never tells of its end any more.
+ */
 const REMOVED: Progress = { state: 'interrupted', error: 'USER_CANCELED' };
 
 /** In Firefox, a paused download is interrupted as well, as if the user had cancelled it. */
