@@ -17,7 +17,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { buildFileName, isSafeName, parseTags } from '../src/file-name';
+import { buildFileName, dropExtension, isSafeName, parseTags } from '../src/file-name';
 
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 const html = (title: string, tags: string[] = []) =>
@@ -50,18 +50,22 @@ describe('buildFileName', () => {
     expect(many).toMatch(/^Trip \[にほんご .*にほんご\]\.html$/);
   });
 
-  it('drops a short extension already in the title', () => {
-    expect(html('report.pdf')).toBe('report.html');
-    expect(html('Version 2.0 released')).toBe('Version 2.0 released.html');
+  it.each(['report.pdf', 'report.html', 'report.JPG', 'report.jpeg', 'report.mhtml', 'report.docx', 'report.md', 'report.php'])(
+    'drops the known file type in "%s"',
+    (title) => expect(html(title)).toBe('report.html'),
+  );
+
+  it.each([
+    'Firefox 162.0', 'photo.v2', 'v1.2', 'IMG_2024.01.15', 'logo.min', 'example.com', 'Release 5.0', 'Node.js',
+    'ASP.NET', 'Version 2.0 released', 'No. 5', 'Costs 3.50', 'a.html5', 'pdf',
+  ])('keeps all of "%s"', (title) => {
+    expect(buildFileName({ title, tags: ['a1'], extension: 'png' })).toBe(`${title} [a1].png`);
   });
 
-  it.each(['photo.v2', 'v1.2', 'IMG_2024.01.15', 'logo.min', 'example.com', 'Release 5.0'])(
-    'keeps all of "%s" if that is said to have no extension',
-    (title) => {
-      const name = buildFileName({ title, wholeTitle: true, tags: ['a1'], extension: 'png' });
-      expect(name).toBe(`${title} [a1].png`);
-    },
-  );
+  it('drops only the last one, and never all there is', () => {
+    expect(html('scan.pdf.jpg')).toBe('scan.pdf.html');
+    expect(html('.pdf')).toBe('pdf.html');
+  });
 
   it('replaces characters that are invalid in file names', () => {
     expect(html('a/b:c?')).toBe('a-b-c-.html');
@@ -176,6 +180,10 @@ describe('buildFileName', () => {
     expect(bytes(long)).toBeLessThanOrEqual(240);
     expect(long.startsWith(`${'x'.repeat(40)} [tag-number-0 `)).toBe(true);
   });
+});
+
+it('dropExtension leaves nothing of a name that is only an ending', () => {
+  expect(['photo.png', '.png', 'photo.v2'].map(dropExtension)).toEqual(['photo', '', 'photo.v2']);
 });
 
 describe('isSafeName', () => {

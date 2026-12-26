@@ -38,6 +38,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 - Ordinary addresses with numbers, such as `example.com/2024/05/12`, got a tag with a location code. Only Google Maps, OpenStreetMap and HERE do now
 - HERE maps got the wrong location code
 - Files of pages without a title are called "untitled"
+- Titles such as "Firefox 162.0" or "Node.js" lost their end in the name of the file. Now only the endings of files, such as `.pdf`, are cut off
 - Very long file names are shortened, the title before the tags, and characters that the browser refuses are removed
 - Text of a page could turn into HTML in Markdown files
 - HTML files and the preview lost the text direction and the language of the page, so Hebrew or Arabic pages were aligned to the left

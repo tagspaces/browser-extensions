@@ -344,7 +344,7 @@ test.describe('an image', () => {
   for (const [what, address, name, content] of [
     ['under the extension of what it is', '/photo.png?w=1', 'photo.webp', WEBP],
     ['that needs a login', '/private/M%C3%BCnchen%20%E7%8C%AB.png', 'München 猫.png', PNG],
-    ['whose type the server does not know', '/raw.bin', 'raw.png', PNG],
+    ['whose type the server does not know', '/raw.bin', 'raw.bin.png', PNG],
     ['without a type', '/untyped', 'untyped.png', PNG],
     ['that is said to be a web page', '/photo.v2.png', 'photo.v2.png', PNG],
   ] as const)
@@ -483,7 +483,7 @@ test.describe('a link', () => {
     await page.goto(site.url('plain.html'));
     const linkUrl = 'https://example.com/shelf/one.html';
     const file = await saveWith(worker, page, 'link-bookmark', { linkUrl });
-    expect(file.name).toBe('example.com-shelf-one.html.html');
+    expect(file.name).toBe('example.com-shelf-one.html');
   });
 });
 

@@ -168,6 +168,14 @@ describe('name', () => {
     expect(parts.saved).toMatchObject([{ name: 'How to keep web pages.html', options: SAVED_AT }]);
   });
 
+  it.each([
+    ['Firefox 162.0', 'Firefox 162.0.html'],
+    ['report.pdf', 'report.html'],
+  ])('of a page called "%s" is %s', async (title, fileName) => {
+    openPage(PLAIN.replace('Real title', title));
+    expect(await runJob(request({ content: 'full' }), fakeParts())).toEqual({ ok: true, fileName });
+  });
+
   it('has the location tag, then page tags if auto-tagging is on', async () => {
     const parts = fakeParts();
     openPage(ARTICLE, { url: MAP_URL });
@@ -1207,7 +1215,9 @@ describe('link', () => {
   it.each([
     ['example.com', 'example.com.html'],
     ['Release 5.0', 'Release 5.0.html'],
-  ])('keeps all of the text "%s"', async (linkText, name) => {
+    // As a page with this title
+    ['report.pdf', 'report.html'],
+  ])('named "%s" is called %s', async (linkText, name) => {
     const parts = fakeParts();
     openPage(ARTICLE);
     expect(await runJob(link({ targetUrl: TARGET, linkText }), parts)).toEqual({ ok: true, fileName: name });
@@ -1508,15 +1518,14 @@ describe('what was captured for a window', () => {
     expect(parts.idleWhenClosing).toEqual([true]);
   });
 
-  it('keeps all of the name of an image', async () => {
+  it('keeps all of its name', async () => {
     const parts = fakeParts();
     openPage(ARTICLE);
     for (const action of ['image', 'complete'] as const) {
       const captured = { id: (await parts.workspace.putFile(FILE)).id, kind: 'file' } as const;
       await runJob(request({ action, captured, title: 'Release 5.0', tags: [] }), parts);
     }
-    // That of a page may end like a file name, as everywhere.
-    expect(parts.saved.map(({ name }) => name)).toEqual(['Release 5.0.png', 'Release 5.png']);
+    expect(parts.saved.map(({ name }) => name)).toEqual(['Release 5.0.png', 'Release 5.0.png']);
   });
 
   it('is not given up while the Save As window is open', async () => {

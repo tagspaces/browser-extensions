@@ -30,6 +30,17 @@ const REFUSED_FOLDER =
 // macOS refuses 32 marks on a letter, where some count twice. No language needs 10.
 const TOO_MANY_MARKS = /(\p{M}{10})\p{M}+/gu;
 
+// What the title of a page or the name of an image can end with. Not every ending is one of
+// a file, as in "Release 5.0" or "Node.js".
+const FILE_TYPE = new RegExp(
+  '\\.(' +
+    'html?|xhtml|mhtml?|php|aspx?|jsp|' +
+    'apng|avif|bmp|gif|hei[cf]|ico|jfif|jpe?g|jxl|png|svg|tiff?|webp|' +
+    'pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|epub|txt|csv|md' +
+    ')$',
+  'i',
+);
+
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).length;
 
@@ -43,8 +54,6 @@ export function parseTags(text: string): string[] {
 
 export function buildFileName(parts: {
   title: string;
-  /** The title has no extension, so nothing is cut off, as in "Release 5.0". */
-  wholeTitle?: boolean;
   tags: string[];
   extension: string;
 }): string {
@@ -53,10 +62,16 @@ export function buildFileName(parts: {
   const room = Math.max(MIN_TITLE_BYTES, MAX_BYTES - byteLength(suffix()));
   // Marked again after shortening, which can cut a title down to a reserved name.
   // The first mark is counted in the length, so the result still fits.
-  const given = parts.wholeTitle ? parts.title : dropExtension(parts.title);
+  // Titles such as "report.pdf" would otherwise end up with two extensions.
+  const given = dropExtension(parts.title) || parts.title;
   const title = markReserved(truncate(markReserved(cleanTitle(given)), room));
   while (tags.length && byteLength(title + suffix()) > MAX_BYTES) tags.pop();
   return title + suffix();
+}
+
+/** Without the ending of a page, an image or a document. Any other ending stays. */
+export function dropExtension(name: string): string {
+  return name.replace(FILE_TYPE, '');
 }
 
 /** Whether a folder can have exactly this name. */
@@ -93,12 +108,6 @@ function trimName(name: string): string {
 
 function markReserved(name: string): string {
   return name.replace(RESERVED_NAME, '$1_');
-}
-
-// Titles such as "report.pdf" would otherwise end up with two extensions.
-function dropExtension(title: string): string {
-  const dot = title.lastIndexOf('.');
-  return dot > 0 && title.length - dot < 5 ? title.slice(0, dot) : title;
 }
 
 function trimEnd(text: string): string {

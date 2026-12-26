@@ -18,7 +18,7 @@
 
 // Page conversion for the extension and other TagSpaces apps.
 export { toHtmlBookmark } from './bookmark';
-export { buildFileName, isSafeName, parseTags } from './file-name';
+export { buildFileName, dropExtension, isSafeName, parseTags } from './file-name';
 export { injectFrontMatter } from './front-matter';
 export { extractPageTags, geoTagFromUrl } from './page-tags';
 export { largestImageUrl } from './images';

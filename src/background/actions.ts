@@ -16,7 +16,7 @@
  *
  */
 
-import { buildFileName, geoTagFromUrl, toHtmlBookmark } from '@tagspaces/clip-core';
+import { buildFileName, dropExtension, geoTagFromUrl, toHtmlBookmark } from '@tagspaces/clip-core';
 import { toBase64 } from '../shared/base64';
 import type { Settings } from '../shared/settings';
 import {
@@ -82,8 +82,6 @@ interface Shown {
 
 interface FileName {
   title: string;
-  /** The title has no extension that would have to be cut off. */
-  wholeTitle?: boolean;
   tags: string[];
 }
 
@@ -163,11 +161,11 @@ async function saveFinished(job: Job, make: (job: Job) => Promise<Finished>): Pr
 
 /** What a window was opened for, under the name chosen there. */
 async function saveCapturedFile(job: Job): Promise<Outcome> {
-  const { action, captured, title = '', tags = [] } = job.request;
+  const { captured, title = '', tags = [] } = job.request;
   const file = await job.workspace.claimFile(captured!.id);
   // The writer frees it, once it is saved.
   job.held.delete(file.id);
-  return writeFile(job, file, { title, tags, wholeTitle: action === 'image' });
+  return writeFile(job, file, { title, tags });
 }
 
 async function savePageAsPdf(job: Job): Promise<Outcome> {
@@ -239,9 +237,7 @@ async function chooseImageName(job: Job): Promise<FileName> {
   // Most of the time the page is not needed.
   const page = ownTitle && !settings.enableAutoTagging ? tab : await readIfPossible(job);
   const chosen = await chooseName(job, page);
-  // The page's title may end like a file name.
-  const wholeTitle = !!(request.title ?? ownTitle);
-  return { ...chosen, title: request.title ?? (ownTitle || chosen.title), wholeTitle };
+  return { ...chosen, title: request.title ?? (ownTitle || chosen.title) };
 }
 
 const isOnDisk = ({ request }: Job) => /^file:/i.test(request.source.targetUrl ?? '');
@@ -284,9 +280,7 @@ async function loadImage({ request: { source }, tab, workspace, options }: Job):
 function titleOfImage(url: string): string {
   if (!/^(https?|file):/i.test(url)) return '';
   const last = new URL(url).pathname.split('/').at(-1)!;
-  return decoded(last)
-    .replace(/\.[a-z][a-z0-9]{1,4}$/i, '')
-    .trim();
+  return dropExtension(decoded(last)).trim();
 }
 
 function decoded(text: string): string {
@@ -304,7 +298,6 @@ async function saveLinkBookmark(job: Job): Promise<Outcome> {
   const geoTag = geoTagFromUrl(link.url);
   const name = {
     title: title ?? link.title,
-    wholeTitle: true,
     tags: tags ?? (geoTag ? [geoTag] : []),
   };
   const { url } = link;

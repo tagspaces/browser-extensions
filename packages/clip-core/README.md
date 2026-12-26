@@ -27,6 +27,7 @@ dialects differ: an app that shows it must still sanitize the rendered HTML.
 | `toMarkdown(source, options)`                | The same content as Markdown                                        |
 | `inspectPage(source)`                        | `readable`, `title`, the page's own `tags` and `geoTag`, if any     |
 | `buildFileName({ title, tags, extension })`  | A safe file name such as `title [tag1 tag2].md`                     |
+| `dropExtension(name)`                        | The name without the ending of a page, an image or a document       |
 | `isSafeName(name)`                           | Whether a folder can have exactly this name                          |
 | `parseTags(text)`                            | Typed, comma-separated tags; single characters only if ideographs   |
 | `injectFrontMatter(markdown, meta)`          | Adds `url`, `date` and `tags`, keeping values that are there        |
