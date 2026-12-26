@@ -27,9 +27,10 @@ import {
   type ClipSource,
   type JobResult,
 } from '../shared/types';
-import { captureForWindow, inTime, NAME_TIMEOUT, withPicture, type Job } from './actions';
+import { inTime, NAME_TIMEOUT, type Job } from './actions';
 import { failed, withJob, type JobParts } from './jobs';
 import { readClicked } from './page-reader';
+import { captureForWindow, withPicture } from './window-capture';
 
 /**
  * What a window was opened for. What it shows and saves is in the workspace, under the IDs

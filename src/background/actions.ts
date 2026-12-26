@@ -65,7 +65,7 @@ export interface Outcome {
 }
 
 /** A finished file, and the name it is to get. */
-interface Finished {
+export interface Finished {
   file: ReadyFile;
   name: FileName;
   /** The page it was made of, as the workspace has it. */
@@ -88,7 +88,7 @@ interface FileName {
 
 // How long a page may take to be read: if its content is wanted, and if only its title
 // and tags are, which the tab can stand in for. A page may never finish loading.
-const CONTENT_TIMEOUT = 2 * 60_000;
+export const CONTENT_TIMEOUT = 2 * 60_000;
 export const NAME_TIMEOUT = 5_000;
 
 const ACTIONS: Record<ClipAction, (job: Job) => Promise<Outcome>> = {
@@ -131,7 +131,7 @@ async function saveContent(job: Job, as: 'html' | 'markdown'): Promise<Outcome> 
 }
 
 /** The page, with what is selected only if that may be wanted. */
-function readContent({ request: { source, content = 'auto' }, tab }: Job): Promise<CapturedPage> {
+export function readContent({ request: { source, content = 'auto' }, tab }: Job): Promise<CapturedPage> {
   if (content === 'selection') return readWithSelection(source);
   // Of a frame that was clicked, only the selection belongs to the page around it.
   if (content === 'auto' && source.frameId !== undefined) return readClicked(source, tab.url);
@@ -181,7 +181,7 @@ async function savePageAsPdf(job: Job): Promise<Outcome> {
 }
 
 /** An MHTML file. */
-async function makeComplete(job: Job): Promise<Finished> {
+export async function makeComplete(job: Job): Promise<Finished> {
   const page = await readWhole(job);
   const name = await chooseName(job, page);
   const file = await captureMhtml(job.request.source.tabId, page.url, job.workspace);
@@ -193,7 +193,7 @@ const readWhole = (job: Job) =>
   readShown(job, () => readPage(wholeOf(job.request.source), { selection: false }));
 
 /** A picture of the visible area. */
-async function makeScreenshot(job: Job): Promise<Finished> {
+export async function makeScreenshot(job: Job): Promise<Finished> {
   const { screenshotFormat: format, screenshotQuality: quality } = job.settings;
   const page = await readIfPossible(job);
   // Browsers capture as JPEG or PNG. Anything else is made from the one without loss.
@@ -207,7 +207,7 @@ async function makeScreenshot(job: Job): Promise<Finished> {
 }
 
 /** A picture of the whole page, from top to bottom. */
-async function makeFullScreenshot(job: Job): Promise<Finished> {
+export async function makeFullScreenshot(job: Job): Promise<Finished> {
   const { settings, workspace } = job;
   const { source } = job.request;
   const page = await readIfPossible(job);
@@ -232,12 +232,12 @@ async function saveShownFile(job: Job): Promise<Outcome> {
 }
 
 /** The image that was clicked, as it is. */
-async function makeImage(job: Job): Promise<Finished> {
+export async function makeImage(job: Job): Promise<Finished> {
   const name = await chooseImageName(job);
   return { file: await loadImage(job), name };
 }
 
-async function chooseImageName(job: Job): Promise<FileName> {
+export async function chooseImageName(job: Job): Promise<FileName> {
   const { request, settings, tab } = job;
   const ownTitle = titleOfImage(request.source.targetUrl ?? '');
   // Most of the time the page is not needed.
@@ -246,7 +246,7 @@ async function chooseImageName(job: Job): Promise<FileName> {
   return { ...chosen, title: request.title ?? (ownTitle || chosen.title) };
 }
 
-const isOnDisk = ({ request }: Job) => /^file:/i.test(request.source.targetUrl ?? '');
+export const isOnDisk = ({ request }: Job) => /^file:/i.test(request.source.targetUrl ?? '');
 
 /** No page of the extension can load these, so the browser copies the file. */
 async function saveImageOnDisk(job: Job): Promise<Outcome> {
@@ -257,7 +257,7 @@ async function saveImageOnDisk(job: Job): Promise<Outcome> {
 }
 
 /** Returns its extension. */
-async function expectImageOnDisk({ request, captured, tab }: Job): Promise<string> {
+export async function expectImageOnDisk({ request, captured, tab }: Job): Promise<string> {
   const { targetUrl = '' } = request.source;
   const extension = IMAGE_FILE.exec(new URL(targetUrl).pathname)?.[1];
   // The address comes from the page: only a local one may name local files.
@@ -310,92 +310,13 @@ async function saveLinkBookmark(job: Job): Promise<Outcome> {
   return writeFile(job, await makeBookmark(job.workspace, { title: link.title, url }), name);
 }
 
-async function clickedLink({ request, tab }: Job): Promise<{ url: string; title: string }> {
+export async function clickedLink({ request, tab }: Job): Promise<{ url: string; title: string }> {
   const { source } = request;
   const { targetUrl: url = '' } = source;
   // A website could hide a program on some other computer behind a harmless text.
   if (/^file:/i.test(url) && !/^file:/i.test(tab.url)) throw new ClipError('localLink');
   const text = source.linkText?.replace(/\s+/g, ' ').trim() || (await findLinkText(source));
   return { url, title: text };
-}
-
-// ----------------------------------------------------------------- for a window
-
-/** What a window shows and saves. The workspace holds it, and the job until it ends. */
-export interface Captured {
-  /** For saving it. Without a title and tags, they are those of the page. */
-  request: ClipRequest;
-  /** The ID of the page to show, if a file is saved. */
-  page?: string;
-}
-
-/**
- * Does everything a request asks for that needs the tab, as far as the title and the tags
- * don't matter. Very long addresses are only in what the workspace holds.
- */
-export async function captureForWindow(job: Job): Promise<Captured> {
-  const { request, workspace, held } = job;
-  const { action, content } = request;
-  const { tabId, windowId, targetUrl } = request.source;
-  const source = { tabId, windowId, incognito: job.options.incognito };
-  const rest = { action, source, ...(content && { content }) };
-
-  const holdPage = async (page: CapturedPage): Promise<Captured> => {
-    const id = await workspace.putPage(page);
-    held.add(id);
-    return { request: { ...rest, captured: { id, kind: 'page' } } };
-  };
-  const holdFile = async (make: (job: Job) => Promise<Finished>): Promise<Captured> => {
-    const { file, name, page } = await make(job);
-    held.add(file.id);
-    const { title, tags } = name;
-    return { request: { ...rest, captured: { id: file.id, kind: 'file' }, title, tags }, page };
-  };
-
-  switch (action) {
-    case 'html':
-    case 'markdown': {
-      const page = await inTime(job, () => readContent(job), CONTENT_TIMEOUT);
-      return holdPage(action === 'html' ? await withPicture(job, page) : page);
-    }
-    case 'bookmark': {
-      const page = await inTime(job, () => readPage(source, { selection: false }), NAME_TIMEOUT)
-        // The tab has all that is needed.
-        .catch(() => ({ ...job.tab, html: '' }));
-      return holdPage(await withPicture(job, page, 95));
-    }
-    case 'linkBookmark':
-      return holdPage({ ...(await clickedLink(job)), html: '' });
-    case 'image': {
-      if (!isOnDisk(job)) return holdFile(makeImage);
-      await expectImageOnDisk(job);
-      const { title, tags } = await chooseImageName(job);
-      const captured = await holdPage({ ...job.tab, html: '' });
-      return { request: { ...captured.request, source: { ...source, targetUrl }, title, tags } };
-    }
-    case 'complete':
-      return holdFile(makeComplete);
-    case 'screenshot':
-      return holdFile(makeScreenshot);
-    case 'fullScreenshot':
-      return holdFile(makeFullScreenshot);
-    default:
-      throw new Error(`Nobody asks before "${action}"`);
-  }
-}
-
-/**
- * The page with the picture to embed, if one is wanted and can be taken soon. Otherwise,
- * saving tries again.
- */
-export async function withPicture(
-  job: Job,
-  page: CapturedPage,
-  quality = 90,
-): Promise<CapturedPage> {
-  const take = () => pictureOf(job, page, quality);
-  const screenshot = await inTime(job, take, NAME_TIMEOUT).catch(() => undefined);
-  return { ...page, screenshot };
 }
 
 // --------------------------------------------------------------- what all have in common
@@ -500,7 +421,7 @@ async function writeFile(job: Job, file: ReadyFile, name: FileName): Promise<Out
 }
 
 /** The picture to embed, if that setting is on. A failure is no reason not to save the page. */
-async function pictureOf(job: Job, page: Shown, quality: number): Promise<string | undefined> {
+export async function pictureOf(job: Job, page: Shown, quality: number): Promise<string | undefined> {
   if (!job.settings.enableScreenshotEmbedding) return undefined;
   if (page.screenshot) return page.screenshot;
   return takePicture(job, page, { format: 'jpeg', quality }).catch((error: unknown) => {
