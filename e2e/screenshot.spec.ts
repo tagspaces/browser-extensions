@@ -350,11 +350,17 @@ test.describe('the whole page', () => {
     const page = await context.newPage();
     await page.goto(site.url('tall.html'));
     const source = await sourceOf(worker, page);
-    const job = sendJob(extensionPage, { action: 'fullScreenshot', source });
-    await page.waitForFunction(() => scrollY >= 720);
-    const wheel = await page.evaluate(() => setInterval(() => scrollBy({ top: 9, behavior: 'instant' }), 50));
-    expect(await job).toEqual({ ok: false, error: 'captureFailed' });
-    await page.evaluate((id) => clearInterval(id), wheel);
+    // Begun by the page itself. From here it could come too late, when the last screen is done.
+    await page.evaluate(() => {
+      const begin = () => {
+        if (scrollY < 720) return;
+        removeEventListener('scroll', begin);
+        setInterval(() => scrollBy({ top: 9, behavior: 'instant' }), 50);
+      };
+      addEventListener('scroll', begin);
+    });
+    const result = await sendJob(extensionPage, { action: 'fullScreenshot', source });
+    expect(result).toEqual({ ok: false, error: 'captureFailed' });
     expect(await savedFiles(worker)).toEqual([]);
   });
 
