@@ -250,9 +250,10 @@ export async function withoutPopup(worker: Worker): Promise<void> {
 }
 
 /**
- * What is on the clipboard, by type. Browsers without a window have one of their own, so
- * this is never the one of the computer. `page` is of a website, and gets the permission to
- * read it. The extension has none, and can do without for writing.
+ * What is on the clipboard of the browser, by type. It has one of its own, as `openBrowser`
+ * makes sure that it has no window. With a window, this would be the one of the computer.
+ * `page` is of a website, and gets the permission to read it. The extension has none, and
+ * can do without for writing.
  */
 export async function clipboardOf(context: BrowserContext, page: Page) {
   await context.grantPermissions(['clipboard-read'], { origin: new URL(page.url()).origin });

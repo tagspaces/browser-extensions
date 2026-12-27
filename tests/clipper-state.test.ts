@@ -345,6 +345,24 @@ describe('copying', () => {
     for (const copied of [true, false])
       expect(withPress(withCopied(start(), copied), 'html').copied).toBeUndefined();
   });
+
+  it('has no message any more once another part is shown, unlike a save', () => {
+    for (const copied of [true, false]) {
+      const state = withCopied(read(), copied);
+      for (const mode of ['full', 'markdown'] as const) {
+        expect(withMode(state, mode).copied).toBeUndefined();
+        expect(withMode(withCopied(withMode(state, mode), copied), 'simplified').copied).toBeUndefined();
+      }
+      expect(withMode(state, 'simplified').copied).toBe(copied);
+      // That can't be chosen, so the full page stays.
+      const full = withCopied(withPage(start(), captured(), found({ readable: false }), OFF), copied);
+      expect(withMode(full, 'simplified').copied).toBe(copied);
+    }
+    const saved = withResult(withPress(read(), 'html'), { ok: true, fileName: 'a.html' });
+    expect(withMode(saved, 'full').saved).toBe('a.html');
+    const failed = withResult(withPress(read(), 'html'), { ok: false, error: 'saveFailed' });
+    expect(withMode(failed, 'full').error).toBe('saveFailed');
+  });
 });
 
 describe('a press while another save runs', () => {

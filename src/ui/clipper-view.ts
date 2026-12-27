@@ -284,8 +284,9 @@ export function mountClipper(
         return false;
       },
     );
-    // A save that has begun meanwhile has a message of its own.
-    if (lastPress === before) update(withCopied(state, copied));
+    // A save that has begun meanwhile has a message of its own, and this one is only about
+    // what is still shown.
+    if (lastPress === before && copyableOf(state) === content) update(withCopied(state, copied));
   }
 
   // ------------------------------------------------------------------------- actions

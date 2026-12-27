@@ -16,6 +16,7 @@
  *
  */
 
+import { toHtml, toMarkdown } from '@tagspaces/clip-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
@@ -32,6 +33,12 @@ vi.mock('../src/background/page-reader', () => ({
   readClicked: vi.fn(),
   isSamePage: (first: string, second: string) => first === second,
 }));
+
+// The real ones, but counted.
+vi.mock('@tagspaces/clip-core', async (importOriginal) => {
+  const core = await importOriginal<typeof import('@tagspaces/clip-core')>();
+  return { ...core, toHtml: vi.fn(core.toHtml), toMarkdown: vi.fn(core.toMarkdown) };
+});
 
 const PAGE: CapturedPage = { html: '<p>Text</p>', url: 'https://e.com/a', title: 'Page title' };
 const start = () =>
@@ -197,6 +204,36 @@ describe('the button to copy', () => {
     expect(full['text/html']).toContain('A <b>bold</b> word');
     expect(full['text/html']).not.toContain('<h1>');
     expect(full['text/plain']).not.toContain('Page title');
+  });
+
+  it('has the page converted only once, for the preview and for copying', async () => {
+    const conversions = () => [toHtml, toMarkdown].map((convert) => vi.mocked(convert).mock.calls.length);
+    vi.mocked(toHtml).mockClear();
+    vi.mocked(toMarkdown).mockClear();
+    mount();
+    await copied();
+    await copied();
+    expect(conversions()).toEqual([1, 0]);
+    find('markdownPreview').click();
+    await copied();
+    await copied();
+    expect(conversions()).toEqual([1, 1]);
+  });
+
+  it('takes its message away when something else is shown', async () => {
+    mount();
+    await copied();
+    find('fullPreview').click();
+    expect(status()).toBe('');
+    // Also if the browser only answers after that
+    await ready();
+    const writing = Promise.withResolvers<void>();
+    write.mockReturnValueOnce(writing.promise);
+    find('copyPreview').click();
+    find('markdownPreview').click();
+    writing.resolve();
+    await ready();
+    expect(status()).toBe('');
   });
 
   it('copies nothing that only the preview has', async () => {

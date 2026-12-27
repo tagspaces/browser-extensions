@@ -59,26 +59,31 @@ interface Fixtures {
   extensionPage: Page;
 }
 
-/** Starts a browser with the extension. The caller has to close it. */
+/**
+ * Starts a browser with the extension. The caller has to close it. No test may start one in
+ * another way: this one never has a window, so its clipboard is not that of the computer.
+ */
 export function openBrowser(
   profile: string,
   scale = 1,
-  options: LaunchOptions = {},
+  options: Omit<LaunchOptions, 'args' | 'headless'> = {},
 ): Promise<BrowserContext> {
   if (!existsSync(EXTENSION)) throw new Error('Run "npm run build:e2e" first.');
   return chromium.launchPersistentContext(profile, {
     // By the channel, Playwright chooses the complete browser, not the one without extensions.
     ...(process.env.CLIPPER_BROWSER ? { executablePath: PROGRAM } : { channel: 'chromium' }),
+    ...options,
     headless: true,
     // With a size for pages, Playwright only pretends to have another scale. Pictures
     // from captureVisibleTab do not have it then.
     ...(scale !== 1 && { viewport: null }),
     args: [
+      // Playwright leaves out its own one with --debug or PWDEBUG, whatever `headless` says.
+      '--headless',
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
       `--force-device-scale-factor=${scale}`,
     ],
-    ...options,
   });
 }
 

@@ -171,10 +171,12 @@ export function withPage(
 }
 
 export function withMode(state: ClipperState, mode: ClipperMode): ClipperState {
-  if (mode === 'markdown') return { ...state, markdown: true };
-  if (mode === 'full') return { ...state, base: 'full', markdown: false };
-  if (!canSimplify(state)) return state;
-  return { ...state, base: state.hasSelection ? 'selection' : 'simplified', markdown: false };
+  if (mode === activeMode(state) || (mode === 'simplified' && !canSimplify(state))) return state;
+  // What was copied is not what is shown from now on.
+  const next = { ...state, copied: undefined, markdown: mode === 'markdown' };
+  if (mode === 'markdown') return next;
+  if (mode === 'full') return { ...next, base: 'full' };
+  return { ...next, base: state.hasSelection ? 'selection' : 'simplified' };
 }
 
 /** Whether a save can start: one after another, but none has to wait for a waiting one. */

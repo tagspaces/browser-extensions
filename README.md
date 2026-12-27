@@ -107,6 +107,8 @@ npm run build:e2e && npm run build:chrome
 npm run test:e2e
 ```
 
+They never open a browser window, also not with `--headed` or `--debug`: they use the clipboard, and with a window that would be yours. `npx playwright test --ui` shows what happens in each step.
+
 To run them in another version of the browser, set `CLIPPER_BROWSER` to the path of the program. It has to be Chrome for Testing or Chromium, because Google Chrome loads no extension this way. `npx @puppeteer/browsers install chrome@stable`, run in another folder, downloads the current Chrome for Testing and shows the path:
 
 ```
