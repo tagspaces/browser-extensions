@@ -846,27 +846,37 @@ describe('a press', () => {
     expect(console.warn).toHaveBeenCalledWith(line, problem);
   });
 
-  it('that does not get a large page to the background says why', async () => {
-    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: 'x'.repeat(8_000_001) });
+  /** With a page too large for one message. `answer` is for all that is sent after the press. */
+  async function pressWithLargePage(answer: () => Promise<unknown>): Promise<void> {
+    // Not large in its text, which would take seconds to convert for the preview.
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, screenshot: 'x'.repeat(8_000_001) });
     mount();
     await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
-    const problem = new Error('Could not establish connection.');
-    vi.mocked(browser.runtime.sendMessage).mockRejectedValue(problem);
-    find('saveWholePageAsHtml').click();
-    const reason = 'errorSaveFailed (Could not establish connection.)';
-    await vi.waitFor(() => expect(find('status').textContent).toBe(reason));
+    const send = vi.mocked(browser.runtime.sendMessage).mockClear().mockImplementation(answer as never);
+    vi.useFakeTimers();
+    try {
+      find('saveWholePageAsHtml').click();
+      // It tries several times, with pauses.
+      await vi.advanceTimersByTimeAsync(5000);
+    } finally {
+      vi.useRealTimers();
+    }
+    const types = send.mock.calls.map(([message]) => (message as unknown as { type: string }).type);
+    expect(types).toContain('open-workspace');
+    expect(types).not.toContain('run');
+  }
+
+  it('that does not get a large page to the background says why', async () => {
+    await pressWithLargePage(() => Promise.reject(new Error('Could not establish connection.')));
+    expect(find('status').textContent).toBe('errorSaveFailed (Could not establish connection.)');
   });
 
   it.each([
     ['does not answer', undefined],
     ['fails', { text: JSON.stringify({ error: { message: 'The workspace holds nothing with the ID 1' } }) }],
   ])('has none of our own words in its reason if the workspace %s', async (_what, answer) => {
-    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: 'x'.repeat(8_000_001) });
-    mount();
-    await vi.waitFor(() => expect(find('fullPreview').disabled).toBe(false));
-    vi.mocked(browser.runtime.sendMessage).mockResolvedValue(answer as never);
-    find('saveWholePageAsHtml').click();
-    await vi.waitFor(() => expect(find('status').textContent).toBe('errorSaveFailed'));
+    await pressWithLargePage(async () => answer);
+    expect(find('status').textContent).toBe('errorSaveFailed');
   });
 
   it('that nobody answers is an error, and the next one works', async () => {
