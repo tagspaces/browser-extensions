@@ -203,6 +203,10 @@
         "message": "קטע מסומן",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "העתק ללוח",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "פתח את הגדרות התוסף",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "נשמר",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "הועתק",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "לא ניתן היה לקרוא תוכן מהדף הזה.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "לא ניתן היה לשמור את הקובץ.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "לא ניתן היה להעתיק ללוח.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "אין מספיק מקום בדיסק.",

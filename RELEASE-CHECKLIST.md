@@ -119,6 +119,7 @@ Unpack the Chrome package. In a new profile of Google Chrome, open `chrome://ext
 Every line starts like this: the icon is pinned, the extension has access to all sites, and the settings are those of a new installation. A line that changes any of it ends with changing it back.
 
 - [ ] Every button of the popup saves the right file
+- [ ] "Copy to clipboard", the button above the preview, on an article in Wikipedia with pictures: the popup stays open and says "Copied". Paste into a text editor, a word processor and a note in TagSpaces. With "simplified", the text editor gets plain text with a line for each paragraph, and the word processor gets headings, links and, if it loads them from the web, pictures. With "markdown", all of them get the same Markdown. Select a paragraph and open the popup again: with "selection", only that is copied
 - [ ] Every item of the right-click menu, with a real right-click, saves the right file
 - [ ] "Edit and save…", with a real right-click on a page, on selected text, and on selected text in a frame: each time the popup opens at the toolbar button and shows that, and no other window opens. "Take Screenshot" and "Full-Page Screenshot" work from there. Close the popup, select something else and open it with the button: it shows what is selected now
 - [ ] Unpin the icon and choose "Edit and save…" again: the popup opens all the same. Pin the icon again
@@ -141,6 +142,7 @@ Load the same folder as in Chrome, at `edge://extensions` and `brave://extension
 
 - [ ] Edge: every item of the right-click menu saves the right file
 - [ ] Brave: every item of the right-click menu saves the right file
+- [ ] In both, "Copy to clipboard": the same as in Chrome
 - [ ] In both, "Edit and save…" opens the popup at the toolbar button, with the icon pinned and not pinned
 
 ## Firefox
@@ -150,6 +152,7 @@ Any edition will do. Start it as in step 1 of the update in Firefox, with a new 
 Every line starts like this: the button is pinned, the extension has access to all websites, and the settings are those of a new installation. A line that changes any of it ends with changing it back.
 
 - [ ] Every button of the popup saves the right file
+- [ ] "Copy to clipboard": the same as in Chrome
 - [ ] Every item of the right-click menu saves the right file
 - [ ] "Edit and save…" on a page, on selected text, and on selected text in a frame: each time the popup opens at the toolbar button and shows that, and no other window opens. Close the popup, select something else and open it with the button: it shows what is selected now
 - [ ] Unpin the button and choose "Edit and save…" again: the popup opens all the same. Pin the button again

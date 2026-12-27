@@ -203,6 +203,10 @@
         "message": "επιλογή",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Αντιγραφή στο πρόχειρο",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Άνοιγμα ρυθμίσεων επέκτασης",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Αποθηκεύτηκε",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Αντιγράφηκε",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Δεν ήταν δυνατή η ανάγνωση περιεχομένου από αυτήν τη σελίδα.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Δεν ήταν δυνατή η αποθήκευση του αρχείου.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Δεν ήταν δυνατή η αντιγραφή στο πρόχειρο.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Δεν υπάρχει αρκετός χώρος στον δίσκο.",

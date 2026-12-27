@@ -203,6 +203,10 @@
         "message": "utvalg",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Kopier til utklippstavlen",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Åpne innstillingene for utvidelsen",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Lagret",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Kopiert",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Det gikk ikke å lese noe innhold fra denne siden.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Filen kunne ikke lagres.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Det gikk ikke å kopiere til utklippstavlen.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Det er ikke nok plass på disken.",

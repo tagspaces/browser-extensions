@@ -31,14 +31,17 @@ import {
   type ClipErrorCode,
   type JobResult,
 } from '../shared/types';
+import { writeToClipboard } from './clipboard';
 import {
   activeMode,
   canPress,
   canSimplify,
+  copyableOf,
   offerOf,
   pageFor,
   previewKind,
   toRequest,
+  withCopied,
   withMode,
   withPage,
   withPress,
@@ -97,7 +100,7 @@ export function mountClipper(
   const find = <E extends HTMLElement>(id: string) => root.querySelector<E>(`#${id}`)!;
   const title = find<HTMLInputElement>('title');
   const tags = find<HTMLInputElement>('tags');
-  const showPreview = createPreview(find('previewBox'));
+  const showPreview = createPreview(find('previewBox'), (shown) => update({ ...state, shown }));
   const { confirm, pinned } = state;
   for (const part of root.querySelectorAll<HTMLElement>('.if-choosing')) part.hidden = !!confirm;
   for (const part of root.querySelectorAll<HTMLElement>('.if-confirming')) part.hidden = !confirm;
@@ -121,6 +124,10 @@ export function mountClipper(
     find('simplifiedPreview').textContent = state.hasSelection
       ? t('modeSelection')
       : t('modeSimplified');
+
+    const copyButton = find<HTMLButtonElement>('copyPreview');
+    copyButton.disabled = !copyableOf(state);
+    copyButton.ariaDisabled = String(!!state.busy);
 
     for (const [id, action] of Object.entries(ACTIONS)) {
       const button = find<HTMLButtonElement>(id);
@@ -260,6 +267,27 @@ export function mountClipper(
     if (readsTab && !pinned && !result.ok && result.error === 'tabChanged') void read();
   }
 
+  // ------------------------------------------------------------------------- copying
+
+  async function copy(): Promise<void> {
+    const content = copyableOf(state);
+    if (!content || state.busy) return;
+    const before = lastPress;
+    // Has to be called right in the click.
+    const writing = writeToClipboard(content);
+    // Without a message for a moment, so that the same one is read out again.
+    update(withCopied(state));
+    const copied = await writing.then(
+      () => true,
+      (error: unknown) => {
+        console.warn(`Copying failed: ${withCauses(error)}`, error);
+        return false;
+      },
+    );
+    // A save that has begun meanwhile has a message of its own.
+    if (lastPress === before) update(withCopied(state, copied));
+  }
+
   // ------------------------------------------------------------------------- actions
 
   root.addEventListener('keydown', (event) => {
@@ -277,6 +305,7 @@ export function mountClipper(
     find(id).addEventListener('click', () => update(withMode(state, mode)));
   for (const [id, action] of Object.entries(ACTIONS))
     find(id).addEventListener('click', () => void save(action));
+  find('copyPreview').addEventListener('click', () => void copy());
   find('openSettings').addEventListener('click', () => {
     browser.runtime.openOptionsPage().then(onSettingsOpened, (error: unknown) => {
       console.warn('The settings could not be opened', error);
@@ -415,10 +444,10 @@ function setTags(input: HTMLInputElement, value: string): void {
 }
 
 function showStatus(element: HTMLElement, state: ClipperState): void {
-  const { busy, error, detail, saved, pinned, page } = state;
+  const { busy, error, detail, saved, copied, pinned, page } = state;
   // Trying again would not help: the window stays with its page.
   const wentOn = pinned && page && error === 'tabChanged';
-  element.classList.toggle('is-error', !busy && !!error);
+  element.classList.toggle('is-error', !busy && (!!error || copied === false));
   element.title = saved ?? '';
   if (busy) element.textContent = t('savingLabel');
   else if (error)
@@ -430,7 +459,8 @@ function showStatus(element: HTMLElement, state: ClipperState): void {
     const name = document.createElement('bdi');
     name.textContent = saved;
     element.replaceChildren(label, ' ', name);
-  } else element.textContent = '';
+  } else if (copied === undefined) element.textContent = '';
+  else element.textContent = copied ? t('copiedLabel') : t('errorCopyFailed');
 }
 
 const LOGO = `
@@ -456,6 +486,9 @@ function buildLayout(root: HTMLElement): void {
         <button type="button" id="fullPreview" data-i18n="modeFull"></button>
         <button type="button" id="markdownPreview" data-i18n="modeMarkdown"></button>
       </div>
+      <button type="button" id="copyPreview" class="icon-button if-choosing" data-i18n-title="copyTitle">
+        <i class="icon icon-copy"></i>
+      </button>
       <button type="button" id="openSettings" class="icon-button if-choosing" data-i18n-title="openSettingsTitle">
         <i class="icon icon-settings"></i>
       </button>

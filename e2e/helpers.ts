@@ -250,8 +250,24 @@ export async function withoutPopup(worker: Worker): Promise<void> {
 }
 
 /**
+ * What is on the clipboard, by type. Browsers without a window have one of their own, so
+ * this is never the one of the computer. `page` is of a website, and gets the permission to
+ * read it. The extension has none, and can do without for writing.
+ */
+export async function clipboardOf(context: BrowserContext, page: Page) {
+  await context.grantPermissions(['clipboard-read'], { origin: new URL(page.url()).origin });
+  await page.bringToFront();
+  return page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const texts = item!.types.map(async (type) => [type, await (await item!.getType(type)).text()]);
+    return Object.fromEntries(await Promise.all(texts)) as Record<string, string>;
+  });
+}
+
+/**
  * Returns the function that runs code in a part of the extension that Playwright does not
- * show, by the end of its address. `page` can be any open one.
+ * show, by the end of its address. `page` can be any open one. Its `click` presses something
+ * in there with the mouse, as a user does, by its selector.
  */
 export async function attach(context: BrowserContext, page: Page, address: string) {
   const session = await context.newCDPSession(page);
@@ -259,20 +275,33 @@ export async function attach(context: BrowserContext, page: Page, address: strin
   const { targetId } = targetInfos.find(({ url }) => url.endsWith(address))!;
   const { sessionId } = await session.send('Target.attachToTarget', { targetId });
   let calls = 0;
-  return <T, A = undefined>(code: (arg: A) => T | Promise<T>, arg?: A): Promise<T> =>
+  const send = <R>(method: string, params: object): Promise<R> =>
     new Promise((resolve, reject) => {
       const id = ++calls;
       session.on('Target.receivedMessageFromTarget', ({ message }) => {
         const answer = JSON.parse(message);
         if (answer.id !== id) return;
         if (answer.result?.exceptionDetails) reject(new Error(message));
-        else resolve(answer.result?.result.value);
+        else resolve(answer.result);
       });
-      const expression = `(${code})(${JSON.stringify(arg)})`;
-      const params = { expression, awaitPromise: true, returnByValue: true };
-      const message = JSON.stringify({ id, method: 'Runtime.evaluate', params });
+      const message = JSON.stringify({ id, method, params });
       session.send('Target.sendMessageToTarget', { sessionId, message }).catch(reject);
     });
+  const run = async <T, A = undefined>(code: (arg: A) => T | Promise<T>, arg?: A): Promise<T> => {
+    const expression = `(${code})(${JSON.stringify(arg)})`;
+    const params = { expression, awaitPromise: true, returnByValue: true };
+    return (await send<{ result: { value: T } } | undefined>('Runtime.evaluate', params))?.result
+      .value as T;
+  };
+  const click = async (selector: string): Promise<void> => {
+    const place = await run((which) => {
+      const { x, y, width, height } = document.querySelector(which)!.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }, selector);
+    for (const type of ['mousePressed', 'mouseReleased'])
+      await send('Input.dispatchMouseEvent', { type, ...place, button: 'left', clickCount: 1 });
+  };
+  return Object.assign(run, { click });
 }
 
 /** Runs code in the popup at the toolbar button. */

@@ -203,6 +203,10 @@
         "message": "انتخاب‌شده",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "کپی در کلیپ‌بورد",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "باز کردن تنظیمات افزونه",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "ذخیره شد",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "کپی شد",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "محتوایی از این صفحه خوانده نشد.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "فایل ذخیره نشد.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "کپی در کلیپ‌بورد انجام نشد.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "فضای کافی روی دیسک وجود ندارد.",

@@ -7,6 +7,7 @@ All notable changes to the TagSpaces Web Clipper browser extension are documente
 ### Added
 
 - Right-click menu: save the selected text, the page, a screenshot, an image or a link without opening the popup. "Edit and save…" opens the popup with what was clicked, to change title and tags first. If the browser can't open the popup, for example Chrome before version 127, a window opens instead
+- "Copy to clipboard" button above the preview. It copies what the preview shows: formatted text that you can paste into a word processor, or Markdown if that is chosen. Images are not included, only their address, so programs load them from the website
 - Settings for the right-click menu: which items it shows, and whether it saves immediately or asks for title and tags first
 - Settings for the save location: a subfolder in Downloads, and "Always ask where to save"
 - Settings for screenshots: PNG, WebP or JPEG, and the quality

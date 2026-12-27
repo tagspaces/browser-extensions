@@ -203,6 +203,10 @@
         "message": "kijelölés",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Másolás a vágólapra",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "A bővítmény beállításainak megnyitása",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Mentve",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Másolva",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Nem sikerült tartalmat beolvasni erről az oldalról.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "A fájlt nem sikerült menteni.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Nem sikerült a vágólapra másolni.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Nincs elég hely a lemezen.",

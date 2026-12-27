@@ -27,6 +27,7 @@ import {
   clickMenu,
   frameIdOf,
   holdEnter,
+  clipboardOf,
   leftBehind,
   restart,
   savedFiles,
@@ -167,13 +168,19 @@ test.describe('"Edit and save…" without a popup', () => {
     expect(await savedFiles(worker)).toHaveLength(2);
   });
 
-  test('opens with what is selected', async ({ context, worker, site }) => {
+  test('opens with what is selected, which can be copied', async ({ context, worker, site }) => {
     const page = await openSite(context, site.url('selection.html'));
     await select(page);
     const window = await openWith(context, worker, page, 'edit', { selectionText: 'Only this' });
     await expect(window.locator('#simplifiedPreview')).toHaveText(en.modeSelection.message);
     await expect(preview(window)).toContainText('The picked part');
     await expect(preview(window)).not.toContainText('not selected');
+    await window.locator('#copyPreview').click();
+    await expect(window.locator('#status')).toHaveText(en.copiedLabel.message);
+    const copied = await clipboardOf(context, page);
+    expect(copied['text/plain']!.trim()).toMatch(/^The picked part\n+Only this text and this link are selected\.$/);
+    expect(copied['text/html']).toContain(`src="${site.url('images/picked.png')}"`);
+    expect(copied['text/html']).not.toContain('not selected');
   });
 
   test('has the page if the frame in which something was selected is gone', async ({ context, worker, site }) => {

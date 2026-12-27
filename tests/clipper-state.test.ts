@@ -24,12 +24,14 @@ import {
   activeMode,
   canPress,
   canDownload,
+  copyableOf,
   initialState,
   offerOf,
   openedState,
   pageFor,
   previewKind,
   toRequest,
+  withCopied,
   withMode,
   withPage,
   withPress,
@@ -301,6 +303,47 @@ describe('a save', () => {
   it('that is cancelled is no error', () => {
     const cancelled = withResult(withPress(start(), 'html'), { ok: false, error: 'cancelled' });
     expect(cancelled).toEqual(start());
+  });
+});
+
+describe('copying', () => {
+  const read = () => withPage(start(), captured(), found(), OFF);
+  /** What the preview reports once it shows a state. */
+  const contentOf = ({ page, base, markdown }: ClipperState) => ({
+    page: page!,
+    base,
+    markdown,
+    text: 'Text',
+  });
+  const shown = (state = read()) => ({ ...state, shown: contentOf(state) });
+
+  it('needs what the preview shows', () => {
+    expect(copyableOf(start())).toBeUndefined();
+    expect(copyableOf(read())).toBeUndefined();
+    expect(copyableOf(shown())).toMatchObject({ text: 'Text', base: 'simplified' });
+  });
+
+  it('never takes what was shown before', () => {
+    const state = shown();
+    for (const mode of ['full', 'markdown'] as const)
+      expect(copyableOf(withMode(state, mode))).toBeUndefined();
+    expect(copyableOf(withTab(state, { url: 'https://e.com/b', title: 'Next' }))).toBeUndefined();
+    // Read again, it may be another page.
+    expect(copyableOf(withPage(state, captured(), found(), OFF))).toBeUndefined();
+    // Chosen again, it is still the same.
+    expect(copyableOf(withMode(state, 'simplified'))).toBe(state.shown);
+    expect(copyableOf(withMode(withMode(state, 'full'), 'simplified'))).toBe(state.shown);
+  });
+
+  it('and saving take away the message of each other', () => {
+    const saved = withResult(withPress(start(), 'html'), { ok: true, fileName: 'a.html' });
+    const failure = { ok: false, error: 'saveFailed', detail: 'Full' } as const;
+    const failed = withResult(withPress(start(), 'html'), failure);
+    const none = { saved: undefined, error: undefined, detail: undefined };
+    for (const state of [saved, failed])
+      expect(withCopied(state, true)).toMatchObject({ ...none, copied: true });
+    for (const copied of [true, false])
+      expect(withPress(withCopied(start(), copied), 'html').copied).toBeUndefined();
   });
 });
 

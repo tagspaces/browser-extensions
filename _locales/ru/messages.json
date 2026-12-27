@@ -203,6 +203,10 @@
         "message": "выделение",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Копировать в буфер обмена",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Открыть настройки расширения",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Сохранено",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Скопировано",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Не удалось прочитать содержимое этой страницы.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Не удалось сохранить файл.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Не удалось скопировать в буфер обмена.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "На диске недостаточно места.",

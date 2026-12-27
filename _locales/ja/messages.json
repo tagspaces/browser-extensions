@@ -203,6 +203,10 @@
         "message": "選択範囲",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "クリップボードにコピー",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "拡張機能の設定を開く",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "保存しました",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "コピーしました",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "このページからコンテンツを読み取れませんでした。",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "ファイルを保存できませんでした。",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "クリップボードにコピーできませんでした。",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "ディスクの空き容量が足りません。",

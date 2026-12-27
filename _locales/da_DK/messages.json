@@ -203,6 +203,10 @@
         "message": "markering",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Kopiér til udklipsholder",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Åbn udvidelsens indstillinger",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Gemt",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Kopieret",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Der kunne ikke læses noget indhold fra denne side.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Filen kunne ikke gemmes.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Der kunne ikke kopieres til udklipsholderen.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Der er ikke plads nok på disken.",

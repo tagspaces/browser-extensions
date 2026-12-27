@@ -203,6 +203,10 @@
         "message": "виділене",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Копіювати в буфер обміну",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Відкрити налаштування розширення",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Збережено",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Скопійовано",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Не вдалося прочитати вміст цієї сторінки.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Не вдалося зберегти файл.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Не вдалося скопіювати в буфер обміну.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "На диску недостатньо місця.",

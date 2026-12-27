@@ -20,6 +20,7 @@ It needs Chrome or Edge 116, or Firefox 128, or a newer version.
 - A user name and password in an address (`http://name:password@example.com/`) are not saved, except in a complete page
 - Save a complete page as it looks: as MHTML, or as PDF in Firefox
 - Save only the selected text, as HTML or Markdown
+- Copy what the preview shows to the clipboard: as formatted text, or as Markdown. Images stay links to the website
 - Take a screenshot of the visible area or of the whole page, as PNG, WebP or JPEG
 - Save a page or a link as a bookmark: a small HTML file with the link and, for a page, a picture of it
 - Save a single image, or the file that is open in the tab

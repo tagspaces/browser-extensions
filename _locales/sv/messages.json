@@ -203,6 +203,10 @@
         "message": "markering",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Kopiera till urklipp",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Öppna tilläggets inställningar",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Sparad",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Kopierat",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Det gick inte att läsa något innehåll från den här sidan.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Det gick inte att spara filen.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Det gick inte att kopiera till urklipp.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Det finns inte tillräckligt med utrymme på disken.",

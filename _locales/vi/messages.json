@@ -203,6 +203,10 @@
         "message": "vùng chọn",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Sao chép vào bảng nhớ tạm",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Mở cài đặt tiện ích",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Đã lưu",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Đã sao chép",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Không thể đọc nội dung nào từ trang này.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Không thể lưu tệp.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Không thể sao chép vào bảng nhớ tạm.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Ổ đĩa không còn đủ dung lượng.",

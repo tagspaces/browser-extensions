@@ -203,6 +203,10 @@
         "message": "sélection",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Copier dans le presse-papiers",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Ouvrir les réglages de l'extension",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Sauvegardé",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Copié",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Aucun contenu n'a pu être lu sur cette page.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Le fichier n'a pas pu être sauvegardé.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "La copie dans le presse-papiers a échoué.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Il n'y a pas assez d'espace sur le disque.",

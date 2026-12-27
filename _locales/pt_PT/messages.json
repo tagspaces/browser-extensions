@@ -203,6 +203,10 @@
         "message": "seleção",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Copiar para a área de transferência",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Abrir as definições da extensão",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Guardado",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Copiado",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Não foi possível ler qualquer conteúdo desta página.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Não foi possível guardar o ficheiro.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Não foi possível copiar para a área de transferência.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Não há espaço suficiente no disco.",

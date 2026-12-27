@@ -203,6 +203,10 @@
         "message": "selección",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Copiar al portapapeles",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Abrir la configuración de la extensión",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Guardado",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Copiado",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "No se pudo leer ningún contenido de esta página.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "No se pudo guardar el archivo.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "No se pudo copiar al portapapeles.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "No hay suficiente espacio en el disco.",

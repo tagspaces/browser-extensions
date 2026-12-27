@@ -203,6 +203,10 @@
         "message": "所选内容",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "复制到剪贴板",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "打开扩展程序设置",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "已保存",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "已复制",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "无法从此页面读取任何内容。",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "无法保存文件。",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "无法复制到剪贴板。",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "磁盘空间不足。",

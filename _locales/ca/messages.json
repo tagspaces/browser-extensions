@@ -203,6 +203,10 @@
         "message": "selecció",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Copia al porta-retalls",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Obre la configuració de l'extensió",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Desat",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Copiat",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "No s'ha pogut llegir cap contingut d'aquesta pàgina.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "No s'ha pogut desar el fitxer.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "No s'ha pogut copiar al porta-retalls.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "No hi ha prou espai al disc.",

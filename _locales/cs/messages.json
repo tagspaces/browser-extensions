@@ -203,6 +203,10 @@
         "message": "výběr",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Kopírovat do schránky",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Otevřít nastavení rozšíření",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Uloženo",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Zkopírováno",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Z této stránky se nepodařilo načíst žádný obsah.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Soubor se nepodařilo uložit.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Kopírování do schránky se nezdařilo.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Na disku není dost místa.",

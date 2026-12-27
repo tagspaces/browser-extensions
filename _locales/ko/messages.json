@@ -203,6 +203,10 @@
         "message": "선택 영역",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "클립보드에 복사",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "확장 프로그램 설정 열기",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "저장됨",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "복사됨",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "이 페이지에서 콘텐츠를 읽을 수 없습니다.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "파일을 저장할 수 없습니다.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "클립보드에 복사할 수 없습니다.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "디스크 공간이 부족합니다.",

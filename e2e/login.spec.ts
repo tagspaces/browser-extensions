@@ -20,8 +20,9 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { browser } from 'wxt/browser';
+import en from '../_locales/en/messages.json' with { type: 'json' };
 import { expect, test as base } from './fixture';
-import { clickMenu, savedFiles, sendJob, sourceOf } from './helpers';
+import { clickMenu, clipboardOf, openPopup, savedFiles, sendJob, sourceOf } from './helpers';
 import images from './images.json' with { type: 'json' };
 
 // In functions that run in the extension
@@ -135,6 +136,24 @@ for (const path of ['titled', 'untitled', 'article'])
     expect(bookmark).toContain(`<p>${address}</p>`);
     expect(link).toContain(`<h1 dir="auto"><a href="http://${host}/docs/next">a link</a></h1>`);
   });
+
+test('the name and the password in an address are not copied', async ({ context, worker, host }) => {
+  const page = await context.newPage();
+  await page.goto(`http://${NAME}:${PASSWORD}@${host}/docs/article`);
+  // Its address stands for the tab, so this one has another.
+  const reader = await context.newPage();
+  await reader.goto(`http://${NAME}:${PASSWORD}@${host}/docs/titled`);
+  const popup = await openPopup(context, worker, page);
+  for (const mode of ['full', 'simplified', 'markdown']) {
+    await popup.bringToFront();
+    await popup.locator(`#${mode}Preview`).click();
+    await popup.locator('#copyPreview').click();
+    await expect(popup.locator('#status')).toHaveText(en.copiedLabel.message);
+    const copied = Object.values(await clipboardOf(context, reader)).join('\n');
+    expect(copied).toContain(`http://${host}/docs/next`);
+    expect(placeIn(copied)).toBe(-1);
+  }
+});
 
 test('the window for a bookmark shows the address as it is saved', async ({ context, worker, host }) => {
   await worker.evaluate(() => chrome.storage.sync.set({ contextMenuAskFirst: true }));

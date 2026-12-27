@@ -203,6 +203,10 @@
         "message": "selectie",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Naar klembord kopiëren",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Instellingen van de extensie openen",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Opgeslagen",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Gekopieerd",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Er kan geen inhoud van deze pagina worden gelezen.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Het bestand kan niet worden opgeslagen.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Kopiëren naar het klembord is mislukt.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Er is niet genoeg ruimte op de schijf.",

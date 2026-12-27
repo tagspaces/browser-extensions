@@ -203,6 +203,10 @@
         "message": "ընտրված",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "Պատճենել սեղմատախտակին",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Բացել ընդլայնման կարգավորումները",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Պահպանված է",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Պատճենված է",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Չհաջողվեց այս էջից բովանդակություն կարդալ։",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Չհաջողվեց պահպանել նիշքը։",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Չհաջողվեց պատճենել սեղմատախտակին։",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Սկավառակի վրա բավարար տեղ չկա։",

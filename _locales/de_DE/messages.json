@@ -203,6 +203,10 @@
         "message": "Auswahl",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "In die Zwischenablage kopieren",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "Einstellungen der Erweiterung öffnen",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "Gespeichert",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "Kopiert",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "Auf dieser Seite konnte kein Inhalt gelesen werden.",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "Die Datei konnte nicht gespeichert werden.",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "Das Kopieren in die Zwischenablage ist fehlgeschlagen.",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "Auf dem Datenträger ist nicht genügend Speicherplatz frei.",

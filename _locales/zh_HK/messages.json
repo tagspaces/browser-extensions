@@ -203,6 +203,10 @@
         "message": "選取內容",
         "description": "Button above the preview, in place of \"simplified\": only the part of the page that the user selected"
     },
+    "copyTitle": {
+        "message": "複製到剪貼簿",
+        "description": "Tooltip of the button that copies what the preview shows"
+    },
     "openSettingsTitle": {
         "message": "開啟擴充程式設定",
         "description": "Tooltip of the button with the gear"
@@ -222,6 +226,10 @@
     "savedLabel": {
         "message": "已儲存",
         "description": "Shown after saving, in front of the name of the file"
+    },
+    "copiedLabel": {
+        "message": "已複製",
+        "description": "Shown after copying to the clipboard"
     },
     "noContentExtracted": {
         "message": "無法從此頁面讀取任何內容。",
@@ -274,6 +282,10 @@
     "errorSaveFailed": {
         "message": "無法儲存檔案。",
         "description": "Reason why saving failed"
+    },
+    "errorCopyFailed": {
+        "message": "無法複製到剪貼簿。",
+        "description": "Shown if the browser refuses to copy to the clipboard"
     },
     "errorNoSpace": {
         "message": "磁碟空間不足。",

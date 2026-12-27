@@ -109,6 +109,214 @@ describe('the preview', () => {
   });
 });
 
+describe('the button to copy', () => {
+  const ARTICLE = `<p>${'Readable words, with commas, in a long sentence. '.repeat(12)}</p>`.repeat(3);
+  const HTML = `<h2>Heading</h2><p>A <b>bold</b> word</p><img src="/a.png">${ARTICLE}`;
+  let write: ReturnType<typeof vi.fn<(items: { parts: Record<string, Blob> }[]) => Promise<void>>>;
+  let loading: MutationObserver;
+  /** Whether the preview loads what it is given. */
+  let loads: boolean;
+
+  /** jsdom loads nothing into the preview, and does not know what of a text is visible. */
+  function load(): void {
+    const frame = find<HTMLIFrameElement>('preview');
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(frame.srcdoc || '<body>');
+    doc.close();
+    Object.defineProperty(doc.body, 'innerText', { value: `Seen: ${doc.body.textContent}` });
+  }
+
+  beforeEach(() => {
+    loads = true;
+    loading = new MutationObserver(() => {
+      if (loads) load();
+    });
+    loading.observe(document, { subtree: true, attributeFilter: ['srcdoc'] });
+    write = vi.fn(async () => {});
+    vi.stubGlobal('ClipboardItem', class {
+      constructor(readonly parts: Record<string, Blob>) {}
+    });
+    Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: HTML });
+  });
+  afterEach(() => {
+    loading.disconnect();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  const ready = () => vi.waitFor(() => expect(find('copyPreview').disabled).toBe(false));
+  const status = () => find('status').textContent;
+  /** What a press puts on the clipboard, by type. */
+  async function copied() {
+    await ready();
+    write.mockClear();
+    find('copyPreview').click();
+    // Right in the click, else browsers refuse it.
+    expect(write).toHaveBeenCalledTimes(1);
+    const [items] = write.mock.calls[0]!;
+    expect(items).toHaveLength(1);
+    const parts = Object.entries(items[0]!.parts);
+    for (const [type, blob] of parts) expect(blob.type).toBe(type);
+    await vi.waitFor(() => expect(status()).toBe('copiedLabel'));
+    return Object.fromEntries(
+      await Promise.all(parts.map(async ([type, blob]) => [type, await blob.text()] as const)),
+    );
+  }
+
+  it('is there for the preview, with a name', async () => {
+    mount();
+    await ready();
+    expect(find('copyPreview').title).toBe('copyTitle');
+    expect(find('copyPreview').closest('[hidden]')).toBeNull();
+  });
+
+  it('copies what is shown, also right after another choice', async () => {
+    mount();
+    const simplified = await copied();
+    expect(Object.keys(simplified).sort()).toEqual(['text/html', 'text/plain']);
+    expect(simplified['text/html']).toContain('A <b>bold</b> word');
+    expect(simplified['text/html']).toContain('<img src="https://e.com/a.png">');
+    expect(simplified['text/html']).toMatch(/^<!DOCTYPE html>.*<\/html>$/s);
+    expect(simplified['text/plain']).toMatch(/^Seen: .*A bold word/s);
+    // The title is only added to an article.
+    expect(simplified['text/html']).toContain('<h1>Page title</h1>');
+
+    find('markdownPreview').click();
+    // What was shown until now can't be copied any more.
+    expect(find('copyPreview').disabled).toBe(true);
+    const markdown = await copied();
+    expect(Object.keys(markdown)).toEqual(['text/plain']);
+    expect(markdown['text/plain']).toContain('## Heading\n\nA **bold** word');
+    expect(markdown['text/plain']).toContain('![](https://e.com/a.png)');
+    expect(markdown['text/plain']).not.toMatch(/^---|<pre/);
+
+    find('fullPreview').click();
+    const full = await copied();
+    expect(full['text/html']).toContain('A <b>bold</b> word');
+    expect(full['text/html']).not.toContain('<h1>');
+    expect(full['text/plain']).not.toContain('Page title');
+  });
+
+  it('copies nothing that only the preview has', async () => {
+    // Not known to be normal, so it loads nothing from the web.
+    Object.assign(browser.extension, { inIncognitoContext: false });
+    mount();
+    const { 'text/html': html } = await copied();
+    expect(find<HTMLIFrameElement>('preview').srcdoc).toContain('Content-Security-Policy');
+    expect(html).not.toMatch(/Content-Security-Policy|inert|<!--/);
+  });
+
+  it('copies the selection', async () => {
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: HTML, selectionHtml: '<i>Picked</i>' });
+    mount();
+    const parts = await copied();
+    expect(parts['text/html']).toContain('<i>Picked</i>');
+    expect(parts['text/html']).not.toContain('Heading');
+    expect(parts['text/plain']).toBe('Seen: Picked');
+  });
+
+  it('leaves out user names and passwords', async () => {
+    const own = 'https://annabelle:pa55@e.com/';
+    const html = `<p><a href="next">Next</a> <a href="${own}b">B</a><img src="${own}c.png"></p>`;
+    vi.mocked(readPage).mockResolvedValue({ ...PAGE, url: `${own}a`, html });
+    mount();
+    const parts = await copied();
+    find('markdownPreview').click();
+    const all = JSON.stringify([parts, await copied()]);
+    expect(all).toContain('[Next](https://e.com/next)');
+    expect(all).toContain('https://e.com/c.png');
+    expect(all).not.toMatch(/annabelle|pa55/);
+  });
+
+  it('waits until the page is read and shown', async () => {
+    loads = false;
+    const reading = Promise.withResolvers<CapturedPage>();
+    vi.mocked(readPage).mockReturnValue(reading.promise);
+    mount();
+    expect(find('copyPreview').disabled).toBe(true);
+    reading.resolve(PAGE);
+    await vi.waitFor(() => expect(find<HTMLIFrameElement>('preview').srcdoc).toContain('Text'));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(find('copyPreview').disabled).toBe(true);
+    load();
+    await ready();
+  });
+
+  it.each([
+    ['is empty', () => vi.mocked(readPage).mockResolvedValue({ ...PAGE, html: '<p> </p>' }), 'noContentExtracted'],
+    ['cannot be read', () => vi.mocked(readPage).mockRejectedValue(new ClipError('restrictedPage')), 'errorRestrictedPage'],
+  ])('cannot be pressed if the page %s', async (_what, prepare, reason) => {
+    prepare();
+    mount();
+    await vi.waitFor(() => expect(message()).toBe(reason));
+    expect(find('copyPreview').disabled).toBe(true);
+  });
+
+  it('says so if the browser refuses, and again if it works after that', async () => {
+    mount();
+    await ready();
+    const problem = new Error('Not allowed');
+    write.mockRejectedValueOnce(problem);
+    find('copyPreview').click();
+    await vi.waitFor(() => expect(status()).toBe('errorCopyFailed'));
+    expect(find('status').classList.contains('is-error')).toBe(true);
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), problem);
+    await copied();
+    expect(find('status').classList.contains('is-error')).toBe(false);
+  });
+
+  it('says so if the browser does not know how to copy', async () => {
+    mount();
+    await ready();
+    vi.stubGlobal('ClipboardItem', undefined);
+    find('copyPreview').click();
+    await vi.waitFor(() => expect(status()).toBe('errorCopyFailed'));
+  });
+
+  it('empties the status first, so that the same message is read out again', async () => {
+    mount();
+    await copied();
+    find('copyPreview').click();
+    expect(status()).toBe('');
+    await vi.waitFor(() => expect(status()).toBe('copiedLabel'));
+  });
+
+  it('does nothing while a save runs, and tells nobody', async () => {
+    mount();
+    await copied();
+    const saving = Promise.withResolvers<JobResult>();
+    vi.mocked(browser.runtime.sendMessage).mockReturnValueOnce(saving.promise as never);
+    find('saveAsBookmark').click();
+    expect(status()).toBe('savingLabel');
+    // Not `disabled`, which would take the focus away.
+    expect(find('copyPreview').disabled).toBe(false);
+    expect(find('copyPreview').ariaDisabled).toBe('true');
+    write.mockClear();
+    find('copyPreview').click();
+    expect(write).not.toHaveBeenCalled();
+    saving.resolve(result);
+    await vi.waitFor(() => expect(status()).toBe('savedLabel a.html'));
+    sent = [];
+    await copied();
+    expect(sent).toEqual([]);
+  });
+
+  it('leaves the message of a save alone that began while it was copying', async () => {
+    mount();
+    await ready();
+    const writing = Promise.withResolvers<void>();
+    write.mockReturnValueOnce(writing.promise);
+    find('copyPreview').click();
+    find('saveAsBookmark').click();
+    await vi.waitFor(() => expect(status()).toBe('savedLabel a.html'));
+    writing.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(status()).toBe('savedLabel a.html');
+  });
+});
+
 describe('site access', () => {
   const allow = (contained: boolean, granted = true) => {
     vi.spyOn(browser.permissions, 'contains').mockImplementation((async () => contained) as never);
@@ -685,6 +893,7 @@ describe('in a window', () => {
       expect(runs()).toMatchObject([{ page: PAGE, request: { title: 'Mine' } }]);
       expect(done).not.toHaveBeenCalled();
       expect(find('saveConfirmed').closest('[hidden]')).not.toBeNull();
+      expect(find('copyPreview').closest('[hidden]')).toBeNull();
     });
 
     it('keeps its page and what was typed if the tab went on', async () => {
@@ -771,7 +980,7 @@ describe('in a window', () => {
 
     it('has nothing to choose but title and tags', () => {
       ask();
-      for (const id of ['contentModeSwitch', 'openSettings', 'savingActionsArea', 'actionsLabel'])
+      for (const id of ['contentModeSwitch', 'copyPreview', 'openSettings', 'savingActionsArea', 'actionsLabel'])
         expect(find(id).closest('[hidden]'), id).not.toBeNull();
       expect(document.querySelector('.footer')!.closest('[hidden]')).not.toBeNull();
       expect(find('saveConfirmed').closest('[hidden]')).toBeNull();

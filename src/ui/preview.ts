@@ -23,10 +23,13 @@ import { fromBase64 } from '../shared/base64';
 import { t } from '../shared/i18n';
 import { REASONS } from '../shared/reasons';
 import type { CapturedFile, CapturedPage } from '../shared/types';
-import { previewKind, type ClipperState } from './clipper-state';
+import { previewKind, type ClipperState, type ShownContent } from './clipper-state';
 
-/** Returns the function that shows what a state saves, and why there is nothing to show. */
-export function createPreview(box: HTMLElement) {
+/**
+ * Returns the function that shows what a state saves, and why there is nothing to show.
+ * `onShown` gets the content of a page once it is there.
+ */
+export function createPreview(box: HTMLElement, onShown: (content: ShownContent) => void) {
   const reason = box.querySelector<HTMLElement>('#previewMessage')!;
   const frame = box.querySelector<HTMLIFrameElement>('#preview')!;
   const picture = box.querySelector<HTMLElement>('#previewPicture')!;
@@ -34,6 +37,8 @@ export function createPreview(box: HTMLElement) {
   let shown: Pick<ClipperState, 'page' | 'base' | 'markdown'> | undefined;
   /** Of what is shown last: that it is empty, or can't be converted or shown. */
   let problem = '';
+  /** How many documents were loaded. */
+  let loads = 0;
 
   function showMessage(state: ClipperState): void {
     const { page, notice } = state;
@@ -90,21 +95,31 @@ export function createPreview(box: HTMLElement) {
       frame.srcdoc = '';
       return;
     }
-    void previewOf(page, base, markdown).then(
-      (html) => {
-        if (shown !== current) return;
-        frame.srcdoc = isPrivateElsewhere(state) ? offline(html) : html;
-        showMessage(state);
-      },
-      (error: unknown) => {
-        const isEmpty = error instanceof NoContentError;
-        if (!isEmpty) console.warn('The preview failed', error);
-        if (shown !== current) return;
-        if (isEmpty) frame.srcdoc = '';
-        problem = isEmpty ? REASONS.noContent() : REASONS.convertFailed();
-        showMessage(state);
-      },
-    );
+    const show = async () => {
+      const content = await contentOf(page, base, markdown);
+      if (shown !== current) return;
+      const html = markdown ? asPage(content) : withoutLinks(content);
+      // For a moment, the browser goes on showing the document before, and there is no event
+      // when that ends. This one is there, and complete, once this number is behind it.
+      const mark = String(++loads);
+      frame.srcdoc = `${isPrivateElsewhere(state) ? offline(html) : html}<!--${mark}-->`;
+      showMessage(state);
+      while (frame.contentDocument?.lastChild?.nodeValue !== mark) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        if (shown !== current || !frame.isConnected) return;
+      }
+      const { body } = frame.contentDocument;
+      const parts = markdown ? { text: content } : { text: body.innerText, html: content };
+      onShown({ page, base, markdown, ...parts });
+    };
+    show().catch((error: unknown) => {
+      const isEmpty = error instanceof NoContentError;
+      if (!isEmpty) console.warn('The preview failed', error);
+      if (shown !== current) return;
+      if (isEmpty) frame.srcdoc = '';
+      problem = isEmpty ? REASONS.noContent() : REASONS.convertFailed();
+      showMessage(state);
+    });
   };
 }
 
@@ -134,8 +149,8 @@ function addressOf({ parts, mime }: CapturedFile): string {
   return URL.createObjectURL(new Blob(parts.map(fromBase64), { type: mime }));
 }
 
-/** The sanitized content as an HTML document. Fails with a `NoContentError` if there is none. */
-async function previewOf(
+/** The content as Markdown or as sanitized HTML. Fails with a `NoContentError` if there is none. */
+function contentOf(
   page: CapturedPage,
   content: ClipperState['base'],
   markdown: boolean,
@@ -149,16 +164,20 @@ async function previewOf(
     clippedAt: '',
     mustHaveContent: true,
   };
-  if (markdown) {
-    const doc = document.implementation.createHTMLDocument();
-    const text = await toMarkdown(page, options);
-    const block = doc.createElement('pre');
-    block.style.cssText = 'white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;';
-    block.textContent = text;
-    doc.body.append(block);
-    return doc.documentElement.outerHTML;
-  }
-  const html = await toHtml(page, options);
-  // Its links would open in the preview, or keep the keyboard in there.
+  return markdown ? toMarkdown(page, options) : toHtml(page, options);
+}
+
+/** Markdown as an HTML document. */
+function asPage(markdown: string): string {
+  const doc = document.implementation.createHTMLDocument();
+  const block = doc.createElement('pre');
+  block.style.cssText = 'white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px;';
+  block.textContent = markdown;
+  doc.body.append(block);
+  return doc.documentElement.outerHTML;
+}
+
+/** Its links would open in the preview, or keep the keyboard in there. */
+function withoutLinks(html: string): string {
   return html.replace('<body', '<body inert');
 }

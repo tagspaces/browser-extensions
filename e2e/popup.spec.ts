@@ -22,6 +22,7 @@ import en from '../_locales/en/messages.json' with { type: 'json' };
 import images from './images.json' with { type: 'json' };
 import { expect, test } from './fixture';
 import {
+  clipboardOf,
   holdEnter,
   leftBehind,
   openPopup,
@@ -314,6 +315,60 @@ test.describe('a selection', () => {
     expect(files.map(({ name }) => name)).toEqual(['Pick a part.md', 'Pick a part.html']);
     for (const { content } of files)
       expect(content.toString()).toContain('This paragraph is not selected.');
+  });
+});
+
+test.describe('copying what the preview shows', () => {
+  /** Copies in a popup at the toolbar button, with a real click, and returns what that gives. */
+  async function copyIn(mode: string, context: BrowserContext, worker: Worker, page: Page) {
+    const inPopup = await openRealPopup(context, worker, page);
+    const canCopy = () => inPopup(() => !!document.querySelector('#copyPreview:enabled'));
+    await expect.poll(canCopy).toBe(true);
+    await inPopup.click(mode);
+    await expect.poll(canCopy).toBe(true);
+    await inPopup.click('#copyPreview');
+    const statusIn = () => inPopup(() => document.getElementById('status')!.textContent);
+    await expect.poll(statusIn).toBe(en.copiedLabel.message);
+    await inPopup(() => window.close()).catch(() => {});
+    return clipboardOf(context, page);
+  }
+
+  test('gives Markdown as text, and nothing else', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const copied = await copyIn('#markdownPreview', context, worker, page);
+    expect(Object.keys(copied)).toEqual(['text/plain']);
+    expect(copied['text/plain']).toMatch(/^# How to keep web pages\n\nPages on the web change/);
+    expect(copied['text/plain']).toContain('## Choosing a format');
+    expect(copied['text/plain']).toContain('[Markdown](https://example.com/markdown)');
+    expect(copied['text/plain']).toContain(`![A shelf of saved pages](${site.url('images/shelf.png')})`);
+    expect(await savedFiles(worker)).toEqual([]);
+    await expect.poll(() => leftBehind(worker)).toEqual({ hiddenPages: 0, session: {} });
+  });
+
+  test('gives formatted text, and a plain one as it is seen', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const copied = await copyIn('#simplifiedPreview', context, worker, page);
+    const { 'text/html': html, 'text/plain': text } = copied;
+    expect(html).toMatch(/<h2[^>]*>Choosing a format<\/h2>/);
+    expect(html).toMatch(/<a [^>]*href="https:\/\/example\.com\/markdown"[^>]*>Markdown<\/a>/);
+    expect(html).toContain(`src="${site.url('images/shelf.png')}"`);
+    expect(html).not.toContain('Imprint');
+    expect(html).not.toContain('inert');
+    const lines = text!.split('\n').filter(Boolean);
+    expect(lines.slice(0, 2)).toEqual([TITLE, expect.stringMatching(/^Pages on .* with you\.$/)]);
+    expect(lines).toContain('Choosing a format');
+    expect(lines).toContain('Markdown for notes');
+    expect(text).toContain('while Markdown is plain text that is easy to edit');
+    expect(text).not.toMatch(/[*#[\]<>]{2}|example\.com/);
+  });
+
+  test('is about the part chosen last', async ({ context, worker, site }) => {
+    const page = await context.newPage();
+    await page.goto(site.url('article.html'));
+    const { 'text/html': html, 'text/plain': text } = await copyIn('#fullPreview', context, worker, page);
+    for (const part of [html, text]) expect(part).toContain('Imprint');
   });
 });
 
@@ -690,6 +745,8 @@ test.describe('a page', () => {
     const popup = await openPopup(context, worker, page);
     await expect(popup.locator('#previewMessage')).toHaveText(en.noContentExtracted.message);
     await expect(popup.locator('#title')).toHaveValue('Empty');
+    await expect(popup.locator('#copyPreview')).toBeVisible();
+    await expect(popup.locator('#copyPreview')).toBeDisabled();
   });
 
   test('that is closed leaves a reason', async ({ context, worker, site }) => {
@@ -759,7 +816,8 @@ test('everything can be done with the keyboard', async ({ context, worker, site 
   await expect
     .poll(() => preview(popup).evaluate((body) => body.ownerDocument.defaultView!.scrollY))
     .toBeGreaterThan(100);
-  for (const id of ['openSettings', 'markdownPreview', 'fullPreview', 'simplifiedPreview']) {
+  await expect(popup.locator('#copyPreview')).toBeEnabled();
+  for (const id of ['openSettings', 'copyPreview', 'markdownPreview', 'fullPreview', 'simplifiedPreview']) {
     await keyboard.press('Shift+Tab');
     expect(await focused()).toBe(id);
   }
@@ -769,6 +827,12 @@ test('everything can be done with the keyboard', async ({ context, worker, site 
   await expect(popup.locator('#markdownPreview')).toHaveAttribute('aria-pressed', 'true');
   await expect(preview(popup).locator('pre')).toBeVisible();
 
+  await expect(popup.locator('#copyPreview')).toBeEnabled();
+  await keyboard.press('Tab');
+  await keyboard.press('Enter');
+  await expect(status(popup)).toHaveText(en.copiedLabel.message);
+  // For the next one, or another copy
+  expect(await focused()).toBe('copyPreview');
   for (const id of ['openSettings', 'preview', 'title', 'tags']) {
     await keyboard.press('Tab');
     expect(await focused()).toBe(id);

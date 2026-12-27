@@ -37,6 +37,17 @@ import type {
   JobResult,
 } from '../shared/types';
 
+/** What the preview shows, ready to be copied, and what it was made of. */
+export interface ShownContent {
+  page: CapturedPage;
+  base: ClipperState['base'];
+  markdown: boolean;
+  /** The Markdown, or else the text that a reader sees. */
+  text: string;
+  /** Not there for Markdown. */
+  html?: string;
+}
+
 export interface ClipperState {
   source: ClipSource;
   url: string;
@@ -60,6 +71,10 @@ export interface ClipperState {
   /** Why the last save failed, as in a `Failure`. */
   error?: ClipErrorCode;
   detail?: string;
+  /** What the preview has shown last. It may be about to show something else. */
+  shown?: ShownContent;
+  /** Whether the last copy worked. */
+  copied?: boolean;
   /** Why the page could not be read. If it could, what is missing nevertheless. */
   notice?: ClipErrorCode;
   /** In a window: it stays with the page it was opened for, whatever the tab shows. */
@@ -169,7 +184,7 @@ export function canPress({ busy, waits }: ClipperState, action: ClipAction): boo
 
 export function withPress(state: ClipperState, action: ClipAction): ClipperState {
   const waits = !state.page && NEEDS_CONTENT.includes(action);
-  return { ...state, busy: action, waits, saved: undefined, error: undefined, detail: undefined };
+  return { ...withCopied(state), busy: action, waits };
 }
 
 export function withResult(state: ClipperState, result: JobResult): ClipperState {
@@ -177,6 +192,17 @@ export function withResult(state: ClipperState, result: JobResult): ClipperState
   if (result.ok) return { ...ended, saved: result.fileName };
   if (result.error === 'cancelled') return ended;
   return { ...ended, error: result.error, detail: result.detail };
+}
+
+/** What can be copied: only what belongs to the page and the mode of now. */
+export function copyableOf({ page, base, markdown, shown }: ClipperState): ShownContent | undefined {
+  const isCurrent = shown?.page === page && shown?.base === base && shown?.markdown === markdown;
+  return isCurrent ? shown : undefined;
+}
+
+/** After copying, or without `copied` while that is not known. The last save has no message then. */
+export function withCopied(state: ClipperState, copied?: boolean): ClipperState {
+  return { ...state, copied, saved: undefined, error: undefined, detail: undefined };
 }
 
 /** The button of the preview that is pressed. */
