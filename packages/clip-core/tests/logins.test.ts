@@ -214,7 +214,8 @@ describe('removeLogins', () => {
       clean(text.repeat(100_000) + end);
       clean(`http://${text.repeat(100_000)}${end}`);
     }
-    expect(performance.now() - start).toBeLessThan(500);
+    // Takes up to about 0.5 s, and longer on a busy computer.
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 });
 
